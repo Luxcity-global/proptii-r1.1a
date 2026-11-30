@@ -1,7 +1,8 @@
-import { Injectable, Logger, NotFoundException, Optional, InternalServerErrorException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, NotFoundException, Optional, InternalServerErrorException } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { dedupeTenants } from '../utils/dedupeTenants';
 import { EventsService } from './events.service';
+import { assertRecordAccess, CallerContext, callerUid, isAdminCaller, isRecordOwnerOrParty } from '../utils/resource-access';
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
   return Promise.race([
@@ -69,23 +70,39 @@ export class TenantsService {
 
     if (col) {
       try {
+        if (tenantData.id) {
+          const existing = await withTimeout(col.doc(docId).get());
+          if (existing.exists && userId && userId !== 'unknown') {
+            assertRecordAccess({ uid: userId }, existing.data() || {}, 'You do not have permission to overwrite this tenant');
+          }
+        }
         await withTimeout(col.doc(docId).set(payload));
         this.logger.log(`Created tenant ${docId} for user ${effectiveUserId}`);
 
-        // Link to property if propertyId is provided
+        // Link to property if propertyId is provided and owned by caller
         if (payload.propertyId && this.db) {
           try {
-            await this.db.collection('properties').doc(payload.propertyId).update({
-              status: 'occupied',
-              tenantId: docId,
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
-            this.logger.log(`Linked property ${payload.propertyId} to tenant ${docId} with status occupied`);
+            const propDoc = await this.db.collection('properties').doc(payload.propertyId).get();
+            const propData = propDoc?.exists ? propDoc.data() : null;
+            const ownsProp =
+              !propData ||
+              !userId ||
+              userId === 'unknown' ||
+              isRecordOwnerOrParty({ uid: userId }, propData);
+            if (ownsProp) {
+              await this.db.collection('properties').doc(payload.propertyId).update({
+                status: 'occupied',
+                tenantId: docId,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+              this.logger.log(`Linked property ${payload.propertyId} to tenant ${docId} with status occupied`);
+            }
           } catch (propErr: any) {
             this.logger.warn(`Failed to update property status to occupied: ${propErr?.message || propErr}`);
           }
         }
       } catch (err: any) {
+        if (err instanceof ForbiddenException) throw err;
         this.logger.error(`createTenant Firestore error: ${err?.message || err}`, err?.stack);
         throw err;
       }
@@ -294,7 +311,25 @@ export class TenantsService {
     }
   }
 
-  async getTenant(id: string) {
+  async filterOwnedPropertyIds(propertyIds: string[], caller?: CallerContext): Promise<string[]> {
+    if (!caller || isAdminCaller(caller) || !this.db || propertyIds.length === 0) {
+      return propertyIds;
+    }
+    const owned: string[] = [];
+    for (const pid of propertyIds) {
+      try {
+        const snap = await this.db.collection('properties').doc(pid).get();
+        if (snap.exists && isRecordOwnerOrParty(caller, snap.data() || {})) {
+          owned.push(pid);
+        }
+      } catch {
+        // Ignore lookup error
+      }
+    }
+    return owned;
+  }
+
+  async getTenant(id: string, caller?: CallerContext) {
     const col = this.collection;
     if (!col) return { success: false, tenant: null };
 
@@ -304,6 +339,9 @@ export class TenantsService {
         return { success: false, tenant: null };
       }
       const data = doc.data() || {};
+      if (caller) {
+        assertRecordAccess(caller, data, 'You do not have permission to view this tenant');
+      }
       return {
         success: true,
         tenant: {
@@ -318,16 +356,23 @@ export class TenantsService {
         },
       };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`getTenant error: ${err?.message || err}`);
       return { success: false, tenant: null };
     }
   }
 
-  async updateTenant(id: string, updates: any) {
+  async updateTenant(id: string, updates: any, caller?: CallerContext) {
     const col = this.collection;
     if (!col) return { success: true };
 
     try {
+      if (caller) {
+        const existing = await withTimeout(col.doc(id).get());
+        if (existing.exists) {
+          assertRecordAccess(caller, existing.data() || {}, 'You do not have permission to update this tenant');
+        }
+      }
       await withTimeout(
         col.doc(id).set(
           {
@@ -339,30 +384,30 @@ export class TenantsService {
       );
       return { success: true };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`updateTenant error: ${err?.message || err}`);
       return { success: false, error: err?.message };
     }
   }
 
-  async deleteTenant(id: string) {
+  async deleteTenant(id: string, caller?: CallerContext) {
     const col = this.collection;
     if (!col) return { success: true };
 
     try {
-      // 1. Fetch tenant doc first to extract propertyId and email
+      // 1. Fetch tenant doc first to extract propertyId and email & verify ownership
       let propertyId: string | undefined;
       let tenantEmail: string | undefined;
-      let propertyAddress: string | undefined;
-      try {
-        const snap = await withTimeout(col.doc(id).get());
-        if (snap && snap.exists) {
-          const data = snap.data();
-          propertyId = data?.propertyId;
-          tenantEmail = data?.email;
-          propertyAddress = data?.propertyAddress;
+      let tenantOwnerId: string | undefined;
+      const snap = await withTimeout(col.doc(id).get());
+      if (snap && snap.exists) {
+        const data = snap.data() || {};
+        if (caller) {
+          assertRecordAccess(caller, data, 'You do not have permission to delete this tenant');
         }
-      } catch (err: any) {
-        this.logger.warn(`Could not fetch tenant before delete: ${err?.message || err}`);
+        propertyId = data?.propertyId;
+        tenantEmail = data?.email;
+        tenantOwnerId = data?.userId;
       }
 
       // 2. Delete the tenant document
@@ -410,28 +455,8 @@ export class TenantsService {
             this.logger.warn(`Failed to query properties by tenantId: ${propSnapErr?.message || propSnapErr}`);
           }
 
-          // Also query properties matching propertyAddress
-          if (propertyAddress) {
-            try {
-              const addrSnap = await db.collection('properties').where('address', '==', propertyAddress).get();
-              for (const doc of addrSnap.docs) {
-                if (doc.id !== propertyId) {
-                  await doc.ref.set(
-                    {
-                      status: 'vacant',
-                      tenantId: admin.firestore.FieldValue.delete(),
-                      tenant: admin.firestore.FieldValue.delete(),
-                      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-                    },
-                    { merge: true },
-                  );
-                  this.logger.log(`Vacated matching property by address ${doc.id} for deleted tenant ${id}`);
-                }
-              }
-            } catch (addrErr: any) {
-              this.logger.warn(`Failed to query properties by address: ${addrErr?.message || addrErr}`);
-            }
-          }
+          // Guarded property cleanup by ID and tenantId (never match arbitrary properties by address string alone)
+          void tenantOwnerId;
         } catch (propErr: any) {
           this.logger.warn(`Failed to clean up properties on tenant delete: ${propErr?.message || propErr}`);
         }
@@ -460,19 +485,56 @@ export class TenantsService {
     }
   }
 
+  private async assertTenantOwnerManager(tenantId: string, caller: CallerContext, requireManager = false) {
+    if (!caller || isAdminCaller(caller)) return;
+    if (requireManager && caller.role !== 'landlord' && caller.role !== 'agent') {
+      throw new ForbiddenException('Only landlords or agents may modify payment schedules');
+    }
+    const tenantCol = this.collection;
+    if (!tenantCol || !tenantId) return;
+    const tDoc = await withTimeout(tenantCol.doc(tenantId).get());
+    if (!tDoc.exists) return;
+    const tData = tDoc.data() || {};
+    if (requireManager) {
+      if (!isRecordOwnerOrParty(caller, tData, [], [])) {
+        throw new ForbiddenException('You do not have permission to modify this tenant payment schedule');
+      }
+      const uid = callerUid(caller);
+      const isManager =
+        tData.userId === uid ||
+        tData.landlordId === uid ||
+        tData.agentId === uid ||
+        (caller.email && (tData.landlordEmail === caller.email.toLowerCase() || tData.agentEmail === caller.email.toLowerCase()));
+      if (!isManager) {
+        throw new ForbiddenException('Only the managing landlord or agent may modify payment status');
+      }
+    } else {
+      assertRecordAccess(caller, tData, 'You do not have permission to view this tenant payment schedule');
+    }
+  }
+
   // ── Payment Schedules ──────────────────────────────────────────────────────
-  async saveBulkPayments(writes: any[]) {
+  async saveBulkPayments(writes: any[], caller?: CallerContext) {
     const col = this.paymentsCol;
     if (!col || !writes || writes.length === 0) return { success: true, count: 0 };
+
+    if (caller) {
+      const tenantIds = [...new Set(writes.map((w) => w?.tenantId).filter(Boolean))];
+      for (const tid of tenantIds) {
+        await this.assertTenantOwnerManager(String(tid), caller, true);
+      }
+    }
 
     try {
       const db = this.db!;
       const batch = db.batch();
+      const ownerId = callerUid(caller);
       for (const w of writes) {
         const docId = w.id || `${w.tenantId}_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
         const docRef = col.doc(docId);
         batch.set(docRef, {
           ...w,
+          ...(ownerId ? { userId: w.userId || ownerId } : {}),
           id: docId,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         }, { merge: true });
@@ -480,12 +542,16 @@ export class TenantsService {
       await withTimeout(batch.commit());
       return { success: true, count: writes.length };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`saveBulkPayments error: ${err?.message || err}`);
       return { success: false, error: err?.message };
     }
   }
 
-  async getTenantPayments(tenantId: string) {
+  async getTenantPayments(tenantId: string, caller?: CallerContext) {
+    if (caller) {
+      await this.assertTenantOwnerManager(tenantId, caller, false);
+    }
     const col = this.paymentsCol;
     if (!col) return { success: true, payments: [] };
 
@@ -499,25 +565,49 @@ export class TenantsService {
     }
   }
 
-  async getPaymentPeriod(periodId: string) {
+  async getPaymentPeriod(periodId: string, caller?: CallerContext) {
     const col = this.paymentsCol;
     if (!col) return null;
 
     try {
       const snap = await withTimeout(col.doc(periodId).get());
       if (!snap.exists) return null;
-      return { id: snap.id, ...snap.data() };
+      const data = snap.data() || {};
+      if (caller) {
+        const directMatch = isRecordOwnerOrParty(caller, data);
+        if (!directMatch && data.tenantId) {
+          await this.assertTenantOwnerManager(String(data.tenantId), caller, false);
+        } else if (!directMatch) {
+          throw new ForbiddenException('You do not have permission to view this payment period');
+        }
+      }
+      return { id: snap.id, ...data };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`getPaymentPeriod error: ${err?.message || err}`);
       return null;
     }
   }
 
-  async updatePaymentStatus(periodId: string, status: string, notes?: string) {
+  async updatePaymentStatus(periodId: string, status: string, notes?: string, caller?: CallerContext) {
     const col = this.paymentsCol;
     if (!col) return { success: true };
 
     try {
+      if (caller) {
+        const snap = await withTimeout(col.doc(periodId).get());
+        if (snap.exists) {
+          const data = snap.data() || {};
+          if (data.tenantId) {
+            await this.assertTenantOwnerManager(String(data.tenantId), caller, true);
+          } else {
+            assertRecordAccess(caller, data, 'You do not have permission to update this payment period');
+          }
+        } else if (!isAdminCaller(caller) && caller.role !== 'landlord' && caller.role !== 'agent') {
+          throw new ForbiddenException('Only landlords or agents may update payment status');
+        }
+      }
+
       const payload: any = {
         status,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -528,6 +618,7 @@ export class TenantsService {
       await withTimeout(col.doc(periodId).set(payload, { merge: true }));
       return { success: true };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`updatePaymentStatus error: ${err?.message || err}`);
       return { success: false, error: err?.message };
     }

@@ -1,4 +1,4 @@
-import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 const { randomUUID } = crypto;
@@ -11,6 +11,7 @@ import {
 import { createContractFileAccess } from '../utils/contract-file-access';
 import { renderProptiiEmail } from '../utils/emailLayout';
 import { signedContractReviewUrl } from '../utils/signedContractLink';
+import { CallerContext, isRecordOwnerOrParty } from '../utils/resource-access';
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
   return Promise.race([
@@ -547,17 +548,28 @@ export class ContractService {
     return null;
   }
 
+  private assertContractAccess(caller: CallerContext | undefined, data: Record<string, any> | undefined, allowSignedFileToken = false) {
+    if (!caller || !data) return;
+    if (allowSignedFileToken && Array.isArray(caller.roles) && caller.roles.includes('contract-file')) {
+      return;
+    }
+    if (!isRecordOwnerOrParty(caller, data)) {
+      throw new ForbiddenException('You do not have permission to access this contract.');
+    }
+  }
+
   /**
    * PDF bytes for signing, viewing, and download.
    * Reads the Storage file behind the saved link. Older rows that only have an inline copy are decoded once here.
    */
-  async readContractFile(contractId: string): Promise<{ buffer: Buffer; fileName: string } | null> {
+  async readContractFile(contractId: string, caller?: CallerContext): Promise<{ buffer: Buffer; fileName: string } | null> {
     const col = this.contractsCol;
     if (!col) return null;
 
     const doc = await withTimeout(col.doc(contractId).get(), 8000);
     if (!doc.exists) return null;
     const data = doc.data() || {};
+    this.assertContractAccess(caller, data, true);
     const rawName = String(data.fileName || data.documentName || 'contract.pdf');
     const fileName = rawName.replace(/[^\w.\- ]/g, '_').trim() || 'contract.pdf';
 
@@ -607,7 +619,7 @@ export class ContractService {
     return null;
   }
 
-  async getContractById(contractId: string, apiBase?: string) {
+  async getContractById(contractId: string, apiBase?: string, caller?: CallerContext) {
     const col = this.contractsCol;
     if (!col) return { success: false, contract: null };
 
@@ -617,18 +629,26 @@ export class ContractService {
         return { success: false, contract: null };
       }
       const d = doc.data() || {};
+      this.assertContractAccess(caller, d);
       return { success: true, contract: await this.contractForViewer(doc.id, d, apiBase) };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`getContractById error: ${err?.message || err}`);
       return { success: false, contract: null };
     }
   }
 
-  async updateContractStatus(contractId: string, status: string, signedDate?: string, signedBy?: string) {
+  async updateContractStatus(contractId: string, status: string, signedDate?: string, signedBy?: string, caller?: CallerContext) {
     const col = this.contractsCol;
     if (!col) return { success: true };
 
     try {
+      if (caller) {
+        const existing = await withTimeout(col.doc(contractId).get());
+        if (existing.exists) {
+          this.assertContractAccess(caller, existing.data() || {});
+        }
+      }
       const payload: any = {
         status,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -640,25 +660,33 @@ export class ContractService {
       await withTimeout(col.doc(contractId).set(payload, { merge: true }));
       return { success: true };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`updateContractStatus error: ${err?.message || err}`);
       return { success: false, error: err?.message };
     }
   }
 
-  async deleteContract(contractId: string) {
+  async deleteContract(contractId: string, caller?: CallerContext) {
     const col = this.contractsCol;
     if (!col) return { success: true };
 
     try {
+      if (caller) {
+        const existing = await withTimeout(col.doc(contractId).get());
+        if (existing.exists) {
+          this.assertContractAccess(caller, existing.data() || {});
+        }
+      }
       await withTimeout(col.doc(contractId).delete());
       return { success: true };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`deleteContract error: ${err?.message || err}`);
       return { success: false, error: err?.message };
     }
   }
 
-  async getExpiringContracts(days = 7) {
+  async getExpiringContracts(days = 7, caller?: CallerContext) {
     const col = this.contractsCol;
     if (!col) return { success: true, contracts: [] };
 
@@ -668,6 +696,7 @@ export class ContractService {
       const snapshot = await withTimeout(col.get(), 3500);
 
       const contracts = snapshot.docs
+        .filter(doc => !caller || isRecordOwnerOrParty(caller, doc.data() || {}))
         .map(doc => {
           const d = doc.data();
           return {
@@ -695,9 +724,10 @@ export class ContractService {
     }
   }
 
-  async saveSignedContract(body: any, userId?: string, auditContext?: { ip?: string; userAgent?: string }) {
+  async saveSignedContract(body: any, userId?: string, auditContext?: { ip?: string; userAgent?: string }, caller?: CallerContext) {
     const col = this.contractsCol;
-    const docId = body.id || `signed_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+    const requestedId = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : '';
+    const docId = requestedId || `signed_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
     const effectiveUserId = userId || body.userId || 'unknown';
 
     const landlordEmail = this.normalizedEmail(body.landlordEmail, body.agentEmail);
@@ -776,9 +806,16 @@ export class ContractService {
     }
 
     try {
+      if (requestedId && caller) {
+        const existingDoc = await withTimeout(col.doc(requestedId).get());
+        if (existingDoc.exists) {
+          this.assertContractAccess(caller, existingDoc.data() || {});
+        }
+      }
       await withTimeout(col.doc(docId).set(payload));
-      await this.reflectSignatureOnSource(col, docId, body);
+      await this.reflectSignatureOnSource(col, docId, body, caller);
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.error(`saveSignedContract write error: ${err?.message || err}`);
       throw new InternalServerErrorException(`Failed to persist signed contract to database: ${err?.message || err}`);
     }
@@ -791,6 +828,7 @@ export class ContractService {
     col: admin.firestore.CollectionReference,
     signedId: string,
     body: any,
+    caller?: CallerContext,
   ) {
     const sourceId = String(body.contractId || body.sourceContractId || body.templateId || '');
     if (!sourceId || sourceId === signedId || sourceId === 'template-id' || sourceId === 'template') return;
@@ -798,6 +836,10 @@ export class ContractService {
       const existing = await col.doc(sourceId).get();
       if (!existing.exists) return;
       const current = existing.data() || {};
+      if (caller && !isRecordOwnerOrParty(caller, current)) {
+        this.logger.warn(`Skipping reflectSignatureOnSource for ${sourceId}: caller not a contract party`);
+        return;
+      }
       const documentUrl = body.documentUrl || body.fileUrl || '';
       const storagePath = (typeof documentUrl === 'string' && this.storagePathForUrl(documentUrl)) || body.storagePath || '';
       await col.doc(sourceId).set({

@@ -56,7 +56,7 @@ export class AlertsController {
   @ApiResponse({ status: 200, description: 'Alert marked read' })
   async markRead(@Req() req: any, @Param('id') id: string) {
     const userId = req.user.uid;
-    const result = await this.alertsService.markAlertRead(id);
+    const result = await this.alertsService.markAlertRead(id, userId);
     this.eventsService.emit({
       type: 'alert_updated',
       userId,
@@ -71,7 +71,7 @@ export class AlertsController {
   @ApiResponse({ status: 200, description: 'Alert deleted' })
   async deleteAlert(@Req() req: any, @Param('id') id: string) {
     const userId = req.user.uid;
-    const result = await this.alertsService.deleteAlert(id);
+    const result = await this.alertsService.deleteAlert(id, userId);
     this.eventsService.emit({
       type: 'alert_deleted',
       userId,

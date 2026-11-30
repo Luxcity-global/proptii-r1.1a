@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { randomUUID } from 'crypto';
 import { sendEmail } from '../utils/resend';
-import { renderProptiiEmail } from '../utils/emailLayout';
+import { escapeEmailHtml, renderProptiiEmail } from '../utils/emailLayout';
 
 @Injectable()
 export class RefereeGuarantorService {
@@ -350,19 +350,25 @@ export class RefereeGuarantorService {
       }
     }
 
+    const safeTenantName = escapeEmailHtml(tenantName || 'a tenant');
+    const safeGuarantorName = escapeEmailHtml(guarantorName || 'there');
+    const safeGuarantorEmail = escapeEmailHtml(guarantorEmail);
+    const safeMessage = escapeEmailHtml(message);
+    const safeFormUrl = escapeEmailHtml(formUrl);
+
     // 1. Send invitation email to Guarantor
-    const subjectToGuarantor = `Guarantor Request from ${tenantName || 'a tenant'} on Proptii`;
+    const subjectToGuarantor = `Guarantor Request from ${(tenantName || 'a tenant').replace(/[\r\n]+/g, ' ').trim()} on Proptii`;
     const htmlToGuarantor = renderProptiiEmail({
       title: 'Guarantor Request',
       buttonLabel: 'Complete Guarantor Form',
       buttonHref: formUrl,
       bodyHtml: `
-        <p>Hi ${guarantorName || 'there'},</p>
-        <p><strong>${tenantName}</strong> has listed you as their guarantor for their rental application on Proptii.</p>
-        ${message ? `<div class="details"><p style="font-style: italic; color: #334155;">"${message}"</p></div>` : ''}
+        <p>Hi ${safeGuarantorName},</p>
+        <p><strong>${safeTenantName}</strong> has listed you as their guarantor for their rental application on Proptii.</p>
+        ${message ? `<div class="details"><p style="font-style: italic; color: #334155;">"${safeMessage}"</p></div>` : ''}
         <p>Please click the button below to review the request, enter your details, and securely upload your ID document.</p>
         <p style="font-size: 13px; color: #64748b;">If the button above does not work, copy and paste this link into your browser:<br/>
-          <a href="${formUrl}" style="color: #136C9E; word-break: break-all;">${formUrl}</a>
+          <a href="${safeFormUrl}" style="color: #136C9E; word-break: break-all;">${safeFormUrl}</a>
         </p>
         <p style="font-size: 12px; color: #9ca3af;">This request was generated via Proptii Referencing. If you did not expect this, please contact <a href="mailto:contactus@theluxcity.co.uk">contactus@theluxcity.co.uk</a>.</p>
       `,
@@ -385,19 +391,19 @@ export class RefereeGuarantorService {
 
     // 2. Send confirmation email to Tenant
     if (tenantEmail) {
-      const subjectToTenant = `Guarantor Invitation Sent to ${guarantorName}`;
+      const subjectToTenant = `Guarantor Invitation Sent to ${(guarantorName || '').replace(/[\r\n]+/g, ' ').trim()}`;
       const htmlToTenant = renderProptiiEmail({
         title: 'Guarantor Invitation Dispatched',
         buttonLabel: 'Open Proptii',
         buttonHref: this.frontendUrl,
         bodyHtml: `
-          <p>Hi ${tenantName},</p>
-          <p>We've sent an invitation email to your guarantor, <strong>${guarantorName}</strong> (<em>${guarantorEmail}</em>), with instructions to complete their guarantor section.</p>
+          <p>Hi ${safeTenantName},</p>
+          <p>We've sent an invitation email to your guarantor, <strong>${safeGuarantorName}</strong> (<em>${safeGuarantorEmail}</em>), with instructions to complete their guarantor section.</p>
           <p>You can also share this direct link with them if needed:</p>
           <div class="details" style="word-break: break-all; font-size: 13px;">
-            ${formUrl}
+            ${safeFormUrl}
           </div>
-          <p>We will notify you via email as soon as ${guarantorName} completes their submission.</p>
+          <p>We will notify you via email as soon as ${safeGuarantorName} completes their submission.</p>
         `,
       });
 

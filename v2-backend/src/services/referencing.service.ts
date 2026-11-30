@@ -7,6 +7,7 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import * as admin from 'firebase-admin';
@@ -675,10 +676,13 @@ export class ReferencingService {
     if (!col) return { success: true };
 
     try {
-      // Fetch the record first so we can delete from Storage too
+      // Fetch the record first to verify ownership and delete from Storage
       const doc = await col.doc(fileId).get();
       if (doc.exists) {
         const data = doc.data() as any;
+        if (data?.userId && data.userId !== userId) {
+          throw new ForbiddenException('You do not have permission to delete this file');
+        }
         if (data?.storagePath) {
           await deleteFromStorage(data.storagePath);
         }
@@ -686,6 +690,7 @@ export class ReferencingService {
       await col.doc(fileId).delete();
       return { success: true };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`deleteUserFile failed for ${fileId}: ${err?.message || err}`);
       return { success: true };
     }
@@ -696,7 +701,7 @@ export class ReferencingService {
    * The URL stored in Firestore expires after 7 days — callers should use
    * this endpoint whenever they need to present a download/view link.
    */
-  async refreshFileDownloadUrl(userId: string, fileId: string) {
+  async refreshFileDownloadUrl(userId: string, fileId: string, callerEmail?: string) {
     const col = this.filesCollection;
     if (!col) throw new ServiceUnavailableException('Database service is unavailable');
 
@@ -705,6 +710,12 @@ export class ReferencingService {
       if (!doc.exists) throw new NotFoundException('File not found');
 
       const data = doc.data() as any;
+      if (data?.userId && data.userId !== userId) {
+        const shared = await this.hasApplicantAccess(data.userId, { uid: userId, email: callerEmail });
+        if (!shared) {
+          throw new ForbiddenException('You do not have permission to access this file');
+        }
+      }
       if (!data?.storagePath) throw new NotFoundException('No storage path on record');
 
       const { getSignedDownloadUrl } = await import('../utils/firebase-storage');
@@ -715,7 +726,13 @@ export class ReferencingService {
 
       return { success: true, url, fileName: data.fileName, contentType: data.contentType };
     } catch (err: any) {
-      if (err instanceof NotFoundException || err instanceof ServiceUnavailableException) throw err;
+      if (
+        err instanceof ForbiddenException ||
+        err instanceof NotFoundException ||
+        err instanceof ServiceUnavailableException
+      ) {
+        throw err;
+      }
       this.logger.error(`refreshFileDownloadUrl failed for ${fileId}: ${err?.message || err}`);
       throw new InternalServerErrorException(`Failed to generate signed download URL: ${err?.message || err}`);
     }
@@ -940,32 +957,16 @@ export class ReferencingService {
         }
       }
 
-      // 4. Fallback for demo/dev/arbitrary token so user is never stuck
+      // Reject unknown or errored tokens (fail closed)
       return {
-        valid: true,
-        requestId: token,
-        inviteToken: token,
-        tenantName: 'Applicant',
-        tenantEmail: '',
-        propertyAddress: '',
-        landlordName: 'Your Landlord / Agent',
-        landlordId: 'demo-landlord',
-        status: 'valid',
-        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        valid: false,
+        error: 'Invalid or unknown invitation token',
       };
     } catch (err: any) {
       this.logger.warn(`validateInviteToken error for ${token}: ${err?.message || err}`);
       return {
-        valid: true,
-        requestId: token,
-        inviteToken: token,
-        tenantName: 'Applicant',
-        tenantEmail: '',
-        propertyAddress: '',
-        landlordName: 'Your Landlord / Agent',
-        landlordId: 'demo-landlord',
-        status: 'valid',
-        expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+        valid: false,
+        error: 'Could not validate invitation token',
       };
     }
   }
@@ -1106,12 +1107,108 @@ export class ReferencingService {
     const col = this.sharesCollection;
     if (!col) return { success: true };
     try {
+      const existing = await col.doc(shareId).get();
+      if (existing.exists) {
+        const ownerId = (existing.data() as any)?.userId;
+        if (ownerId && ownerId !== userId) {
+          throw new ForbiddenException('You do not have permission to revoke this share');
+        }
+      }
       await col.doc(shareId).delete();
       return { success: true };
     } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       this.logger.warn(`deleteReferencingShare failed for ${shareId}: ${err?.message || err}`);
       return { success: true };
     }
+  }
+
+  /** Checks whether a landlord/agent has an active referencing share or sent request for targetUid. */
+  async hasApplicantAccess(
+    targetUid: string,
+    caller: { uid?: string; email?: string; role?: string; admin?: boolean },
+  ): Promise<boolean> {
+    if (!targetUid || !caller) return false;
+    if (caller.admin === true || caller.role === 'admin') return true;
+    const callerUid = String(caller.uid || '').trim();
+    const callerEmail = String(caller.email || '').trim().toLowerCase();
+    if (!callerUid && !callerEmail) return false;
+
+    const sharesCol = this.sharesCollection;
+    if (sharesCol) {
+      try {
+        const snap = await sharesCol.where('userId', '==', targetUid).get();
+        const now = Date.now();
+        for (const doc of snap.docs) {
+          const d = doc.data() as any;
+          if (d.expiresAt && new Date(d.expiresAt).getTime() < now) continue;
+          if (callerUid && (d.claimedByUid === callerUid || d.recipientId === callerUid)) {
+            return true;
+          }
+          if (callerEmail && (
+            String(d.recipientEmail || '').toLowerCase() === callerEmail ||
+            String(d.claimedByEmail || '').toLowerCase() === callerEmail
+          )) {
+            return true;
+          }
+        }
+      } catch {
+        // Ignore query error and fail closed below
+      }
+    }
+
+    const db = this.db;
+    if (db) {
+      try {
+        const reqCol = db.collection('referencing_requests');
+        if (callerUid) {
+          const reqSnap = await reqCol.where('landlordId', '==', callerUid).where('tenantUid', '==', targetUid).limit(1).get();
+          if (!reqSnap.empty) return true;
+        }
+      } catch {
+        // Ignore query error and fail closed below
+      }
+    }
+    return false;
+  }
+
+  /** Checks whether caller owns tenantEmail or has a landlord/agent share/request for tenantEmail. */
+  async hasApplicantEmailAccess(
+    tenantEmail: string,
+    caller: { uid?: string; email?: string; role?: string; admin?: boolean },
+  ): Promise<boolean> {
+    const normalized = String(tenantEmail || '').trim().toLowerCase();
+    if (!normalized || !caller) return false;
+    if (caller.admin === true || caller.role === 'admin') return true;
+    const callerEmail = String(caller.email || '').trim().toLowerCase();
+    if (callerEmail && callerEmail === normalized) return true;
+    if (caller.role !== 'landlord' && caller.role !== 'agent') return false;
+
+    const db = this.db;
+    const callerUid = String(caller.uid || '').trim();
+    if (db && callerUid) {
+      try {
+        const reqSnap = await db.collection('referencing_requests')
+          .where('landlordId', '==', callerUid)
+          .where('tenantEmail', '==', normalized)
+          .limit(1)
+          .get();
+        if (!reqSnap.empty) return true;
+      } catch {}
+    }
+
+    const sharesCol = this.sharesCollection;
+    if (sharesCol) {
+      try {
+        const shareSnap = await sharesCol.where('tenantEmail', '==', normalized).get();
+        for (const doc of shareSnap.docs) {
+          const d = doc.data() as any;
+          if (callerUid && (d.claimedByUid === callerUid || d.recipientId === callerUid)) return true;
+          if (callerEmail && String(d.recipientEmail || '').toLowerCase() === callerEmail) return true;
+        }
+      } catch {}
+    }
+    return false;
   }
 
   // ── Referencing request (landlord → tenant) ───────────────────────────────

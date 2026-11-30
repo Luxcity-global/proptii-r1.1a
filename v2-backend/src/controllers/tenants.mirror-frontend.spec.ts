@@ -167,8 +167,8 @@ describe('Tenant Side Frontend-Backend Mirror Contract Tests', () => {
 
   describe('1. Single Tenant Creation & Contract Shape (POST /tenants)', () => {
     it('creates a tenant with all required and optional fields as sent by AddTenant.tsx', async () => {
-      // Setup existing property in store
-      mockPropertiesDocMap.set('prop_alpha', { title: 'Flat 4B, River View', status: 'vacant' });
+      // Setup existing property owned by caller in store
+      mockPropertiesDocMap.set('prop_alpha', { title: 'Flat 4B, River View', status: 'vacant', userId: 'landlord_101' });
 
       // Shape sent by AddTenant.tsx / tenantService.createTenant
       const frontendPayload = {
@@ -284,13 +284,19 @@ describe('Tenant Side Frontend-Backend Mirror Contract Tests', () => {
       expect(names).not.toContain('Different Landlord Tenant');
     });
 
-    it('filters tenants across ownedPropertyIds query param if provided by frontend', async () => {
+    it('filters tenants across ownedPropertyIds query param if provided by frontend and ignores unowned IDs', async () => {
+      mockPropertiesDocMap.set('prop_other', { id: 'prop_other', landlordId: 'landlord_999', agentId: 'agent_user' });
+      mockPropertiesDocMap.set('prop_secret', { id: 'prop_secret', landlordId: 'landlord_999' });
+
       const req = { user: { uid: 'agent_user' } };
-      const response = await tenantsController.getTenants(req, 'prop_other');
+      const response = await tenantsController.getTenants(req, 'prop_other,prop_secret');
 
       expect(response.success).toBe(true);
       expect(response.tenants).toHaveLength(1);
       expect(response.tenants[0].name).toBe('Different Landlord Tenant');
+
+      const blocked = await tenantsController.getTenants({ user: { uid: 'attacker_user' } }, 'prop_other');
+      expect(blocked.tenants).toHaveLength(0);
     });
   });
 
@@ -385,8 +391,8 @@ describe('Tenant Side Frontend-Backend Mirror Contract Tests', () => {
     });
 
     it('bulk assigns tenants to properties without failing other rows', async () => {
-      mockTenantsDocMap.set('t_a', { id: 't_a', name: 'Assignee A', status: 'pending' });
-      mockTenantsDocMap.set('t_b', { id: 't_b', name: 'Assignee B', status: 'pending' });
+      mockTenantsDocMap.set('t_a', { id: 't_a', name: 'Assignee A', status: 'pending', userId: 'landlord_assign' });
+      mockTenantsDocMap.set('t_b', { id: 't_b', name: 'Assignee B', status: 'pending', userId: 'landlord_assign' });
 
       const assignments = [
         { tenantId: 't_a', propertyId: 'p_10', rentAmount: 1600, leaseStart: '2026-11-01', leaseEnd: '2027-10-31' },

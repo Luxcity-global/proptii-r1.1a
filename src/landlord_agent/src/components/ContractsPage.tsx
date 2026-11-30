@@ -31,6 +31,7 @@ import { SendContractModal } from './SendContractModal';
 import { MobileAccordionCard } from '../../../components/common/MobileAccordionCard';
 import { contractService } from '../services/contractService';
 import { fetchContractPdfFile } from '../../../services/contractPdf';
+import { getAccessTokenForApiRequest } from '../../../services/msalAccessToken';
 import { LandlordPageEmptyShell } from './LandlordPageEmptyShell';
 import { isPropertyArchived } from '../utils/portfolioStats';
 import { Property, UserProfile, UserRole } from '../App';
@@ -447,8 +448,12 @@ export function ContractsPage({
         
         let response;
         try {
+          const token = await getAccessTokenForApiRequest();
           response = await axios.post(`${API_BASE_URL}/email/send`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
+            headers: {
+              'Content-Type': 'multipart/form-data',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
             timeout: timeout,
             maxContentLength: Infinity,
             maxBodyLength: Infinity,
@@ -548,8 +553,12 @@ export function ContractsPage({
           `,
         }));
         
+        const token = await getAccessTokenForApiRequest();
         const response = await axios.post(`${API_BASE_URL}/email/send`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           timeout: 30000
         });
         

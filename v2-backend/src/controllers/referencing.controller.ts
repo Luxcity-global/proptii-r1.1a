@@ -123,9 +123,18 @@ export class ReferencingController {
   @ApiResponse({ status: 403, description: 'Forbidden if not owner or staff' })
   async getReferencingForm(@Req() req: any, @Param('formId') formId: string) {
     const userId = req.user?.uid;
-    const isOwner = userId === formId || formId === `general_${userId}` || formId.includes(userId);
-    const isOwnerOrStaff = isOwner || req.user?.role === 'landlord' || req.user?.role === 'agent' || req.user?.role === 'admin' || req.user?.admin === true;
-    if (!isOwnerOrStaff) {
+    const targetUid = formId.startsWith('general_') ? formId.slice('general_'.length) : formId;
+    const isOwner = Boolean(userId && targetUid === userId);
+    const isAdmin = req.user?.role === 'admin' || req.user?.admin === true;
+    const isLandlordOrAgent = req.user?.role === 'landlord' || req.user?.role === 'agent';
+    const hasSharedAccess =
+      !isOwner &&
+      !isAdmin &&
+      isLandlordOrAgent &&
+      typeof this.referencingService.hasApplicantAccess === 'function'
+        ? await this.referencingService.hasApplicantAccess(targetUid, req.user)
+        : false;
+    if (!isOwner && !isAdmin && !hasSharedAccess) {
       throw new ForbiddenException('You do not have permission to view this referencing form.');
     }
     const data = await this.referencingService.getFormData(formId).catch(() => null);
@@ -145,9 +154,10 @@ export class ReferencingController {
   @ApiResponse({ status: 200, description: 'Form saved' })
   async saveReferencingForm(@Req() req: any, @Param('formId') formId: string, @Body() body: any) {
     const userId = req.user?.uid;
-    const isOwner = userId === formId || formId === `general_${userId}` || formId.includes(userId);
-    const isOwnerOrAdmin = isOwner || req.user?.role === 'admin' || req.user?.admin === true || req.user?.role === 'landlord' || req.user?.role === 'agent';
-    if (!isOwnerOrAdmin) {
+    const targetUid = formId.startsWith('general_') ? formId.slice('general_'.length) : formId;
+    const isOwner = Boolean(userId && targetUid === userId);
+    const isAdmin = req.user?.role === 'admin' || req.user?.admin === true;
+    if (!isOwner && !isAdmin) {
       throw new ForbiddenException('You do not have permission to modify this referencing form.');
     }
     return await this.referencingService.saveFormData(formId, body);
@@ -162,7 +172,22 @@ export class ReferencingController {
   @ApiOperation({ summary: 'Check referencing status by tenant email' })
   @ApiParam({ name: 'tenantEmail', description: 'Tenant email address' })
   @ApiResponse({ status: 200, description: 'Status details' })
-  async getReferencingStatus(@Param('tenantEmail') tenantEmail: string) {
+  async getReferencingStatus(@Param('tenantEmail') tenantEmail: string, @Req() req?: any) {
+    if (req?.user) {
+      const callerEmail = String(req.user.email || '').trim().toLowerCase();
+      const targetEmail = String(tenantEmail || '').trim().toLowerCase();
+      const isAdmin = req.user.role === 'admin' || req.user.admin === true;
+      const isSelf = Boolean(callerEmail && callerEmail === targetEmail);
+      const hasSharedAccess =
+        !isSelf &&
+        !isAdmin &&
+        typeof this.referencingService.hasApplicantEmailAccess === 'function'
+          ? await this.referencingService.hasApplicantEmailAccess(targetEmail, req.user)
+          : false;
+      if (!isSelf && !isAdmin && !hasSharedAccess) {
+        throw new ForbiddenException('You do not have permission to view referencing status for this email.');
+      }
+    }
     return await this.referencingService.getReferencingStatusByEmail(tenantEmail);
   }
 
@@ -261,7 +286,7 @@ export class ReferencingController {
   @ApiParam({ name: 'fileId', description: 'File ID' })
   @ApiResponse({ status: 200, description: 'Signed download URL' })
   async getFileDownloadUrl(@Req() req: any, @Param('fileId') fileId: string) {
-    return await this.referencingService.refreshFileDownloadUrl(req.user.uid, fileId);
+    return await this.referencingService.refreshFileDownloadUrl(req.user.uid, fileId, req.user?.email);
   }
 
   // ── Public passport view (no auth) ───────────────────────────────────────
@@ -431,7 +456,22 @@ export class ReferencingController {
   @ApiOperation({ summary: 'Get referee and guarantor responses for a tenant by email (landlord/agent view)' })
   @ApiParam({ name: 'tenantEmail', description: 'Tenant email address' })
   @ApiResponse({ status: 200, description: 'Referee and guarantor responses' })
-  async getResponsesByEmail(@Param('tenantEmail') tenantEmail: string) {
+  async getResponsesByEmail(@Param('tenantEmail') tenantEmail: string, @Req() req?: any) {
+    if (req?.user) {
+      const callerEmail = String(req.user.email || '').trim().toLowerCase();
+      const targetEmail = String(tenantEmail || '').trim().toLowerCase();
+      const isAdmin = req.user.role === 'admin' || req.user.admin === true;
+      const isSelf = Boolean(callerEmail && callerEmail === targetEmail);
+      const hasSharedAccess =
+        !isSelf &&
+        !isAdmin &&
+        typeof this.referencingService.hasApplicantEmailAccess === 'function'
+          ? await this.referencingService.hasApplicantEmailAccess(targetEmail, req.user)
+          : false;
+      if (!isSelf && !isAdmin && !hasSharedAccess) {
+        throw new ForbiddenException('You do not have permission to view responses for this tenant email.');
+      }
+    }
     return await this.refereeGuarantorService.getResponsesByEmail(tenantEmail);
   }
 
@@ -445,9 +485,17 @@ export class ReferencingController {
   @ApiResponse({ status: 200, description: 'Referencing form document' })
   async getFormData(@Req() req: any, @Param('userId') userId: string) {
     const callerId = req.user?.uid;
-    const isSelf = callerId === userId;
-    const isStaff = req.user?.role === 'landlord' || req.user?.role === 'agent' || req.user?.role === 'admin' || req.user?.admin === true;
-    if (!isSelf && !isStaff) {
+    const isSelf = Boolean(callerId && callerId === userId);
+    const isAdmin = req.user?.role === 'admin' || req.user?.admin === true;
+    const isStaff = req.user?.role === 'landlord' || req.user?.role === 'agent';
+    const hasSharedAccess =
+      !isSelf &&
+      !isAdmin &&
+      isStaff &&
+      typeof this.referencingService.hasApplicantAccess === 'function'
+        ? await this.referencingService.hasApplicantAccess(userId, req.user)
+        : false;
+    if (!isSelf && !isAdmin && !hasSharedAccess) {
       throw new ForbiddenException('You do not have permission to view this applicant referencing record');
     }
     return await this.referencingService.getFormData(userId);

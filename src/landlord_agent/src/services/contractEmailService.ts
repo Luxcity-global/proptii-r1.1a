@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { PRIMARY_API_BASE_URL } from '../../../utils/apiEndpoints';
 import { renderProptiiEmail } from '../../../utils/proptiiEmailLayout';
+import { getAccessTokenForApiRequest } from '../../../services/msalAccessToken';
 
 interface ContractEmailParams {
   to: string;
@@ -155,10 +156,12 @@ class ContractEmailService {
         attachmentError: attachmentError || null
       });
 
-      // Send email via backend API
+      // Send email via backend API with Firebase auth token
+      const token = await getAccessTokenForApiRequest();
       const response = await axios.post(`${this.API_URL}/email/send`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         timeout: 60000, // 60 second timeout for file uploads
         onUploadProgress: (progressEvent) => {

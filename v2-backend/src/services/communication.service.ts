@@ -184,6 +184,16 @@ export class CommunicationService {
     const tenantId = dto.tenantId || currentUserId;
     const landlordId = dto.landlordId || '';
 
+    if (
+      currentUserId &&
+      tenantId &&
+      landlordId &&
+      currentUserId !== tenantId &&
+      currentUserId !== landlordId
+    ) {
+      throw new ForbiddenException('You can only create or access conversations you participate in');
+    }
+
     if (col) {
       try {
         const snapshot = await col
@@ -594,32 +604,45 @@ export class CommunicationService {
           conversationId = msg.conversationId || '';
           senderId = msg.senderId || '';
 
+          // Verify caller is a participant of the conversation before marking read
+          let convData: Record<string, any> | undefined;
+          if (userId && this.conversationsCol && conversationId) {
+            const convSnap = await this.conversationsCol.doc(conversationId).get();
+            if (convSnap.exists) {
+              convData = convSnap.data()!;
+              if (convData.tenantId !== userId && convData.landlordId !== userId) {
+                throw new ForbiddenException('You are not authorized to modify this conversation');
+              }
+            }
+          }
+
           // Only mark read if not already read (avoid double decrement)
           if (!msg.readAt) {
             await col.doc(messageId).set({ readAt: new Date().toISOString() }, { merge: true });
 
             // Decrement the stored unread counter for the reading user
-            if (userId && this.conversationsCol && msg.conversationId) {
-              const convSnap = await this.conversationsCol.doc(msg.conversationId).get();
-              if (convSnap.exists) {
-                const conv = convSnap.data()!;
-                const counterField = conv.tenantId === userId ? 'unreadForTenant' : 'unreadForLandlord';
-                // Decrement but never below 0
-                const current = conv[counterField] ?? 0;
-                if (current > 0) {
-                  await this.conversationsCol.doc(msg.conversationId).set(
-                    { [counterField]: admin.firestore.FieldValue.increment(-1) },
-                    { merge: true }
-                  );
-                }
+            if (userId && convData && conversationId) {
+              const counterField = convData.tenantId === userId ? 'unreadForTenant' : 'unreadForLandlord';
+              // Decrement but never below 0
+              const current = convData[counterField] ?? 0;
+              if (current > 0) {
+                await this.conversationsCol!.doc(conversationId).set(
+                  { [counterField]: admin.firestore.FieldValue.increment(-1) },
+                  { merge: true }
+                );
               }
             }
           }
         } else {
-          // Fallback: just set readAt directly
+          if (userId) {
+            throw new NotFoundException(`Message ${messageId} not found`);
+          }
+          // Fallback when running without user context in legacy mocks
           await col.doc(messageId).set({ readAt: new Date().toISOString() }, { merge: true });
         }
-      } catch {}
+      } catch (err: any) {
+        if (err instanceof ForbiddenException || err instanceof NotFoundException) throw err;
+      }
     }
     return { data: { success: true, conversationId, senderId } };
   }
@@ -650,14 +673,43 @@ export class CommunicationService {
     return db ? db.collection('message_attachments') : null;
   }
 
-  async getAttachment(attachmentId: string) {
+  private async assertAttachmentAccess(attachment: Record<string, any>, caller?: any) {
+    if (!caller) return;
+    if (caller.admin === true || caller.role === 'admin') return;
+    const callerId = caller.uid || caller.sub || caller.id;
+    if (attachment.uploadedBy && attachment.uploadedBy === callerId) return;
+
+    if (attachment.conversationId && this.conversationsCol) {
+      const convSnap = await this.conversationsCol.doc(attachment.conversationId).get();
+      if (convSnap.exists) {
+        const conv = convSnap.data() || {};
+        const email = String(caller.email || '').trim().toLowerCase();
+        const isParticipant =
+          conv.tenantId === callerId ||
+          conv.landlordId === callerId ||
+          (email && (
+            conv.guestEmail?.toLowerCase() === email ||
+            conv.landlordEmail?.toLowerCase() === email ||
+            conv.tenantEmail?.toLowerCase() === email
+          ));
+        if (isParticipant) return;
+      }
+    }
+
+    throw new ForbiddenException('You do not have permission to access this attachment');
+  }
+
+  async getAttachment(attachmentId: string, caller?: any) {
     const col = this.attachmentsCol;
     if (!col) return { data: null };
     try {
       const doc = await col.doc(attachmentId).get();
       if (!doc.exists) return { data: null };
-      return { data: { id: doc.id, ...doc.data() } };
-    } catch {
+      const data = doc.data() || {};
+      await this.assertAttachmentAccess(data, caller);
+      return { data: { id: doc.id, ...data } };
+    } catch (err: any) {
+      if (err instanceof ForbiddenException) throw err;
       return { data: null };
     }
   }
@@ -703,13 +755,14 @@ export class CommunicationService {
     return { data: payload };
   }
 
-  async deleteAttachment(attachmentId: string) {
+  async deleteAttachment(attachmentId: string, caller?: any) {
     const col = this.attachmentsCol;
     if (col) {
       try {
         const doc = await col.doc(attachmentId).get();
         if (doc.exists) {
-          const data = doc.data();
+          const data = doc.data() || {};
+          await this.assertAttachmentAccess(data, caller);
           if (data?.blobUrl && data.blobUrl.includes('firebasestorage.googleapis.com')) {
             try {
               // Extract the file path from the Firebase Storage URL
@@ -729,6 +782,7 @@ export class CommunicationService {
         }
         await col.doc(attachmentId).delete(); 
       } catch (err: any) {
+        if (err instanceof ForbiddenException) throw err;
         this.logger.error(`Error deleting attachment doc: ${err?.message}`);
       }
     }

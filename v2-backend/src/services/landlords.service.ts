@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { serializeUserDates } from '../utils/firestore-date';
+import { sanitizeUserProfileUpdate } from '../dto/user-profile.dto';
 
 @Injectable()
 export class LandlordsService {
@@ -125,8 +126,9 @@ export class LandlordsService {
       if (!isOwner) {
         return { success: false, error: 'Unauthorized to update this landlord' };
       }
+      const safeUpdates = sanitizeUserProfileUpdate(updates, false);
       await col.doc(id).set(
-        { ...updates, updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+        { ...safeUpdates, updatedAt: admin.firestore.FieldValue.serverTimestamp() },
         { merge: true },
       );
       return { success: true };

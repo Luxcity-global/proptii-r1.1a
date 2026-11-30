@@ -27,10 +27,29 @@ service cloud.firestore {
         && emailIs(resource.data.property.agent.email);
     }
 
-    // Users collection - protect private profile data
+    function hasNoPrivilegedUserFields(keys) {
+      return !keys.hasAny([
+        'role', 'roles', 'primaryRole', 'admin', 'isAdmin', 'isStaff',
+        'subscriptionTier', 'subscriptionStatus', 'plan', 'planId',
+        'isSubscribed', 'billingCadence', 'stripeCustomerId',
+        'stripeSubscriptionId', 'hasPro', 'complimentaryAccess',
+        'roleSource', 'roleAssignedAt'
+      ]);
+    }
+
+    // Users collection - protect private profile data and prevent client role/plan tampering
     match /users/{userId} {
       allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
-      allow write: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && (
+        isAdmin() || (isOwner(userId) && hasNoPrivilegedUserFields(request.resource.data.keys()))
+      );
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          isOwner(userId) &&
+          hasNoPrivilegedUserFields(request.resource.data.diff(resource.data).affectedKeys())
+        )
+      );
+      allow delete: if isAdmin();
     }
 
     // Properties collection
@@ -47,7 +66,11 @@ service cloud.firestore {
         (resource.data.userId == request.auth.uid || 
          resource.data.agentId == request.auth.uid ||
          isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        (request.resource.data.userId == request.auth.uid ||
+         request.resource.data.landlordId == request.auth.uid ||
+         request.resource.data.agentId == request.auth.uid ||
+         isAdmin());
       allow update: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
          resource.data.agentId == request.auth.uid ||
@@ -58,8 +81,9 @@ service cloud.firestore {
 
     // Search history
     match /searchHistory/{historyId} {
-      allow read, write: if isAuthenticated() && 
-        resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
 
     // Referencing forms collection
@@ -67,15 +91,17 @@ service cloud.firestore {
       allow read: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || resource.data.landlordId == request.auth.uid || isAdmin());
       allow create: if isAuthenticated() && 
-        request.resource.data.userId == request.auth.uid;
+        (request.resource.data.userId == request.auth.uid || isAdmin());
       allow update, delete: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // User files collection
     match /userFiles/{fileId} {
-      allow read, write: if isAuthenticated() && 
-        (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Book Viewing Requests collection
@@ -85,7 +111,11 @@ service cloud.firestore {
          resource.data.landlordId == request.auth.uid || 
          resource.data.agentId == request.auth.uid ||
          isAdmin());
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        (request.resource.data.userId == request.auth.uid ||
+         request.resource.data.landlordId == request.auth.uid ||
+         request.resource.data.agentId == request.auth.uid ||
+         isAdmin());
       allow update, delete: if isAuthenticated() && 
         (resource.data.landlordId == request.auth.uid || 
          resource.data.agentId == request.auth.uid ||
@@ -103,11 +133,19 @@ service cloud.firestore {
          emailIs(resource.data.tenantEmail) ||
          propertyAgentEmailMatches() ||
          isAdmin());
-      allow write: if isAuthenticated() && 
-        (resource == null || 
-         resource.data.userId == request.auth.uid || 
+      allow create: if isAuthenticated() && 
+        (request.resource.data.userId == request.auth.uid || 
+         request.resource.data.landlordId == request.auth.uid || 
+         request.resource.data.agentId == request.auth.uid ||
+         emailIs(request.resource.data.agentEmail) ||
+         emailIs(request.resource.data.landlordEmail) ||
+         isAdmin());
+      allow update, delete: if isAuthenticated() && 
+        (resource.data.userId == request.auth.uid || 
          resource.data.landlordId == request.auth.uid || 
          resource.data.agentId == request.auth.uid ||
+         emailIs(resource.data.agentEmail) ||
+         emailIs(resource.data.landlordEmail) ||
          isAdmin());
     }
 
@@ -127,16 +165,18 @@ service cloud.firestore {
 
     // Contract templates collection
     match /contractTemplates/{documentId} {
-      allow read: if isAuthenticated() && 
-        (resource == null || resource.data.userId == request.auth.uid || isAdmin());
-      allow write: if isAuthenticated() && 
-        (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Signed contracts collection
     match /signedContracts/{documentId} {
-      allow read, write: if isAuthenticated() && 
-        (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Support Forms Collection - public can create, but only administrators can read/manage
@@ -147,23 +187,41 @@ service cloud.firestore {
 
     // Alerts collection
     match /alerts/{alertId} {
-      allow read, write: if isAuthenticated() && 
-        (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Tenants collection
     match /tenants/{tenantId} {
-      allow read, write: if isAuthenticated() && 
-        (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Contracts collection
     match /contracts/{contractId} {
-      allow read, write: if isAuthenticated() && 
-        (resource == null || 
+      allow get: if isAuthenticated() && 
+        (resource == null ||
          resource.data.userId == request.auth.uid || 
-         resource.data.tenantEmail == request.auth.token.email || 
-         resource.data.landlordEmail == request.auth.token.email ||
+         emailIs(resource.data.tenantEmail) || 
+         emailIs(resource.data.landlordEmail) ||
+         isAdmin());
+      allow list: if isAuthenticated() && 
+        (resource.data.userId == request.auth.uid || 
+         emailIs(resource.data.tenantEmail) || 
+         emailIs(resource.data.landlordEmail) ||
+         isAdmin());
+      allow create: if isAuthenticated() && 
+        (request.resource.data.userId == request.auth.uid || 
+         emailIs(request.resource.data.landlordEmail) ||
+         isAdmin());
+      allow update, delete: if isAuthenticated() && 
+        (resource.data.userId == request.auth.uid || 
+         emailIs(resource.data.tenantEmail) || 
+         emailIs(resource.data.landlordEmail) ||
          isAdmin());
     }
 

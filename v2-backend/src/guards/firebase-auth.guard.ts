@@ -69,6 +69,44 @@ function ensureFirebaseInitialized() {
 
 
 
+function extractBearerToken(request: any): string | undefined {
+  const authHeader = request.headers?.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.split('Bearer ')[1]?.trim();
+  }
+  if (request.query?.token) {
+    return (request.query.token as string).replace(/^Bearer\s+/i, '').trim();
+  }
+  if (request.query?.authorization) {
+    return (request.query.authorization as string).replace(/^Bearer\s+/i, '').trim();
+  }
+  return undefined;
+}
+
+/**
+ * Resolves a local dev mock user only when explicitly enabled in non-production.
+ * Returns `undefined` for non-mock tokens, `null` when mock tokens are disallowed,
+ * or the mock user object in local dev/test.
+ */
+function resolveDevMockUser(token: string) {
+  if (!token.startsWith('mock-') && !token.startsWith('mock_')) {
+    return undefined;
+  }
+  const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
+  if (isProd || (!process.env.ALLOW_DEV_MOCK_AUTH && process.env.NODE_ENV !== 'test')) {
+    return null;
+  }
+  const mockId = token.replace('mock-token-', '').replace('mock-', '');
+  const id = (mockId || '').toLowerCase();
+  const mockRole = id.includes('agent') ? 'agent' : id.includes('landlord') ? 'landlord' : 'tenant';
+  return {
+    uid: mockId || 'dev-user-id',
+    sub: mockId || 'dev-user-id',
+    email: `${mockRole}@test.proptii.co`,
+    role: mockRole,
+  };
+}
+
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -80,8 +118,6 @@ export class FirebaseAuthGuard implements CanActivate {
       request.user = { uid: 'contract-file', email: '', roles: ['contract-file'] };
       return true;
     }
-    const authHeader = request.headers.authorization;
-    let token: string | undefined;
 
     // ── SSE ticket bypass ──────────────────────────────────────────────────────
     // When the client connects to the SSE endpoint (/communication/events?ticket=...)
@@ -107,33 +143,18 @@ export class FirebaseAuthGuard implements CanActivate {
     }
     // ──────────────────────────────────────────────────────────────────────────
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split('Bearer ')[1]?.trim();
-    } else if (request.query?.token) {
-      token = (request.query.token as string).replace(/^Bearer\s+/i, '').trim();
-    } else if (request.query?.authorization) {
-      token = (request.query.authorization as string).replace(/^Bearer\s+/i, '').trim();
-    }
+    const token = extractBearerToken(request);
 
     if (!token) {
       throw new UnauthorizedException('Missing or invalid Authorization header or token query parameter');
     }
 
-    // Support local dev mock tokens only when explicitly enabled in non-production environments
-    const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
-    if (token.startsWith('mock-') || token.startsWith('mock_')) {
-      if (isProd || (!process.env.ALLOW_DEV_MOCK_AUTH && process.env.NODE_ENV !== 'test')) {
-        throw new UnauthorizedException('Mock authentication tokens are not allowed in this environment');
-      }
-      const mockId = token.replace('mock-token-', '').replace('mock-', '');
-      const id = (mockId || '').toLowerCase();
-      const mockRole = id.includes('agent') ? 'agent' : id.includes('landlord') ? 'landlord' : 'tenant';
-      request.user = {
-        uid: mockId || 'dev-user-id',
-        sub: mockId || 'dev-user-id',
-        email: `${mockRole}@test.proptii.co`,
-        role: mockRole,
-      };
+    const mockUser = resolveDevMockUser(token);
+    if (mockUser === null) {
+      throw new UnauthorizedException('Mock authentication tokens are not allowed in this environment');
+    }
+    if (mockUser) {
+      request.user = mockUser;
       return true;
     }
 
@@ -194,34 +215,20 @@ export class FirebaseAuthGuard implements CanActivate {
 export class OptionalFirebaseAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const authHeader = request.headers.authorization;
-    let token: string | undefined;
-
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split('Bearer ')[1]?.trim();
-    } else if (request.query?.token) {
-      token = (request.query.token as string).replace(/^Bearer\s+/i, '').trim();
-    } else if (request.query?.authorization) {
-      token = (request.query.authorization as string).replace(/^Bearer\s+/i, '').trim();
-    }
+    const token = extractBearerToken(request);
 
     if (!token) {
       request.user = { uid: 'guest', role: 'guest' };
       return true;
     }
 
-    // Support local dev mock tokens
-    const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
-    if (token.startsWith('mock-') || token.startsWith('mock_')) {
-      const mockId = token.replace('mock-token-', '').replace('mock-', '');
-      const id = (mockId || '').toLowerCase();
-      const mockRole = id.includes('agent') ? 'agent' : id.includes('landlord') ? 'landlord' : 'tenant';
-      request.user = {
-        uid: mockId || 'dev-user-id',
-        sub: mockId || 'dev-user-id',
-        email: `${mockRole}@test.proptii.co`,
-        role: mockRole,
-      };
+    const mockUser = resolveDevMockUser(token);
+    if (mockUser === null) {
+      request.user = { uid: 'guest', role: 'guest' };
+      return true;
+    }
+    if (mockUser) {
+      request.user = mockUser;
       return true;
     }
 

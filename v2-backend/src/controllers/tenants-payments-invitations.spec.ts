@@ -22,43 +22,47 @@ describe('Section 4, 5 & 6: Tenants, Payments & Tenant Invitations Endpoints', (
 
     it('[POST /payments/bulk] saves batch payment schedules', async () => {
       const writes = [{ id: 'p-1', amount: 1200 }, { id: 'p-2', amount: 1200 }];
+      const req = { user: { uid: 'landlord-1', role: 'landlord' } };
       tenantsService.saveBulkPayments.mockResolvedValue({ success: true, count: 2 });
 
-      const res = await controller.saveBulkPayments({ writes });
-      expect(tenantsService.saveBulkPayments).toHaveBeenCalledWith(writes);
+      const res = await controller.saveBulkPayments({ writes }, req);
+      expect(tenantsService.saveBulkPayments).toHaveBeenCalledWith(writes, req.user);
       expect(res.success).toBe(true);
     });
 
     it('[GET /payments/tenant/:tenantId] retrieves all payment schedules for a tenant', async () => {
+      const req = { user: { uid: 'landlord-1', role: 'landlord' } };
       tenantsService.getTenantPayments.mockResolvedValue({ success: true, payments: [{ id: 'p-1' }] });
-      const res = await controller.getTenantPayments('tenant-100');
-      expect(tenantsService.getTenantPayments).toHaveBeenCalledWith('tenant-100');
+      const res = await controller.getTenantPayments('tenant-100', req);
+      expect(tenantsService.getTenantPayments).toHaveBeenCalledWith('tenant-100', req.user);
       expect(res.payments).toHaveLength(1);
     });
 
     it('[GET /payments/:id] returns single payment period or throws 404', async () => {
+      const req = { user: { uid: 'landlord-1', role: 'landlord' } };
       tenantsService.getPaymentPeriod.mockResolvedValueOnce({ id: 'p-1', amount: 1500 });
-      const found = await controller.getPaymentPeriod('p-1');
+      const found = await controller.getPaymentPeriod('p-1', req);
       expect(found).toEqual({ success: true, period: { id: 'p-1', amount: 1500 } });
 
       tenantsService.getPaymentPeriod.mockResolvedValueOnce(null);
-      await expect(controller.getPaymentPeriod('missing-p')).rejects.toThrow(NotFoundException);
+      await expect(controller.getPaymentPeriod('missing-p', req)).rejects.toThrow(NotFoundException);
     });
 
     it('[PUT /payments/:id/status] updates payment status with notes and options', async () => {
+      const req = { user: { uid: 'landlord-1', role: 'landlord' } };
       tenantsService.updatePaymentStatus.mockResolvedValue({ success: true });
 
       const res1 = await controller.updatePaymentStatus('p-1', {
         status: 'paid',
         options: { notes: 'Paid via bank transfer' },
-      });
-      expect(tenantsService.updatePaymentStatus).toHaveBeenCalledWith('p-1', 'paid', 'Paid via bank transfer');
+      }, req);
+      expect(tenantsService.updatePaymentStatus).toHaveBeenCalledWith('p-1', 'paid', 'Paid via bank transfer', req.user);
       expect(res1.success).toBe(true);
 
       const res2 = await controller.updatePaymentStatus('p-2', {
         status: 'paid',
         options: { paidAt: '2026-09-30T10:00:00Z', notes: 'Instant checkout' },
-      });
+      }, req);
       expect(res2.success).toBe(true);
     });
   });

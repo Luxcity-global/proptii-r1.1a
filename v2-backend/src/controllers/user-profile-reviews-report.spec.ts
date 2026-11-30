@@ -29,16 +29,24 @@ describe('Section 22 & 23: User Profile, Reviews & Property Report Endpoints', (
       expect(res.name).toBe('Alice');
     });
 
-    it('[PUT /users/profile] updates profile and strips unauthorized role alteration', async () => {
+    it('[PUT /users/profile] updates profile and strips unauthorized role and subscription escalation fields', async () => {
       service.updateProfile.mockResolvedValue({ success: true });
       const req = { user: { uid: 'u-1', email: 'user@test.com', role: 'tenant' } };
-      const body = { name: 'Alice B', role: 'admin', admin: true };
+      const body: any = {
+        name: 'Alice B',
+        role: 'admin',
+        roles: ['admin', 'agent'],
+        primaryRole: 'admin',
+        admin: true,
+        isAdmin: true,
+        subscriptionTier: 'enterprise',
+        subscriptionStatus: 'active',
+        plan: 'elite',
+        hasPro: true,
+      };
 
       const res = await controller.updateOwnProfile(req, body);
-      expect(service.updateProfile).toHaveBeenCalledWith(
-        'u-1',
-        expect.not.objectContaining({ role: 'admin', admin: true }),
-      );
+      expect(service.updateProfile).toHaveBeenCalledWith('u-1', { name: 'Alice B' });
       expect(res.success).toBe(true);
     });
 

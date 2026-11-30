@@ -22,22 +22,30 @@ service firebase.storage {
         && isValidDocType();
     }
     
-    // Contracts folder - restricted to verified tenant, landlord, or administrator
+    // Contracts folder - restricted strictly to verified contract participants or admin
     match /contracts/{contractId}/{allPaths=**} {
       allow read: if isAuthenticated() && (
-        request.auth.token.admin == true ||
-        resource == null ||
-        resource.metadata.tenantId == request.auth.uid ||
-        resource.metadata.landlordId == request.auth.uid ||
-        resource.metadata.userId == request.auth.uid
+        request.auth.token.admin == true || (
+          resource != null && (
+            resource.metadata.tenantId == request.auth.uid ||
+            resource.metadata.landlordId == request.auth.uid ||
+            resource.metadata.userId == request.auth.uid
+          )
+        )
       );
       allow write: if isAuthenticated() && (
-        request.auth.token.admin == true ||
-        request.resource.metadata.tenantId == request.auth.uid ||
-        request.resource.metadata.landlordId == request.auth.uid ||
-        request.resource.metadata.userId == request.auth.uid ||
-        request.auth.token.role == 'landlord' ||
-        request.auth.token.role == 'agent'
+        request.auth.token.admin == true || (
+          (
+            resource == null ||
+            resource.metadata.landlordId == request.auth.uid ||
+            resource.metadata.userId == request.auth.uid ||
+            resource.metadata.tenantId == request.auth.uid
+          ) && (
+            request.resource.metadata.tenantId == request.auth.uid ||
+            request.resource.metadata.landlordId == request.auth.uid ||
+            request.resource.metadata.userId == request.auth.uid
+          )
+        )
       ) && request.resource.size < 25 * 1024 * 1024
         && isValidDocType();
     }

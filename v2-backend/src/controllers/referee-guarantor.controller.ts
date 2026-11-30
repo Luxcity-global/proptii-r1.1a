@@ -1,7 +1,9 @@
 import { Controller, Get, Post, Body, UseGuards, Req, BadRequestException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { RefereeGuarantorService } from '../services/referee-guarantor.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { isApprovedProptiiUrl } from '../utils/url-allowlist';
 
 @ApiTags('Referencing')
 @Controller()
@@ -46,13 +48,8 @@ export class RefereeGuarantorController {
     if (!body.to || !body.to.includes('@')) {
       throw new BadRequestException('Valid recipient email is required');
     }
-    // Prevent open phishing relay: enforce approved domains on formUrl
-    const url = body.formUrl || '';
-    const isApprovedDomain = url.startsWith('http://localhost') ||
-      url.startsWith('https://proptii.co') ||
-      url.startsWith('https://proptii.com') ||
-      url.startsWith(process.env.FRONTEND_URL || 'https://proptii.co');
-    if (!isApprovedDomain) {
+    // Prevent open phishing relay: enforce exact approved Proptii domains via URL parser
+    if (!isApprovedProptiiUrl(body.formUrl)) {
       throw new BadRequestException('formUrl must belong to an approved Proptii domain');
     }
     return this.service.sendReferencingEmail(body);
@@ -60,6 +57,9 @@ export class RefereeGuarantorController {
 
   /** POST /api/referencing/invite-guarantor — send guarantor invite and notify tenant */
   @Post('referencing/invite-guarantor')
+  @UseGuards(FirebaseAuthGuard)
+  @ApiBearerAuth('bearer')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Invite guarantor with secure link' })
   @ApiResponse({ status: 200, description: 'Guarantor invited' })
   async inviteGuarantor(
@@ -72,11 +72,22 @@ export class RefereeGuarantorController {
       tenantName?: string;
       tenantEmail?: string;
       tenantId?: string;
+      frontendUrl?: string;
     }
   ) {
-    const tenantId = req.user?.uid || req.user?.id || body.tenantId || 'anonymous';
-    const tenantEmail = body.tenantEmail || req.user?.email || '';
-    const tenantName = body.tenantName || req.user?.name || 'Applicant';
+    if (!body?.guarantorEmail || !String(body.guarantorEmail).includes('@')) {
+      throw new BadRequestException('Valid guarantor email is required');
+    }
+    if (body?.frontendUrl && !isApprovedProptiiUrl(body.frontendUrl)) {
+      throw new BadRequestException('frontendUrl must belong to an approved Proptii domain');
+    }
+
+    const tenantId = req.user?.uid || req.user?.id || '';
+    if (!tenantId) {
+      throw new BadRequestException('Authenticated user ID is required');
+    }
+    const tenantEmail = req.user?.email || body.tenantEmail || '';
+    const tenantName = req.user?.name || body.tenantName || 'Applicant';
 
     return this.service.inviteGuarantor({
       tenantId,
@@ -86,7 +97,7 @@ export class RefereeGuarantorController {
       guarantorEmail: body.guarantorEmail,
       guarantorPhone: body.guarantorPhone,
       message: body.message,
-      frontendUrl: (body as any).frontendUrl,
+      frontendUrl: body.frontendUrl,
     });
   }
 

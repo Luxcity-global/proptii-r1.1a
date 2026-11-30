@@ -16,6 +16,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { UserProfileService } from '../services/user-profile.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { sanitizeUserProfileUpdate, UpdateUserProfileDto } from '../dto/user-profile.dto';
 
 @ApiTags('Users')
 @Controller()
@@ -100,12 +101,9 @@ export class UserProfileController {
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Update own user profile' })
   @ApiResponse({ status: 200, description: 'Profile updated successfully' })
-  async updateOwnProfile(@Req() req: any, @Body() body: any) {
+  async updateOwnProfile(@Req() req: any, @Body() body: UpdateUserProfileDto) {
     const isAdmin = this.isUserAdmin(req);
-    // Standard users cannot alter their own system role via profile update
-    const safeBody = isAdmin ? body : { ...body, role: undefined, admin: undefined };
-    delete safeBody.role;
-    delete safeBody.admin;
+    const safeBody = sanitizeUserProfileUpdate(body as Record<string, any>, isAdmin);
     return this.userProfileService.updateProfile(req.user.uid, safeBody);
   }
 
@@ -182,16 +180,12 @@ export class UserProfileController {
   @ApiParam({ name: 'id', description: 'User ID' })
   @ApiResponse({ status: 200, description: 'Profile updated' })
   @ApiResponse({ status: 403, description: 'Forbidden if modifying another user without admin role' })
-  async updateProfileById(@Param('id') id: string, @Body() body: any, @Req() req: any) {
+  async updateProfileById(@Param('id') id: string, @Body() body: UpdateUserProfileDto, @Req() req: any) {
     const isAdmin = this.isUserAdmin(req);
     if (req.user.uid !== id && !isAdmin) {
       throw new ForbiddenException('You do not have permission to modify another user profile.');
     }
-    const safeBody = isAdmin ? body : { ...body, role: undefined, admin: undefined };
-    if (!isAdmin) {
-      delete safeBody.role;
-      delete safeBody.admin;
-    }
+    const safeBody = sanitizeUserProfileUpdate(body as Record<string, any>, isAdmin);
     return this.userProfileService.updateProfile(id, safeBody);
   }
 

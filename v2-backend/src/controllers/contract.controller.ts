@@ -35,6 +35,7 @@ import { ContractService } from '../services/contract.service';
 import { EventsService } from '../services/events.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 import { SyncContractDto, UpdateContractStatusDto, MarkContractSignedDto } from '../dto/contract.dto';
+import { isAdminCaller } from '../utils/resource-access';
 
 export interface MulterUploadedFile {
   fieldname: string;
@@ -89,7 +90,7 @@ export class ContractController {
       ip: (headers['x-forwarded-for'] as string) || req?.ip || req?.socket?.remoteAddress || 'unknown',
       userAgent: (headers['user-agent'] as string) || 'unknown',
     };
-    const result = await this.contractService.saveSignedContract(body, userId, auditContext);
+    const result = await this.contractService.saveSignedContract(body, userId, auditContext, req.user);
     const managerEmail = body.landlordEmail || body.agentEmail;
     this.eventsService.emit({
       type: 'contract_sent',
@@ -233,8 +234,8 @@ export class ContractController {
   @ApiOperation({ summary: 'Get contracts expiring soon' })
   @ApiQuery({ name: 'days', required: false, schema: { default: 7 } })
   @ApiResponse({ status: 200, description: 'List of expiring contracts' })
-  async getExpiringContracts(@Query('days') days = 7) {
-    return await this.contractService.getExpiringContracts(Number(days) || 7);
+  async getExpiringContracts(@Req() req: any, @Query('days') days = 7) {
+    return await this.contractService.getExpiringContracts(Number(days) || 7, req?.user);
   }
 
   @Get('landlord/exists')
@@ -245,11 +246,15 @@ export class ContractController {
   @ApiQuery({ name: 'landlordEmail' })
   @ApiResponse({ status: 200, description: 'Boolean flag indicating existence' })
   async contractExists(
+    @Req() req: any,
     @Query('tenantEmail') tenantEmail: string,
     @Query('title') title: string,
     @Query('landlordEmail') landlordEmail: string,
   ) {
-    return await this.contractService.contractExists(tenantEmail, title, landlordEmail);
+    const effectiveLandlordEmail = isAdminCaller(req?.user)
+      ? landlordEmail
+      : (req?.user?.email || landlordEmail);
+    return await this.contractService.contractExists(tenantEmail, title, effectiveLandlordEmail);
   }
 
   @Get('landlord')
@@ -267,8 +272,9 @@ export class ContractController {
     @Query('status') status?: string,
     @Query('propertyId') propertyId?: string,
   ) {
-    const effectiveUserId = userId || req.user?.uid || req.user?.id;
-    const effectiveEmail = landlordEmail || req.user?.email;
+    const callerIsAdmin = isAdminCaller(req?.user);
+    const effectiveUserId = callerIsAdmin ? (userId || req.user?.uid || req.user?.id) : (req.user?.uid || req.user?.id);
+    const effectiveEmail = callerIsAdmin ? (landlordEmail || req.user?.email) : req.user?.email;
     return await this.contractService.getLandlordContracts({
       userId: effectiveUserId,
       landlordEmail: effectiveEmail,
@@ -282,8 +288,8 @@ export class ContractController {
   @ApiOperation({ summary: 'Download the contract PDF' })
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'PDF file' })
-  async getLandlordContractFile(@Param('id') id: string, @Res() res: Response) {
-    return this.sendContractFile(id, res);
+  async getLandlordContractFile(@Req() req: any, @Param('id') id: string, @Res() res: Response) {
+    return this.sendContractFile(id, res, req?.user);
   }
 
   @Get('landlord/:id')
@@ -292,7 +298,7 @@ export class ContractController {
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Contract details' })
   async getLandlordContractById(@Req() req: any, @Param('id') id: string) {
-    return await this.contractService.getContractById(id, this.apiBase(req));
+    return await this.contractService.getContractById(id, this.apiBase(req), req?.user);
   }
 
   @Put(['landlord/:id', 'landlord/:id/status'])
@@ -301,10 +307,11 @@ export class ContractController {
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Status updated' })
   async updateLandlordContractStatus(
+    @Req() req: any,
     @Param('id') id: string,
     @Body() body: UpdateContractStatusDto,
   ) {
-    return await this.contractService.updateContractStatus(id, body.status, body.signedDate, body.signedBy);
+    return await this.contractService.updateContractStatus(id, body.status, body.signedDate, body.signedBy, req?.user);
   }
 
   @Put('landlord/:id/sign')
@@ -313,10 +320,11 @@ export class ContractController {
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Marked as signed' })
   async markContractSigned(
+    @Req() req: any,
     @Param('id') id: string,
     @Body() body: MarkContractSignedDto,
   ) {
-    return await this.contractService.updateContractStatus(id, 'signed', undefined, body.signedBy);
+    return await this.contractService.updateContractStatus(id, 'signed', undefined, body.signedBy, req?.user);
   }
 
   @Delete('landlord/:id')
@@ -324,8 +332,8 @@ export class ContractController {
   @ApiOperation({ summary: 'Delete landlord contract by ID' })
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Contract deleted' })
-  async deleteLandlordContract(@Param('id') id: string) {
-    return await this.contractService.deleteContract(id);
+  async deleteLandlordContract(@Req() req: any, @Param('id') id: string) {
+    return await this.contractService.deleteContract(id, req?.user);
   }
 
   @Post('landlord/sync')
@@ -384,8 +392,8 @@ export class ContractController {
   @ApiOperation({ summary: 'Download the contract PDF' })
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'PDF file' })
-  async getContractFile(@Param('id') id: string, @Res() res: Response) {
-    return this.sendContractFile(id, res);
+  async getContractFile(@Req() req: any, @Param('id') id: string, @Res() res: Response) {
+    return this.sendContractFile(id, res, req?.user);
   }
 
   @Get(':id')
@@ -394,7 +402,7 @@ export class ContractController {
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Contract object' })
   async getContractById(@Req() req: any, @Param('id') id: string) {
-    return await this.contractService.getContractById(id, this.apiBase(req));
+    return await this.contractService.getContractById(id, this.apiBase(req), req?.user);
   }
 
   @Put(':id/status')
@@ -403,10 +411,11 @@ export class ContractController {
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Status updated' })
   async updateContractStatus(
+    @Req() req: any,
     @Param('id') id: string,
     @Body() body: { status: string; emailSent?: boolean },
   ) {
-    return await this.contractService.updateContractStatus(id, body.status);
+    return await this.contractService.updateContractStatus(id, body.status, undefined, undefined, req?.user);
   }
 
   @Delete(':id')
@@ -414,8 +423,8 @@ export class ContractController {
   @ApiOperation({ summary: 'Delete contract by ID' })
   @ApiParam({ name: 'id', description: 'Contract ID' })
   @ApiResponse({ status: 200, description: 'Contract deleted' })
-  async deleteContract(@Param('id') id: string) {
-    return await this.contractService.deleteContract(id);
+  async deleteContract(@Req() req: any, @Param('id') id: string) {
+    return await this.contractService.deleteContract(id, req?.user);
   }
 
   private apiBase(req: any): string {
@@ -425,8 +434,8 @@ export class ContractController {
     return `${proto}://${host}`;
   }
 
-  private async sendContractFile(id: string, res: Response) {
-    const file = await this.contractService.readContractFile(id);
+  private async sendContractFile(id: string, res: Response, caller?: any) {
+    const file = await this.contractService.readContractFile(id, caller);
     if (!file) {
       this.logger.warn(`Contract file request missed for ${id}`);
       res.status(404).json({ success: false, message: 'Contract file not found' });

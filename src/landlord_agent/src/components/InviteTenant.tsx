@@ -31,6 +31,7 @@ import { isPropertyArchived } from '../utils/portfolioStats';
 import axios from 'axios';
 import { trackEvent } from '../../../utils/analytics';
 import { PRIMARY_API_BASE_URL } from '../../../utils/apiEndpoints';
+import { getAccessTokenForApiRequest } from '../../../services/msalAccessToken';
 import { invitationService } from '../services/invitationService';
 import { tenantService } from '../services/tenantService';
 import { renderProptiiEmail, escapeEmailHtml } from '../../../utils/proptiiEmailLayout';
@@ -235,10 +236,15 @@ export function InviteTenant({
 
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {
+          const token = await getAccessTokenForApiRequest();
           const res = await axios.post(
             `${API_BASE}/api/email/send`,
             { to: email.trim().toLowerCase(), subject, html },
-            { timeout: 45_000, validateStatus: (s) => s < 500 }
+            {
+              headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+              timeout: 45_000,
+              validateStatus: (s) => s < 500,
+            }
           );
           if (res.status >= 400) {
             throw new Error(res.data?.message || res.data?.error || `HTTP ${res.status}`);

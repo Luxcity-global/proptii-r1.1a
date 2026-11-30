@@ -68,20 +68,7 @@ async function ensureOwnerRole(role: 'landlord' | 'agent', userId: string): Prom
     if (assigned.ok) return;
 
     const errText = await assigned.text().catch(() => '');
-    if (assigned.status === 403) {
-        throw new Error(messageFromResponse(assigned.status, errText, 'Could not assign your account role'));
-    }
-
-    if (!userId || userId.includes('@')) {
-        throw new Error(messageFromResponse(assigned.status, errText, 'Could not assign your account role'));
-    }
-
-    await setDoc(doc(db, 'users', userId), {
-        uid: userId,
-        role,
-        roleSource: 'manual_select',
-        roleAssignedAt: new Date().toISOString(),
-    }, { merge: true });
+    throw new Error(messageFromResponse(assigned.status, errText, 'Could not assign your account role'));
 }
 
 // ---------------------------------------------------------------------------

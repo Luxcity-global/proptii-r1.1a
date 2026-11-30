@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ReferencingController } from './referencing.controller';
 import { RefereeGuarantorController } from './referee-guarantor.controller';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 
 describe('Section 11 & 12: Referencing, Passport Sharing & Guarantor Endpoints', () => {
   describe('ReferencingController', () => {
@@ -83,22 +85,50 @@ describe('Section 11 & 12: Referencing, Passport Sharing & Guarantor Endpoints',
     });
 
     it('[GET /referencing/forms/:formId] blocks unauthorized tenant from reading other applicant data', async () => {
+      refService.hasApplicantAccess = vi.fn().mockResolvedValue(false);
       const unauthorizedReq = { user: { uid: 'unauthorized-tenant', role: 'tenant' } };
       await expect(
         controller.getReferencingForm(unauthorizedReq, 'victim-applicant-id'),
       ).rejects.toThrow(ForbiddenException);
+      await expect(
+        controller.getReferencingForm({ user: { uid: 'tenant-1', role: 'tenant' } }, 'other-tenant-1'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
-    it('[GET /referencing/forms/:formId] allows owning applicant or landlord/agent to access referencing form', async () => {
+    it('[GET /referencing/forms/:formId] blocks unshared landlord and allows owning applicant or shared landlord', async () => {
       refService.getFormData = vi.fn().mockResolvedValue({ id: 'tenant-1', currentStep: 2 });
+      refService.hasApplicantAccess = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
       const ownerReq = { user: { uid: 'tenant-1', role: 'tenant' } };
       const resOwner = await controller.getReferencingForm(ownerReq, 'tenant-1');
       expect(resOwner.success).toBe(true);
 
-      const landlordReq = { user: { uid: 'landlord-99', role: 'landlord' } };
-      const resLandlord = await controller.getReferencingForm(landlordReq, 'tenant-1');
+      const unsharedLandlordReq = { user: { uid: 'landlord-99', role: 'landlord' } };
+      await expect(
+        controller.getReferencingForm(unsharedLandlordReq, 'tenant-1'),
+      ).rejects.toThrow(ForbiddenException);
+
+      const sharedLandlordReq = { user: { uid: 'landlord-1', role: 'landlord' } };
+      const resLandlord = await controller.getReferencingForm(sharedLandlordReq, 'tenant-1');
       expect(resLandlord.success).toBe(true);
+    });
+
+    it('[POST /referencing/forms/:formId] blocks landlords/agents or mismatched tenants from overwriting a referencing form', async () => {
+      await expect(
+        controller.saveReferencingForm(
+          { user: { uid: 'landlord-1', role: 'landlord' } },
+          'tenant-1',
+          { step: 2 },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      await expect(
+        controller.saveReferencingForm(
+          { user: { uid: 'tenant-1', role: 'tenant' } },
+          'other-tenant-1',
+          { step: 2 },
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('[POST /referencing/files/save] enforces verified caller UID and ignores forged body.userId', async () => {
@@ -182,6 +212,41 @@ describe('Section 11 & 12: Referencing, Passport Sharing & Guarantor Endpoints',
       await expect(
         controller.sendEmail(maliciousPayload),
       ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        controller.sendEmail({
+          ...maliciousPayload,
+          formUrl: 'https://proptii.co.evil.com/phish',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('[POST /referencing/invite-guarantor] enforces FirebaseAuthGuard, blocks unapproved frontendUrl, and binds tenantId to req.user.uid', async () => {
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        RefereeGuarantorController.prototype.inviteGuarantor,
+      );
+      expect(guards).toContain(FirebaseAuthGuard);
+
+      const req = { user: { uid: 'tenant-1', email: 'tenant@test.com', name: 'Tenant A' } };
+      await expect(
+        controller.inviteGuarantor(req, {
+          guarantorName: 'Bob',
+          guarantorEmail: 'bob@guarantor.com',
+          frontendUrl: 'https://proptii.co.evil.com',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      service.inviteGuarantor.mockResolvedValue({ success: true });
+      await controller.inviteGuarantor(req, {
+        tenantId: 'spoofed-other-user',
+        guarantorName: 'Bob',
+        guarantorEmail: 'bob@guarantor.com',
+        frontendUrl: 'https://proptii.co',
+      });
+      expect(service.inviteGuarantor).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 'tenant-1' }),
+      );
     });
 
     it('[POST /referencing/send-email] allows email dispatch when formUrl belongs to approved Proptii domain', async () => {

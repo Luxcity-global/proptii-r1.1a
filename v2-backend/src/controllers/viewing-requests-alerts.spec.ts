@@ -166,7 +166,7 @@ describe('Section 8 & 9: Viewing Requests & Alerts Endpoints', () => {
       const req = { user: { uid: 'u-1' } };
 
       const res = await controller.markRead(req, 'alt-1');
-      expect(alertsService.markAlertRead).toHaveBeenCalledWith('alt-1');
+      expect(alertsService.markAlertRead).toHaveBeenCalledWith('alt-1', 'u-1');
       expect(eventsService.emit).toHaveBeenCalledWith({
         type: 'alert_updated',
         userId: 'u-1',
@@ -179,7 +179,7 @@ describe('Section 8 & 9: Viewing Requests & Alerts Endpoints', () => {
       const req = { user: { uid: 'u-1' } };
 
       const res = await controller.deleteAlert(req, 'alt-1');
-      expect(alertsService.deleteAlert).toHaveBeenCalledWith('alt-1');
+      expect(alertsService.deleteAlert).toHaveBeenCalledWith('alt-1', 'u-1');
       expect(eventsService.emit).toHaveBeenCalledWith({
         type: 'alert_deleted',
         userId: 'u-1',

@@ -276,8 +276,8 @@ export class CommunicationController {
   @ApiOperation({ summary: 'Get attachment metadata' })
   @ApiParam({ name: 'id', description: 'Attachment ID' })
   @ApiResponse({ status: 200, description: 'Attachment metadata' })
-  async getAttachment(@Param('id') attachmentId: string) {
-    return await this.communicationService.getAttachment(attachmentId);
+  async getAttachment(@Param('id') attachmentId: string, @Req() req?: any) {
+    return await this.communicationService.getAttachment(attachmentId, req?.user);
   }
 
   @Post('attachments')
@@ -294,7 +294,7 @@ export class CommunicationController {
   @ApiOperation({ summary: 'Delete attachment metadata' })
   @ApiParam({ name: 'id', description: 'Attachment ID' })
   @ApiResponse({ status: 200, description: 'Attachment deleted' })
-  async deleteAttachment(@Param('id') attachmentId: string) {
-    return await this.communicationService.deleteAttachment(attachmentId);
+  async deleteAttachment(@Param('id') attachmentId: string, @Req() req?: any) {
+    return await this.communicationService.deleteAttachment(attachmentId, req?.user);
   }
 }

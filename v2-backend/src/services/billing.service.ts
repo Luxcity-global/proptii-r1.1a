@@ -325,21 +325,8 @@ export class BillingService {
         return complimentaryBillingPayload(role);
       }
 
-      // Check users collection as fallback for entitlement
-      if (!data) {
-        const userDoc = await db.collection('users').doc(userId).get();
-        if (userDoc.exists) {
-          const u = userDoc.data();
-          if (u?.subscriptionTier || u?.plan || u?.subscriptionStatus) {
-            data = {
-              planId: u.subscriptionTier || u.plan,
-              status: u.subscriptionStatus || 'active',
-              cycle: u.billingCadence || 'monthly',
-            };
-          }
-        }
-      }
-
+      // Canonical entitlements live strictly in the server-managed `subscriptions` collection
+      // (never read billing tier from client-editable `users/{uid}` profile docs).
       data = await this.applyFreeMonthTrial(userId, email, role, data);
 
       const planId = data?.planId || data?.plan || 'free';

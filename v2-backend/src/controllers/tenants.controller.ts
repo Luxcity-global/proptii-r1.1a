@@ -17,6 +17,7 @@ import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
 import { CreateTenantDto } from '../dto/create-tenant.dto';
+import { isAdminCaller } from '../utils/resource-access';
 
 @ApiTags('Tenants')
 @Controller('tenants')
@@ -32,7 +33,7 @@ export class TenantsController {
   @ApiResponse({ status: 201, description: 'Tenant created successfully' })
   @ApiResponse({ status: 400, description: 'Validation error — required fields missing or invalid' })
   async createTenant(@Req() req: any, @Body() body: CreateTenantDto) {
-    const userId = req.user?.uid || req.user?.id || req.user?.email || (body as any).userId;
+    const userId = req.user?.uid || req.user?.id || req.user?.email;
     return this.tenantsService.createTenant(body, userId);
   }
 
@@ -74,29 +75,45 @@ export class TenantsController {
       const { tenantId, propertyId, rentAmount, leaseStart, leaseEnd,
               firstPaymentDate, paymentFrequency } = rows[i];
       try {
-        // Update tenant with new property assignment
-        await this.tenantsService.updateTenant(tenantId, {
-          propertyId,
-          rentAmount,
-          leaseStart,
-          leaseEnd,
-          firstPaymentDate: firstPaymentDate || leaseStart,
-          paymentFrequency: paymentFrequency || 'monthly',
-          status: 'active',
-        });
+        // Verify ownership before mutating tenant & property
+        await this.tenantsService.updateTenant(
+          tenantId,
+          {
+            propertyId,
+            rentAmount,
+            leaseStart,
+            leaseEnd,
+            firstPaymentDate: firstPaymentDate || leaseStart,
+            paymentFrequency: paymentFrequency || 'monthly',
+            status: 'active',
+          },
+          req?.user,
+        );
 
-        // Mark property as occupied (best-effort — failure here doesn't block the assignment)
+        // Mark property as occupied only if caller owns that property
         const db = (this.tenantsService as any).db;
+        const callerId = req?.user?.uid || req?.user?.id;
         if (db && propertyId) {
           try {
-            await db.collection('properties').doc(propertyId).set(
-              {
-                status: 'occupied',
-                tenantId,
-                updatedAt: require('firebase-admin').firestore.FieldValue.serverTimestamp(),
-              },
-              { merge: true },
-            );
+            const propSnap = await db.collection('properties').doc(propertyId).get();
+            const propData = propSnap?.exists ? propSnap.data() : null;
+            const propOwnerMatches =
+              !propData ||
+              !callerId ||
+              isAdminCaller(req?.user) ||
+              propData.userId === callerId ||
+              propData.landlordId === callerId ||
+              propData.agentId === callerId;
+            if (propOwnerMatches) {
+              await db.collection('properties').doc(propertyId).set(
+                {
+                  status: 'occupied',
+                  tenantId,
+                  updatedAt: require('firebase-admin').firestore.FieldValue.serverTimestamp(),
+                },
+                { merge: true },
+              );
+            }
           } catch { /* best-effort */ }
         }
 
@@ -126,13 +143,15 @@ export class TenantsController {
     @Query('ownedPropertyIds') ownedPropertyIds?: string,
     @Query('userId') queryUserId?: string,
   ) {
-    // Primary userId from JWT; fallback to query param for email-keyed tenants
     const jwtUserId = req.user?.uid || req.user?.id || req.user?.email;
     const userEmail = req.user?.email;
-    const propIds = ownedPropertyIds ? ownedPropertyIds.split(',').filter(Boolean) : undefined;
+    const rawPropIds = ownedPropertyIds ? ownedPropertyIds.split(',').filter(Boolean) : undefined;
+    const propIds = rawPropIds
+      ? await this.tenantsService.filterOwnedPropertyIds(rawPropIds, req?.user)
+      : undefined;
 
-    // Collect all identities to query by — JWT uid, JWT email, and any extra userId from query
-    const extraUserId = queryUserId && queryUserId !== jwtUserId ? queryUserId : undefined;
+    const extraUserId =
+      isAdminCaller(req?.user) && queryUserId && queryUserId !== jwtUserId ? queryUserId : undefined;
 
     return this.tenantsService.getTenants(jwtUserId, propIds, userEmail, extraUserId);
   }
@@ -143,8 +162,8 @@ export class TenantsController {
   @ApiOperation({ summary: 'Get single tenant details by ID' })
   @ApiParam({ name: 'id', description: 'Tenant ID' })
   @ApiResponse({ status: 200, description: 'Tenant object' })
-  async getTenant(@Param('id') id: string) {
-    return this.tenantsService.getTenant(id);
+  async getTenant(@Param('id') id: string, @Req() req?: any) {
+    return this.tenantsService.getTenant(id, req?.user);
   }
 
   @Put(':id')
@@ -153,8 +172,8 @@ export class TenantsController {
   @ApiOperation({ summary: 'Update tenant details by ID' })
   @ApiParam({ name: 'id', description: 'Tenant ID' })
   @ApiResponse({ status: 200, description: 'Update status' })
-  async updateTenant(@Param('id') id: string, @Body() updates: any) {
-    return this.tenantsService.updateTenant(id, updates);
+  async updateTenant(@Param('id') id: string, @Body() updates: any, @Req() req?: any) {
+    return this.tenantsService.updateTenant(id, updates, req?.user);
   }
 
   @Delete(':id')
@@ -163,7 +182,7 @@ export class TenantsController {
   @ApiOperation({ summary: 'Delete or archive tenant by ID' })
   @ApiParam({ name: 'id', description: 'Tenant ID' })
   @ApiResponse({ status: 200, description: 'Delete status' })
-  async deleteTenant(@Param('id') id: string) {
-    return this.tenantsService.deleteTenant(id);
+  async deleteTenant(@Param('id') id: string, @Req() req?: any) {
+    return this.tenantsService.deleteTenant(id, req?.user);
   }
 }
