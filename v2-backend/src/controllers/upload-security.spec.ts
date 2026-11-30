@@ -73,11 +73,21 @@ describe('File Upload Security & Validation', () => {
       expect(res.error).toMatch(/HTML and embedded script/i);
     });
 
-    it('strictly prohibits SVG with inline active scripts', () => {
+    it('strictly prohibits SVG uploads (with or without inline script)', () => {
       const maliciousSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
       const res = validateFileContent(maliciousSvg, 'logo.svg', 'image/svg+xml');
       expect(res.valid).toBe(false);
       expect(res.error).toMatch(/prohibited/i);
+
+      const plainSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>');
+      expect(validateFileContent(plainSvg, 'icon.svg', 'image/svg+xml').valid).toBe(false);
+    });
+
+    it('rejects binary payloads with unknown magic bytes even when declaredMime claims application/pdf', () => {
+      const unknownBinary = Buffer.from([0x00, 0x01, 0x02, 0x03, 0xff, 0xfe, 0x00, 0x00]);
+      const res = validateFileContent(unknownBinary, 'fake.pdf', 'application/pdf');
+      expect(res.valid).toBe(false);
+      expect(res.error).toMatch(/Unrecognized/i);
     });
   });
 

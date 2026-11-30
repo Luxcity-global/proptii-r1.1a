@@ -1,21 +1,33 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   complimentaryPlanForRole,
   isComplimentaryAccessEmail,
 } from '../complimentaryAccess';
 
 describe('isComplimentaryAccessEmail', () => {
-  it('grants theluxcity.co.uk addresses', () => {
-    expect(isComplimentaryAccessEmail('alex@theluxcity.co.uk')).toBe(true);
-    expect(isComplimentaryAccessEmail('Alex@TheLuxCity.co.uk')).toBe(true);
+  beforeEach(() => {
+    vi.stubEnv('VITE_COMPLIMENTARY_EMAIL_DOMAINS', 'staff.example.co.uk');
+    vi.stubEnv('VITE_COMPLIMENTARY_EMAILS', 'vip.tester@gmail.com');
   });
 
-  it('grants individually listed addresses without opening their whole domain', () => {
-    expect(isComplimentaryAccessEmail('boluoyin.work@gmail.com')).toBe(true);
-    expect(isComplimentaryAccessEmail(' Boluoyin.Work@Gmail.com ')).toBe(true);
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('grants addresses matching configured VITE_COMPLIMENTARY_EMAIL_DOMAINS', () => {
+    expect(isComplimentaryAccessEmail('alex@staff.example.co.uk')).toBe(true);
+    expect(isComplimentaryAccessEmail('Alex@Staff.Example.co.uk')).toBe(true);
+  });
+
+  it('grants individually listed VITE_COMPLIMENTARY_EMAILS without opening their whole domain', () => {
+    expect(isComplimentaryAccessEmail('vip.tester@gmail.com')).toBe(true);
+    expect(isComplimentaryAccessEmail(' VIP.Tester@Gmail.com ')).toBe(true);
     expect(isComplimentaryAccessEmail('someone.else@gmail.com')).toBe(false);
   });
 
-  it('rejects other domains and empty values', () => {
+  it('rejects unconfigured domains, default hardcoded emails, and empty values', () => {
+    vi.unstubAllEnvs();
+    expect(isComplimentaryAccessEmail('boluoyin.work@gmail.com')).toBe(false);
     expect(isComplimentaryAccessEmail('alex@gmail.com')).toBe(false);
     expect(isComplimentaryAccessEmail('')).toBe(false);
     expect(isComplimentaryAccessEmail(null)).toBe(false);

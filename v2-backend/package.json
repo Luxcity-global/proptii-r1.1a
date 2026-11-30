@@ -17,6 +17,7 @@
     "seed:lens-rules": "ts-node src/gov-data/seeds/lens-rules.seed.ts",
     "seed:signup-channels": "ts-node scripts/seed-signup-channels.ts",
     "test": "nest build && vitest run",
+    "test:security": "vitest run src/utils/security-invariants.spec.ts src/guards/firebase-auth.guard.spec.ts src/middleware/phase3-logging-leads.spec.ts src/controllers/upload-security.spec.ts",
     "test:watch": "vitest"
   },
   "dependencies": {

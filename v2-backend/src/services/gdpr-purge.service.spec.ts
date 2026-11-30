@@ -54,6 +54,22 @@ describe('GdprPurgeService', () => {
     expect(result.purgedRecords.userProfile).toBe(true);
     expect(result.purgedRecords.referencingDocs).toBeGreaterThanOrEqual(1);
     expect(result.purgedRecords.viewingRequests).toBe(2);
+    expect(result.purgedRecords.viewings).toBeGreaterThanOrEqual(2);
+    expect(result.purgedRecords.contracts).toBe(2);
+    expect(result.purgedRecords.conversations).toBeGreaterThanOrEqual(2);
+    expect(result.collectionsTouched).toEqual(
+      expect.arrayContaining([
+        'users',
+        'referencing',
+        'viewings',
+        'viewingBookings',
+        'viewing_requests',
+        'contracts',
+        'conversations',
+        'subscriptions',
+        'saved_properties',
+      ]),
+    );
     expect(result.auditLogId).toBe('audit-log-1');
   });
 });

@@ -157,35 +157,32 @@ class SseService {
 
     try {
       const baseUrl = getSseApiBaseUrl();
-      let sseUrl: string;
 
-      // For communication, exchange the Bearer token for a short-lived opaque ticket
-      if (channel === 'communication') {
-        let ticket: string | null = null;
-        try {
-          // Ticket exchange can use same-origin /api (does not hold a long-lived slot)
-          const ticketBase = getResolvedApiBaseUrl().replace(/\/$/, '');
-          const ticketRes = await fetch(`${ticketBase}/communication/sse-ticket`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-          });
-          if (ticketRes.ok) {
-            const data = await ticketRes.json();
-            ticket = data.ticket;
-          }
-        } catch {
-          // Fall back to token-in-url
+      // Exchange Bearer token for a short-lived one-time opaque ticket across all SSE channels
+      // so long-lived JWTs are never placed in query strings or server/browser history logs.
+      let ticket: string | null = null;
+      try {
+        const ticketBase = getResolvedApiBaseUrl().replace(/\/$/, '');
+        const ticketRes = await fetch(`${ticketBase}/communication/sse-ticket`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (ticketRes.ok) {
+          const data = await ticketRes.json();
+          ticket = data.ticket || null;
         }
-
-        sseUrl = ticket
-          ? `${baseUrl}/${channel}/events?ticket=${encodeURIComponent(ticket)}`
-          : `${baseUrl}/${channel}/events?token=${encodeURIComponent(token)}`;
-      } else {
-        sseUrl = `${baseUrl}/${channel}/events?token=${encodeURIComponent(token)}`;
+      } catch {
+        ticket = null;
       }
+
+      if (!ticket) {
+        return null;
+      }
+
+      const sseUrl = `${baseUrl}/${channel}/events?ticket=${encodeURIComponent(ticket)}`;
 
       if (import.meta.env.DEV) {
         console.debug(`[SSE:${channel}] connecting → ${baseUrl}/${channel}/events`);

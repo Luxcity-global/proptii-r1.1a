@@ -58,13 +58,27 @@ export class TenantInvitationsController {
     if (!landlordId) return;
     const now = Date.now();
     const oneHour = 60 * 60 * 1000;
-    const timestamps = (TenantInvitationsController.inviteRateLimits.get(landlordId) || [])
-      .filter((ts) => now - ts < oneHour);
+    const store = TenantInvitationsController.inviteRateLimits;
+
+    if (store.size >= 2000) {
+      for (const [key, list] of store.entries()) {
+        const fresh = list.filter((ts) => now - ts < oneHour);
+        if (fresh.length === 0) store.delete(key);
+        else store.set(key, fresh);
+      }
+      while (store.size >= 2000) {
+        const oldestKey = store.keys().next().value;
+        if (!oldestKey) break;
+        store.delete(oldestKey);
+      }
+    }
+
+    const timestamps = (store.get(landlordId) || []).filter((ts) => now - ts < oneHour);
     if (timestamps.length >= 10) {
       throw new HttpException('Invitation rate limit reached: Maximum 10 invites per hour.', HttpStatus.TOO_MANY_REQUESTS);
     }
     timestamps.push(now);
-    TenantInvitationsController.inviteRateLimits.set(landlordId, timestamps);
+    store.set(landlordId, timestamps);
   }
 
   @Post()

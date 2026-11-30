@@ -114,55 +114,55 @@ class EmailService {
       buttonLabel: 'Review Documents in Proptii',
       buttonHref: `${baseUrl}/landlord/clients`,
       bodyHtml: `
-        <p>Hi ${agentDetails.firstName || ''},</p>
-        <p>${identity.firstName || ''} ${identity.lastName || ''} has uploaded their verification documents. ${residential.propertyAddress || ''} </p>
+        <p>Hi ${escapeHtml(agentDetails.firstName || '')},</p>
+        <p>${escapeHtml(identity.firstName || '')} ${escapeHtml(identity.lastName || '')} has uploaded their verification documents. ${escapeHtml(residential.propertyAddress || '')} </p>
         <p>The documents include:</p>
         
         <div class="section">
           <div class="section-title">Tenant Information</div>
-          <div class="info-item">First Name: ${identity.firstName || 'N/A'}</div>
-          <div class="info-item">Last Name: ${identity.lastName || 'N/A'}</div>
-          <div class="info-item">Email Address: ${identity.email || 'N/A'}</div>
-          <div class="info-item">Phone Number: ${identity.phoneNumber || 'N/A'}</div>
-          <div class="info-item">Date of Birth: ${identity.dateOfBirth || 'N/A'}</div>
-          <div class="info-item">Nationality: ${identity.nationality || 'N/A'}</div>
+          <div class="info-item">First Name: ${escapeHtml(identity.firstName || 'N/A')}</div>
+          <div class="info-item">Last Name: ${escapeHtml(identity.lastName || 'N/A')}</div>
+          <div class="info-item">Email Address: ${escapeHtml(identity.email || 'N/A')}</div>
+          <div class="info-item">Phone Number: ${escapeHtml(identity.phoneNumber || 'N/A')}</div>
+          <div class="info-item">Date of Birth: ${escapeHtml(identity.dateOfBirth || 'N/A')}</div>
+          <div class="info-item">Nationality: ${escapeHtml(identity.nationality || 'N/A')}</div>
         </div>
         
         <div class="section">
           <div class="section-title">Employment Details</div>
-          <div class="info-item">Employment Status: ${employment.employmentStatus || 'N/A'}</div>
-          <div class="info-item">Company Details: ${employment.companyDetails || 'N/A'}</div>
-          <div class="info-item">Job Position: ${employment.jobPosition || 'N/A'}</div>
-          <div class="info-item">Length of Employment (Years): ${employment.lengthOfEmployment || 'N/A'}</div>
-          <div class="info-item">Proof of Employment: ${employment.proofType || 'N/A'}</div>
-          <div class="info-item">Refree - Full Name: ${employment.referenceFullName || 'N/A'}</div>
-          <div class="info-item">Refree - Email: ${employment.referenceEmail || 'N/A'}</div>
-          <div class="info-item">Refree - Phone: ${employment.referencePhone || 'N/A'}</div>
+          <div class="info-item">Employment Status: ${escapeHtml(employment.employmentStatus || 'N/A')}</div>
+          <div class="info-item">Company Details: ${escapeHtml(employment.companyDetails || 'N/A')}</div>
+          <div class="info-item">Job Position: ${escapeHtml(employment.jobPosition || 'N/A')}</div>
+          <div class="info-item">Length of Employment (Years): ${escapeHtml(String(employment.lengthOfEmployment || 'N/A'))}</div>
+          <div class="info-item">Proof of Employment: ${escapeHtml(employment.proofType || 'N/A')}</div>
+          <div class="info-item">Refree - Full Name: ${escapeHtml(employment.referenceFullName || 'N/A')}</div>
+          <div class="info-item">Refree - Email: ${escapeHtml(employment.referenceEmail || 'N/A')}</div>
+          <div class="info-item">Refree - Phone: ${escapeHtml(employment.referencePhone || 'N/A')}</div>
         </div>
         
         <div class="section">
           <div class="section-title">Residential History</div>
-          <div class="info-item">Reason for leaving Previous Address: ${residential.reasonForLeaving || 'N/A'}</div>
-          <div class="info-item">Current Address: ${residential.currentAddress || 'N/A'}</div>
-          <div class="info-item">Previous Address (If less than 3 yrs at current): ${residential.previousAddress || 'N/A'}</div>
-          <div class="info-item">How long have you lived at this current Address?: ${residential.durationAtCurrentAddress || 'N/A'}</div>
-          <div class="info-item">Proof of Address: ${residential.proofType || 'N/A'}</div>
-          <div class="info-item">exact duration at previous address: ${residential.durationAtPreviousAddress || 'N/A'}</div>
+          <div class="info-item">Reason for leaving Previous Address: ${escapeHtml(residential.reasonForLeaving || 'N/A')}</div>
+          <div class="info-item">Current Address: ${escapeHtml(residential.currentAddress || 'N/A')}</div>
+          <div class="info-item">Previous Address (If less than 3 yrs at current): ${escapeHtml(residential.previousAddress || 'N/A')}</div>
+          <div class="info-item">How long have you lived at this current Address?: ${escapeHtml(residential.durationAtCurrentAddress || 'N/A')}</div>
+          <div class="info-item">Proof of Address: ${escapeHtml(residential.proofType || 'N/A')}</div>
+          <div class="info-item">exact duration at previous address: ${escapeHtml(residential.durationAtPreviousAddress || 'N/A')}</div>
         </div>
         
         <div class="section">
           <div class="section-title">Financial Information</div>
-          <div class="info-item">Monthly Income: ${financial.monthlyIncome ? `£${financial.monthlyIncome}` : 'N/A'}</div>
-          <div class="info-item">Proof of Income Type: ${financial.proofOfIncomeType || 'N/A'}</div>
+          <div class="info-item">Monthly Income: ${financial.monthlyIncome ? `£${escapeHtml(String(financial.monthlyIncome))}` : 'N/A'}</div>
+          <div class="info-item">Proof of Income Type: ${escapeHtml(financial.proofOfIncomeType || 'N/A')}</div>
         </div>
         
         <div class="section">
           <div class="section-title">Guarantor Details</div>
-          <div class="info-item">Guarantor's First Name: ${guarantor.firstName || 'N/A'}</div>
-          <div class="info-item">Guarantor's Last Name: ${guarantor.lastName || 'N/A'}</div>
-          <div class="info-item">Guarantor's Email Address: ${guarantor.email || 'N/A'}</div>
-          <div class="info-item">Guarantor's Phone Number: ${guarantor.phoneNumber || 'N/A'}</div>
-          <div class="info-item">Guarantor's Address: ${guarantor.address || 'N/A'}</div>
+          <div class="info-item">Guarantor's First Name: ${escapeHtml(guarantor.firstName || 'N/A')}</div>
+          <div class="info-item">Guarantor's Last Name: ${escapeHtml(guarantor.lastName || 'N/A')}</div>
+          <div class="info-item">Guarantor's Email Address: ${escapeHtml(guarantor.email || 'N/A')}</div>
+          <div class="info-item">Guarantor's Phone Number: ${escapeHtml(guarantor.phoneNumber || 'N/A')}</div>
+          <div class="info-item">Guarantor's Address: ${escapeHtml(guarantor.address || 'N/A')}</div>
         </div>
         
         <p>Once completed, you will receive the confirmation forms from the Referee and Guarantor. Please review all submissions and verify the documents. 
@@ -171,7 +171,6 @@ class EmailService {
       `,
     });
 
-    console.log('Generated email HTML:', htmlString);
     return htmlString;
   }
 

@@ -1018,11 +1018,29 @@ export class BillingService {
       throw new ServiceUnavailableException('Database unavailable — cannot downgrade');
     }
     this.logger.log(`[BillingService] Downgrading ${userId} to free`);
+
+    const snap = await col.doc(userId).get();
+    const existing = snap.exists ? snap.data() : null;
+    const stripeSubscriptionId = existing?.stripeSubscriptionId;
+
+    if (stripeSubscriptionId && this.stripe) {
+      try {
+        await this.stripe.subscriptions.cancel(stripeSubscriptionId);
+      } catch (err: any) {
+        // If already absent in Stripe (404 / resource_missing), continue updating Firestore
+        if (err?.code !== 'resource_missing') {
+          throw new BadRequestException(err?.message ?? 'Failed to cancel active Stripe subscription');
+        }
+      }
+    }
+
     await col.doc(userId).set({
       userId,
       planId: 'free',
       plan: 'free',
       status: 'active',
+      stripeSubscriptionId: null,
+      cancelAtPeriodEnd: false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
     return { success: true, planId: 'free' };

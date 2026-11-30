@@ -1,26 +1,21 @@
 /**
- * Domain-based complimentary (full) access for company staff.
- * Keep in sync with src/utils/complimentaryAccess.ts on the frontend.
+ * Env-configured complimentary (full) access for company staff.
+ * Configured via COMPLIMENTARY_EMAILS and COMPLIMENTARY_EMAIL_DOMAINS.
  */
-
-const DEFAULT_COMPLIMENTARY_DOMAINS = ['theluxcity.co.uk'];
-const DEFAULT_COMPLIMENTARY_EMAILS = ['boluoyin.work@gmail.com'];
 
 export function isComplimentaryAccessEmail(email?: string | null): boolean {
   if (!email) return false;
   const lower = email.toLowerCase().trim();
   if (!lower.includes('@')) return false;
 
-  const emails = [
-    ...DEFAULT_COMPLIMENTARY_EMAILS,
-    ...(process.env.COMPLIMENTARY_EMAILS || '').split(','),
-  ].map((s) => s.trim().toLowerCase());
+  const emails = String(process.env.COMPLIMENTARY_EMAILS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
   if (emails.includes(lower)) return true;
 
   const domain = lower.split('@')[1];
-  const domains = (
-    process.env.COMPLIMENTARY_EMAIL_DOMAINS || DEFAULT_COMPLIMENTARY_DOMAINS.join(',')
-  )
+  const domains = String(process.env.COMPLIMENTARY_EMAIL_DOMAINS || '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);

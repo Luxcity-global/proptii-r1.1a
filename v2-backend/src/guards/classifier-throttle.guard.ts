@@ -93,11 +93,23 @@ export class ClassifierThrottleGuard implements CanActivate {
     }
   }
 
-  /** In-memory fallback counter (per-process, not distributed). */
+  /** In-memory fallback counter (per-process, bounded to avoid unbounded growth). */
   private incrementMemory(key: string): { count: number; ttl: number } {
     const now = Date.now();
-    const entry = this.memStore.get(key);
+    if (this.memStore.size >= 5000) {
+      for (const [k, v] of this.memStore.entries()) {
+        if (v.resetAt <= now) {
+          this.memStore.delete(k);
+        }
+      }
+      while (this.memStore.size >= 5000) {
+        const oldestKey = this.memStore.keys().next().value;
+        if (!oldestKey) break;
+        this.memStore.delete(oldestKey);
+      }
+    }
 
+    const entry = this.memStore.get(key);
     if (!entry || entry.resetAt <= now) {
       const resetAt = now + WINDOW_SECONDS * 1000;
       this.memStore.set(key, { count: 1, resetAt });
@@ -111,11 +123,7 @@ export class ClassifierThrottleGuard implements CanActivate {
   // ── IP resolution ──────────────────────────────────────────────────────────
 
   private resolveIp(req: any): string {
-    // Respect X-Forwarded-For when behind Render / Cloudflare reverse proxy
-    const forwarded = req.headers?.['x-forwarded-for'];
-    if (typeof forwarded === 'string') {
-      return forwarded.split(',')[0].trim();
-    }
-    return req.ip ?? req.connection?.remoteAddress ?? '0.0.0.0';
+    // Express `trust proxy` populates req.ip safely; fall back to socket address only
+    return req.ip || req.socket?.remoteAddress || req.connection?.remoteAddress || '0.0.0.0';
   }
 }

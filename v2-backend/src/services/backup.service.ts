@@ -29,7 +29,16 @@ export class BackupService {
   async createBackup(adminEmail: string): Promise<BackupManifest> {
     const timestamp = new Date().toISOString();
     const backupId = `backup_${Date.now()}`;
-    const collectionsToBackup = ['properties', 'contracts', 'viewing_requests', 'users'];
+    const collectionsToBackup = [
+      'properties',
+      'contracts',
+      'viewings',
+      'viewingBookings',
+      'conversations',
+      'subscriptions',
+      'users',
+      'tenants',
+    ];
     const db = admin.firestore();
 
     const result: Record<string, number> = {};

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { sendEmail } from '../utils/resend';
-import { proptiiButton, renderProptiiEmail } from '../utils/emailLayout';
+import { escapeEmailHtml, proptiiButton, renderProptiiEmail } from '../utils/emailLayout';
 
 @Injectable()
 export class EmailService {
@@ -32,15 +32,15 @@ export class EmailService {
   ) {
     if (!recipientEmail) return;
 
-    const safeRecipientName = this.truncate(recipientName || '', 50);
-    const safeSenderName    = this.truncate(senderName || 'A user', 50);
-    const safePropertyTitle = this.truncate(propertyTitle || 'a property', 60);
-    const safePreview       = messagePreview ? this.truncate(messagePreview, 200) : null;
+    const safeRecipientName = escapeEmailHtml(this.truncate(recipientName || '', 50));
+    const safeSenderName    = escapeEmailHtml(this.truncate(senderName || 'A user', 50));
+    const safePropertyTitle = escapeEmailHtml(this.truncate(propertyTitle || 'a property', 60));
+    const safePreview       = messagePreview ? escapeEmailHtml(this.truncate(messagePreview, 200)) : null;
     const actionUrl = isGuest && guestToken
-      ? `${this.frontendUrl}/claim?token=${guestToken}`
+      ? `${this.frontendUrl}/claim?token=${encodeURIComponent(guestToken)}`
       : `${this.frontendUrl}/dashboard/messages`;
     const greeting = safeRecipientName ? `Hello ${safeRecipientName},` : 'Hello,';
-    const subject  = `New message from ${safeSenderName} — ${safePropertyTitle}`;
+    const subject  = `New message from ${this.truncate(senderName || 'A user', 50)} — ${this.truncate(propertyTitle || 'a property', 60)}`.replace(/[\r\n]/g, ' ');
 
     const previewBlock = safePreview
       ? `<div style="background:#f8fafc;border-left:4px solid #136C9E;padding:12px 16px;margin:16px 0;border-radius:0 8px 8px 0;color:#334155;font-style:italic;">"${safePreview}"</div>`
@@ -81,8 +81,8 @@ export class EmailService {
     const { recipientEmail, recipientName, propertyTitle, unreadCount } = opts;
     if (!recipientEmail) return;
 
-    const safeRecipientName = this.truncate(recipientName || '', 50);
-    const safePropertyTitle = this.truncate(propertyTitle || 'a property', 60);
+    const safeRecipientName = escapeEmailHtml(this.truncate(recipientName || '', 50));
+    const safePropertyTitle = escapeEmailHtml(this.truncate(propertyTitle || 'a property', 60));
     const greeting = safeRecipientName ? `Hello ${safeRecipientName},` : 'Hello,';
     const actionUrl = `${this.frontendUrl}/dashboard/messages`;
     const messageWord = unreadCount === 1 ? 'message' : 'messages';
@@ -164,10 +164,11 @@ export class EmailService {
 
     if (!recipientEmail) return;
 
-    const safeName    = this.truncate(recipientName || '', 60);
-    const safeTenant  = this.truncate(tenantName || 'A tenant', 60);
-    const safeAddress = this.truncate(propertyAddress || '', 80);
-    const safeNotes   = this.truncate(notes || '', 200);
+    const safeName    = escapeEmailHtml(this.truncate(recipientName || '', 60));
+    const rawTenant   = this.truncate(tenantName || 'A tenant', 60);
+    const safeTenant  = escapeEmailHtml(rawTenant);
+    const safeAddress = escapeEmailHtml(this.truncate(propertyAddress || '', 80));
+    const safeNotes   = escapeEmailHtml(this.truncate(notes || '', 200));
     const greeting    = safeName ? `Hello ${safeName},` : 'Hello,';
     // /view-passport is a real published file (see copy-spa-fallbacks). A path
     // param such as /referencing/view/<token> is not, and Render serves 404.html
@@ -177,7 +178,7 @@ export class EmailService {
     const claimUrl    = `${this.frontendUrl}/claim-referencing?token=${encodeURIComponent(claimToken)}`;
     const loginUrl    = `${this.frontendUrl}/login?redirect=${encodeURIComponent(viewPath)}`;
     const expiry      = new Date(expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const subject     = `${safeTenant} has shared their referencing passport with you`;
+    const subject     = `${rawTenant} has shared their referencing passport with you`.replace(/[\r\n]/g, ' ');
 
     let html: string;
 

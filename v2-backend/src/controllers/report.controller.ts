@@ -10,7 +10,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Response } from 'express';
-import { IsString, IsOptional, ValidateNested, IsDefined } from 'class-validator';
+import { IsString, IsOptional, ValidateNested, IsDefined, IsNumber, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiTags, ApiOperation, ApiResponse, ApiProperty } from '@nestjs/swagger';
 import { AddressThrottleGuard } from '../guards/address-throttle.guard';
@@ -21,10 +21,18 @@ import { getRedisClient } from '../utils/redis-client';
 export class CoordinatesDto {
   @ApiProperty({ description: 'Latitude' })
   @IsDefined()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
   lat: number;
 
   @ApiProperty({ description: 'Longitude' })
   @IsDefined()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
   lng: number;
 }
 
@@ -136,7 +144,8 @@ export class ReportController {
 
     // ── Task p4-6: Check 24-hour Redis cache ────────────────────────────────
     const redis = getRedisClient();
-    const cacheKey = `report:${dto.listingId || dto.address.postcode}`;
+    const keySuffix = dto.listingId || dto.address.postcode;
+    const cacheKey = `report:chunks:${keySuffix}`;
     if (redis) {
       try {
         const cachedRaw = await redis.get(cacheKey);
@@ -191,13 +200,14 @@ export class ReportController {
    */
   @Post('report/queue')
   @HttpCode(202)
+  @UseGuards(AddressThrottleGuard)
   @ApiOperation({ summary: 'Queue background property report generation (Task p4-6)' })
   @ApiResponse({ status: 202, description: 'Report generation queued in background' })
   async queueReport(@Body() dto: ReportRequestDto) {
     await this.resolveAddress(dto);
 
     const jobId = `report_job_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const cacheKey = `report:${dto.listingId || dto.address.postcode}`;
+    const statusCacheKey = `report:status:${dto.listingId || dto.address.postcode}`;
 
     // Execute generation in background
     setImmediate(async () => {
@@ -215,7 +225,7 @@ export class ReportController {
         const redis = getRedisClient();
         if (redis) {
           await redis.set(
-            cacheKey,
+            statusCacheKey,
             JSON.stringify({
               listingId: dto.listingId,
               postcode: dto.address.postcode,

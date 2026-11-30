@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Req, Sse, MessageEvent, Logger } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Req, Sse, MessageEvent, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { SkipThrottle } from '@nestjs/throttler';
 import { AlertsService } from '../services/alerts.service';
 import { EventsService } from '../services/events.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { deleteSseTicket } from '../utils/sse-tickets';
 
 @ApiTags('Alerts')
 @ApiBearerAuth('bearer')
@@ -21,7 +22,10 @@ export class AlertsController {
   @Sse('events')
   @SkipThrottle()
   @ApiOperation({ summary: 'Subscribe to real-time notification alert events stream (SSE)' })
-  sendAlertEvents(@Req() req: any): Observable<MessageEvent> {
+  sendAlertEvents(@Req() req: any, @Query('ticket') ticket?: string): Observable<MessageEvent> {
+    if (ticket) {
+      void deleteSseTicket(ticket);
+    }
     const userId = req.user.uid;
     const email = req.user.email;
     const role = req.user.role;

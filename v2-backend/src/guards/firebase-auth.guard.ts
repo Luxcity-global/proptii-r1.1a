@@ -74,12 +74,6 @@ function extractBearerToken(request: any): string | undefined {
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.split('Bearer ')[1]?.trim();
   }
-  if (request.query?.token) {
-    return (request.query.token as string).replace(/^Bearer\s+/i, '').trim();
-  }
-  if (request.query?.authorization) {
-    return (request.query.authorization as string).replace(/^Bearer\s+/i, '').trim();
-  }
   return undefined;
 }
 

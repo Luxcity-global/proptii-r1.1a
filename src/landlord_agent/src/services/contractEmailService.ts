@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { PRIMARY_API_BASE_URL } from '../../../utils/apiEndpoints';
-import { renderProptiiEmail } from '../../../utils/proptiiEmailLayout';
+import { escapeEmailHtml, renderProptiiEmail } from '../../../utils/proptiiEmailLayout';
 import { getAccessTokenForApiRequest } from '../../../services/msalAccessToken';
 
 interface ContractEmailParams {
@@ -60,16 +60,16 @@ class ContractEmailService {
         (import.meta as any)?.env?.VITE_APP_URL ||
         (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://proptii.co'),
       bodyHtml: `
-        <p>Dear ${recipientName},</p>
+        <p>Dear ${escapeEmailHtml(recipientName || 'there')},</p>
         <p>You have received a new contract document for your review:</p>
         <div class="details">
-          <h3>${contractTitle}</h3>
+          <h3>${escapeEmailHtml(contractTitle || '')}</h3>
           ${expiryText}
-          ${additionalInfo ? `<p><strong>Additional Information:</strong><br>${additionalInfo}</p>` : ''}
+          ${additionalInfo ? `<p><strong>Additional Information:</strong><br>${escapeEmailHtml(additionalInfo)}</p>` : ''}
         </div>
         ${attachmentError ? `
           <div class="details">
-            <p><strong>Notice:</strong> ${attachmentError}</p>
+            <p><strong>Notice:</strong> ${escapeEmailHtml(attachmentError)}</p>
           </div>
         ` : `
           <div class="details">

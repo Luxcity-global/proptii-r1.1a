@@ -93,14 +93,21 @@ describe('BillingService free month', () => {
     service = new BillingService();
   });
 
-  it('still grants staff full access when Firestore is unreachable', async () => {
-    firestoreDown = true;
-    const staff = await service.getBillingStatus('s1', 'aisha@theluxcity.co.uk', 'tenant');
-    expect(staff.hasActiveSubscription).toBe(true);
-    expect(staff.planId).toBe('buyer_pro');
-    await expect(service.getBillingStatus('t9', 't9@test.com', 'tenant')).rejects.toThrow(
-      'Billing service temporarily unavailable',
-    );
+  it('still grants staff full access when Firestore is unreachable and COMPLIMENTARY_EMAIL_DOMAINS matches', async () => {
+    const prevDomains = process.env.COMPLIMENTARY_EMAIL_DOMAINS;
+    process.env.COMPLIMENTARY_EMAIL_DOMAINS = 'staff.example.co.uk';
+    try {
+      firestoreDown = true;
+      const staff = await service.getBillingStatus('s1', 'aisha@staff.example.co.uk', 'tenant');
+      expect(staff.hasActiveSubscription).toBe(true);
+      expect(staff.planId).toBe('buyer_pro');
+      await expect(service.getBillingStatus('t9', 't9@test.com', 'tenant')).rejects.toThrow(
+        'Billing service temporarily unavailable',
+      );
+    } finally {
+      if (prevDomains === undefined) delete process.env.COMPLIMENTARY_EMAIL_DOMAINS;
+      else process.env.COMPLIMENTARY_EMAIL_DOMAINS = prevDomains;
+    }
   });
 
   it('starts a 30-day Buyer Pro trial for a new tenant', async () => {
@@ -120,6 +127,28 @@ describe('BillingService free month', () => {
   it('gives landlords Elite and agents Agent Pro', async () => {
     expect((await service.getBillingStatus('l1', 'l@test.com', 'landlord')).planId).toBe('elite');
     expect((await service.getBillingStatus('a1', 'a@test.com', 'agent')).planId).toBe('agent_pro');
+  });
+
+  it('cancels active Stripe subscription before updating Firestore on downgradeToFree', async () => {
+    store.set('subscriptions/sub-u1', {
+      userId: 'sub-u1',
+      planId: 'renter_pro',
+      status: 'active',
+      stripeSubscriptionId: 'sub_stripe_123',
+    });
+    const cancelMock = vi.fn().mockResolvedValue({ id: 'sub_stripe_123', status: 'canceled' });
+    Object.defineProperty(service, 'stripe', {
+      get: () => ({ subscriptions: { cancel: cancelMock } }),
+      configurable: true,
+    });
+
+    const res = await service.downgradeToFree('sub-u1');
+    expect(cancelMock).toHaveBeenCalledWith('sub_stripe_123');
+    expect(res).toEqual({ success: true, planId: 'free' });
+    expect(store.get('subscriptions/sub-u1')).toMatchObject({
+      planId: 'free',
+      stripeSubscriptionId: null,
+    });
   });
 
   it('gives existing free users their month, but not paying or previously trialled users', async () => {

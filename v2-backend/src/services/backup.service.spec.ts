@@ -41,6 +41,10 @@ describe('BackupService', () => {
     expect(manifest.totalRecords).toBeGreaterThan(0);
     expect(manifest.collections['properties']).toBe(2);
     expect(manifest.collections['contracts']).toBe(2);
+    expect(manifest.collections['viewings']).toBe(2);
+    expect(manifest.collections['viewingBookings']).toBe(2);
+    expect(manifest.collections['conversations']).toBe(2);
+    expect(manifest.collections['subscriptions']).toBe(2);
     expect(fs.existsSync(manifest.location)).toBe(true);
 
     // Clean up temporary test file

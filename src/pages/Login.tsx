@@ -47,11 +47,18 @@ export const LoginPage: React.FC = () => {
   const [autoLoginTriggered, setAutoLoginTriggered] = useState(false);
   const hasRedirectedRef = useRef(false);
 
+  const sanitizeRedirect = (raw: string | null | undefined): string | null => {
+    if (!raw || typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (trimmed === '/') return '/';
+    return /^\/[^/\\]/.test(trimmed) ? trimmed : null;
+  };
+
   // Memoize the redirect path to prevent recalculation on every render
   const from = useMemo(() => {
-    const statePath = (location.state as any)?.from?.pathname;
-    const storedPath = sessionStorage.getItem('redirectAfterLogin');
-    const queryRedirect = new URLSearchParams(location.search).get('redirect');
+    const statePath = sanitizeRedirect((location.state as any)?.from?.pathname);
+    const storedPath = sanitizeRedirect(sessionStorage.getItem('redirectAfterLogin'));
+    const queryRedirect = sanitizeRedirect(new URLSearchParams(location.search).get('redirect'));
     
     // Priority: query param > state > sessionStorage > default
     const redirectPath = queryRedirect || statePath || storedPath || '/';
@@ -122,7 +129,7 @@ export const LoginPage: React.FC = () => {
 
   // Store the target redirect path when landing on login page
   useEffect(() => {
-    const queryRedirect = new URLSearchParams(window.location.search).get('redirect');
+    const queryRedirect = sanitizeRedirect(new URLSearchParams(window.location.search).get('redirect'));
     if (queryRedirect) {
       sessionStorage.setItem('redirectAfterLogin', queryRedirect);
     }

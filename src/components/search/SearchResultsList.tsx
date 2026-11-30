@@ -285,7 +285,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
         return (
           <PropertyCard
-            key={index}
+            key={property.id || propertyId}
             property={property}
             onClick={() => onSelectProperty(property)}
             isSaved={isSaved}

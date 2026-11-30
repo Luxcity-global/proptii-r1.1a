@@ -57,21 +57,20 @@ export function validateFileContent(
     return { valid: false, detectedType: 'application/x-sh', error: 'Shell scripts are prohibited' };
   }
 
-  // ── 2. Check for Prohibited Script / HTML Payloads ───────────────────────────
+  // ── 2. Check for Prohibited Script / HTML / SVG Payloads ───────────────────
   if (
     textSample.includes('<html') ||
     textSample.includes('<!doctype html') ||
     textSample.includes('<script') ||
+    textSample.includes('<iframe') ||
     textSample.includes('javascript:')
   ) {
     return { valid: false, detectedType: 'text/html', error: 'HTML and embedded script files are prohibited' };
   }
 
-  // Prohibit SVG containing script or on* event attributes
-  if (textSample.includes('<svg')) {
-    if (textSample.includes('<script') || /on[a-z]+=/i.test(textSample)) {
-      return { valid: false, detectedType: 'image/svg+xml', error: 'SVG files with active scripts are prohibited' };
-    }
+  // Prohibit all SVG payloads (XML scripts, foreignObject, animation XSS vectors)
+  if (textSample.includes('<svg') || String(declaredMime || '').toLowerCase().includes('svg')) {
+    return { valid: false, detectedType: 'image/svg+xml', error: 'SVG files are prohibited' };
   }
 
   // ── 3. Validate Legitimate Document / Image Signatures ────────────────────────
@@ -103,25 +102,39 @@ export function validateFileContent(
     return { valid: true, detectedType: 'image/gif' };
   }
 
+  // BMP (424d) & TIFF (49492a00 / 4d4d002a)
+  if (hexPrefix.startsWith('424d')) {
+    return { valid: true, detectedType: 'image/bmp' };
+  }
+  if (hexPrefix.startsWith('49492a00') || hexPrefix.startsWith('4d4d002a')) {
+    return { valid: true, detectedType: 'image/tiff' };
+  }
+
   // Zip-based documents (.docx, .xlsx, .zip = PK\x03\x04 = 504b0304)
   if (hexPrefix.startsWith('504b0304')) {
     return { valid: true, detectedType: declaredMime || 'application/vnd.openxmlformats-officedocument' };
   }
 
-  // Plain text / CSV files: ensure all bytes in initial chunk are printable ASCII or UTF-8
+  // Legacy MS Office OLE2 Compound Binary (.doc = d0cf11e0a1b11ae1)
+  if (hexPrefix.startsWith('d0cf11e0a1b11ae1')) {
+    return { valid: true, detectedType: 'application/msword' };
+  }
+
+  // Plain text / CSV / JSON files ONLY when content is printable text AND declared/named as text
+  const lowerName = String(originalName || '').toLowerCase();
+  const isTextDeclared =
+    !declaredMime ||
+    /^text\/(plain|csv)$|^application\/json$/i.test(declaredMime) ||
+    /\.(txt|csv|json)$/i.test(lowerName);
   const isPrintableText = buffer.slice(0, Math.min(buffer.length, 512)).every(
     (b) => (b >= 32 && b <= 126) || b === 9 || b === 10 || b === 13 || b > 127
   );
 
-  if (isPrintableText) {
+  if (isPrintableText && isTextDeclared) {
     return { valid: true, detectedType: declaredMime || 'text/plain' };
   }
 
-  // If declared MIME type is explicitly in the allowed list and not an executable
-  if (declaredMime && ALLOWED_MIME_PATTERNS.some((p) => p.test(declaredMime))) {
-    return { valid: true, detectedType: declaredMime };
-  }
-
+  // Never fall back to trusting client declaredMime for unrecognized binary magic bytes
   return {
     valid: false,
     detectedType: 'application/octet-stream',

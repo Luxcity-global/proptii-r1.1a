@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards, Req, Logger, Sse, MessageEvent } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req, Logger, Sse, MessageEvent } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -6,6 +6,7 @@ import { ViewingRequestService } from '../services/viewing-request.service';
 import { EventsService } from '../services/events.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 import { CreateViewingDto, UpdateViewingStatusDto } from '../dto/viewing.dto';
+import { deleteSseTicket } from '../utils/sse-tickets';
 
 @ApiTags('Viewing Requests')
 @ApiBearerAuth('bearer')
@@ -22,7 +23,10 @@ export class ViewingRequestController {
   @Sse('events')
   @SkipThrottle()
   @ApiOperation({ summary: 'Subscribe to real-time viewing event stream (SSE)' })
-  sendViewingEvents(@Req() req: any): Observable<MessageEvent> {
+  sendViewingEvents(@Req() req: any, @Query('ticket') ticket?: string): Observable<MessageEvent> {
+    if (ticket) {
+      void deleteSseTicket(ticket);
+    }
     const userId = req.user.uid;
     const email = req.user.email;
     const role = req.user.role;

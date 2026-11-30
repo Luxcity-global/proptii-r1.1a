@@ -1,5 +1,5 @@
 import { PropertyDetails, ViewingDetails } from '../context/BookViewingContext';
-import { proptiiButton, renderProptiiEmail } from '../../../utils/proptiiEmailLayout';
+import { escapeEmailHtml, proptiiButton, renderProptiiEmail } from '../../../utils/proptiiEmailLayout';
 
 interface EmailTemplateData {
   property: PropertyDetails;
@@ -79,20 +79,20 @@ export const generateAgentEmailTemplate = (data: EmailTemplateData): string => {
   return renderProptiiEmail({
     title: 'New viewing request',
     bodyHtml: `
-      <p>Hi ${property.agent?.name || 'Agent'},</p>
-      <p>You've received a new viewing request for ${property.street}.</p>
+      <p>Hi ${escapeEmailHtml(property.agent?.name || 'Agent')},</p>
+      <p>You've received a new viewing request for ${escapeEmailHtml(property.street || '')}.</p>
       <div class="details">
         <h3>Here are the details</h3>
-        <p>Requested by: ${user.name || 'Not provided'}</p>
-        <p>Preferred date/time: ${viewingDate} at ${viewingTime}</p>
-        <p>Contact email: ${user.email || 'Not provided'}</p>
-        <p>Phone number: ${user.phoneNumber || 'Not provided'}</p>
-        ${viewing.whatsappNumber ? `<p>WhatsApp number: ${viewing.whatsappNumber}</p>` : ''}
+        <p>Requested by: ${escapeEmailHtml(user.name || 'Not provided')}</p>
+        <p>Preferred date/time: ${escapeEmailHtml(viewingDate)} at ${escapeEmailHtml(viewingTime)}</p>
+        <p>Contact email: ${escapeEmailHtml(user.email || 'Not provided')}</p>
+        <p>Phone number: ${escapeEmailHtml(user.phoneNumber || 'Not provided')}</p>
+        ${viewing.whatsappNumber ? `<p>WhatsApp number: ${escapeEmailHtml(viewing.whatsappNumber)}</p>` : ''}
       </div>
       <p>If the property is available, please review the request and confirm the appointment at your earliest convenience. If the suggested time doesn't work for you, kindly propose an alternative that suits your schedule.</p>
-      <p>Please send your response to ${user.email}.</p>
+      <p>Please send your response to ${escapeEmailHtml(user.email || '')}.</p>
       ${proptiiButton('Manage Viewing Requests on Proptii', `${BASE_URL}/landlord/viewings`)}
-      <p>New to Proptii? If you don't have an account yet, <a href="${BASE_URL}/landlord/register">register here</a> to manage viewing requests, track confirmed viewings, message tenants, and open your landlord dashboard.</p>
+      <p>New to Proptii? If you don't have an account yet, <a href="${escapeEmailHtml(BASE_URL)}/landlord/register">register here</a> to manage viewing requests, track confirmed viewings, message tenants, and open your landlord dashboard.</p>
     `,
   });
 };
@@ -114,14 +114,14 @@ export const generateUserEmailTemplate = (data: EmailTemplateData): string => {
     buttonLabel: 'View My Viewing Requests on Proptii',
     buttonHref: `${BASE_URL}/dashboard/viewings`,
     bodyHtml: `
-      <p>Hi ${userName},</p>
-      <p>Your viewing request for ${property.street} has been sent to the agent.</p>
+      <p>Hi ${escapeEmailHtml(userName)},</p>
+      <p>Your viewing request for ${escapeEmailHtml(property.street || '')} has been sent to the agent.</p>
       <div class="details">
         <h3>Here's a summary of what you submitted</h3>
-        <p>Date/time requested: ${viewingDate} at ${viewingTime}</p>
-        <p>Agent: ${property.agent?.name || 'Not provided'}</p>
-        <p>Address: ${property.street || 'Not provided'}</p>
-        ${viewing.whatsappNumber ? `<p>WhatsApp number: ${viewing.whatsappNumber}</p>` : ''}
+        <p>Date/time requested: ${escapeEmailHtml(viewingDate)} at ${escapeEmailHtml(viewingTime)}</p>
+        <p>Agent: ${escapeEmailHtml(property.agent?.name || 'Not provided')}</p>
+        <p>Address: ${escapeEmailHtml(property.street || 'Not provided')}</p>
+        ${viewing.whatsappNumber ? `<p>WhatsApp number: ${escapeEmailHtml(viewing.whatsappNumber)}</p>` : ''}
       </div>
       <p>The agent will contact you shortly to confirm the appointment.</p>
       <p>Thanks for using Proptii.</p>

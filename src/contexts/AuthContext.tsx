@@ -19,6 +19,7 @@ import { resolveMockTestUser } from '../data/mockTestUsers';
 import { resolveRole } from '../services/roleService';
 import { isTrustedOrigin } from '../utils/allowedOrigins';
 import { invalidateBillingStatusCache } from '../services/billingService';
+import { clearStoredAuthToken } from '../services/msalAccessToken';
 
 
 
@@ -86,6 +87,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     sessionStorage.removeItem('user_id');
     sessionStorage.removeItem('auth_user');
     sessionStorage.removeItem('last_auth_provider');
+    clearStoredAuthToken();
     invalidateBillingStatusCache();
   };
 

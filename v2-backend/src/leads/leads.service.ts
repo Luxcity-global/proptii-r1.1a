@@ -21,6 +21,14 @@ export class LeadsService {
   private readonly logger = new Logger(LeadsService.name);
   private readonly COLLECTION = 'campaign_leads';
   private readonly TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+  private ephemeralSecret: string | null = null;
+
+  constructor() {
+    const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
+    if (isProd && !process.env.LEAD_HMAC_SECRET) {
+      throw new Error('LEAD_HMAC_SECRET must be set in production');
+    }
+  }
 
   private get db() {
     return admin.firestore();
@@ -29,8 +37,15 @@ export class LeadsService {
   private get hmacSecret(): string {
     const secret = process.env.LEAD_HMAC_SECRET;
     if (!secret) {
-      this.logger.warn('LEAD_HMAC_SECRET is not set — using insecure fallback. Set this env var in production!');
-      return 'proptii-campaign-insecure-dev-secret';
+      const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
+      if (isProd) {
+        throw new Error('LEAD_HMAC_SECRET must be set in production');
+      }
+      if (!this.ephemeralSecret) {
+        this.logger.warn('LEAD_HMAC_SECRET is not set — generating ephemeral runtime secret for dev/test.');
+        this.ephemeralSecret = crypto.randomBytes(32).toString('hex');
+      }
+      return this.ephemeralSecret;
     }
     return secret;
   }
@@ -205,7 +220,13 @@ export class LeadsService {
         d.biggestGain ?? '',
         (d.frustration ?? '').replace(/[\r\n,]/g, ' '),
         d.activated ? 'yes' : 'no',
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      ]
+        .map((v) => {
+          const raw = String(v);
+          const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+          return `"${safe.replace(/"/g, '""')}"`;
+        })
+        .join(',');
     });
 
     return [headers.join(','), ...rows].join('\n');

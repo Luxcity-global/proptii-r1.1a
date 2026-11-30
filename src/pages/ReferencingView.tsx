@@ -133,7 +133,8 @@ const ReferencingView: React.FC = () => {
     if (!share?.claimToken) return;
     setClaiming(true);
     try {
-      const token = localStorage.getItem('mock_token') ||
+      const token =
+        (import.meta.env.DEV ? localStorage.getItem('mock_token') : null) ||
         (await import('../services/msalAccessToken').then(m => m.getAccessTokenForApiRequest()));
 
       const res = await fetch(`${API}/referencing/shares/claim`, {

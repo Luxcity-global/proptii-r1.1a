@@ -439,11 +439,12 @@ export const api = {
   getPropertyReport: async (listingId: string, address: { display: string; street?: string | null; postcode?: string | null; coordinates?: { lat: number; lng: number } }, onProgress?: (data: any) => void) => {
     try {
       const baseUrl = getResolvedApiBaseUrl();
+      const accessToken = await getAccessTokenForApiRequest();
       const response = await fetch(`${baseUrl}/properties/report`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(localStorage.getItem('auth_token') ? { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` } : {})
+          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {})
         },
         body: JSON.stringify({ listingId, address })
       });
@@ -529,11 +530,12 @@ export const api = {
       if (uprn) {
         url.searchParams.set('uprn', uprn);
       }
+      const accessToken = await getAccessTokenForApiRequest();
       const response = await fetch(url.toString(), {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          ...(localStorage.getItem('auth_token') ? { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` } : {})
+          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {})
         }
       });
       if (!response.ok) {
@@ -551,11 +553,12 @@ export const api = {
   getBatchPropertyFacts: async (listingIds?: string[], uprns?: string[]) => {
     try {
       const baseUrl = getResolvedApiBaseUrl();
+      const accessToken = await getAccessTokenForApiRequest();
       const response = await fetch(`${baseUrl}/properties/facts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(localStorage.getItem('auth_token') ? { 'Authorization': `Bearer ${localStorage.getItem('auth_token')}` } : {})
+          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {})
         },
         body: JSON.stringify({ listingIds, uprns })
       });

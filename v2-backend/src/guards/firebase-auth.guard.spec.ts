@@ -64,4 +64,19 @@ describe('FirebaseAuthGuard & OptionalFirebaseAuthGuard mock-token security', ()
     await optGuard.canActivate(ctx);
     expect(request.user).toMatchObject({ uid: 'landlord-42', role: 'landlord' });
   });
+
+  it('rejects bearer tokens passed via URL query string (?token= or ?authorization=)', async () => {
+    const strictGuard = new FirebaseAuthGuard();
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          headers: {},
+          query: { token: 'some-jwt-in-url', authorization: 'Bearer another-jwt' },
+          originalUrl: '/api/alerts/events',
+        }),
+      }),
+    } as any;
+
+    await expect(strictGuard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
+  });
 });

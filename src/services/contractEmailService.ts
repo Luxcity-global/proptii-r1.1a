@@ -45,12 +45,12 @@ class ContractEmailService {
       buttonLabel: 'View signed contracts',
       buttonHref: `${baseUrl}/landlord/contracts?tab=signed`,
       bodyHtml: `
-        <p>Hi ${recipientName},</p>
+        <p>Hi ${escapeHtml(recipientName || 'there')},</p>
         <p>Great news! Your contract has been successfully signed and is ready for your records.</p>
         ${noteHtml}
         <div class="details">
           <h3>Contract Details</h3>
-          <p><strong>Contract Name:</strong> ${contractName}</p>
+          <p><strong>Contract Name:</strong> ${escapeHtml(contractName || '')}</p>
           <p><strong>Signed Date:</strong> ${new Date().toLocaleDateString('en-GB', {
             weekday: 'long',
             year: 'numeric',
@@ -72,7 +72,7 @@ class ContractEmailService {
           </ul>
         </div>
         <p>If you have any questions about this contract or need assistance, please don't hesitate to reach out to us.</p>
-        <p>Sent by ${senderName}.</p>
+        <p>Sent by ${escapeHtml(senderName)}.</p>
       `,
     });
   }

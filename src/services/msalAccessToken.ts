@@ -68,8 +68,6 @@ export async function getAccessTokenForApiRequest(): Promise<string | null> {
       if (token && !isJwtExpired(token)) {
         _lastGoodToken = token;
         _lastGoodTokenAt = Date.now();
-        // Persist for cross-tab / storage fallback
-        try { localStorage.setItem('auth_token', token); } catch {}
         return token;
       }
     } catch (err: any) {
@@ -91,7 +89,6 @@ export async function getAccessTokenForApiRequest(): Promise<string | null> {
       if (token && !isJwtExpired(token)) {
         _lastGoodToken = token;
         _lastGoodTokenAt = Date.now();
-        try { localStorage.setItem('auth_token', token); } catch {}
         return token;
       }
     } catch {

@@ -28,7 +28,7 @@ export function createApiClient(baseURL: string): AxiosInstance {
   client.interceptors.request.use(async (config) => {
     try {
       await waitForMsalReady();
-      const mockToken = localStorage.getItem('mock_token');
+      const mockToken = import.meta.env.DEV ? localStorage.getItem('mock_token') : null;
       if (mockToken) {
         config.headers['Authorization'] = `Bearer ${mockToken}`;
         return config;

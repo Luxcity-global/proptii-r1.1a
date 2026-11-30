@@ -5,6 +5,7 @@ import type {
   StreamingReportSource,
 } from '../types/streamingReport';
 import { getResolvedApiBaseUrl } from '../config/apiBaseUrl';
+import { getAccessTokenForApiRequest } from './msalAccessToken';
 
 /** Base origin for property report stream, read directly from environment or resolved API base URL. */
 export const REPORT_BACKEND_STAGING_URL = (
@@ -26,13 +27,13 @@ export function buildReportStreamUrl(): string {
   return `${resolveReportBackendOrigin()}/api/properties/report`;
 }
 
-function authHeaders(): HeadersInit {
+async function authHeaders(): Promise<HeadersInit> {
   const headers: Record<string, string> = {
     Accept: 'application/x-ndjson',
     'Content-Type': 'application/json',
   };
   try {
-    const token = localStorage.getItem('auth_token');
+    const token = await getAccessTokenForApiRequest();
     if (token) headers.Authorization = `Bearer ${token}`;
   } catch {
     /* ignore */
@@ -120,9 +121,10 @@ export async function streamPropertyReport({
   onProgress,
   signal,
 }: StreamPropertyReportOptions): Promise<StreamingReportData | null> {
+  const headers = await authHeaders();
   const response = await fetch(buildReportStreamUrl(), {
     method: 'POST',
-    headers: authHeaders(),
+    headers,
     body: JSON.stringify({ listingId, address }),
     signal,
   });

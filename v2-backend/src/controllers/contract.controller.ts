@@ -37,6 +37,7 @@ import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 import { RequiredPlan, SubscriptionGuard } from '../guards/subscription.guard';
 import { SyncContractDto, UpdateContractStatusDto, MarkContractSignedDto } from '../dto/contract.dto';
 import { isAdminCaller } from '../utils/resource-access';
+import { deleteSseTicket } from '../utils/sse-tickets';
 
 export interface MulterUploadedFile {
   fieldname: string;
@@ -62,7 +63,10 @@ export class ContractController {
   @SkipThrottle()
   @UseGuards(FirebaseAuthGuard)
   @ApiOperation({ summary: 'Subscribe to real-time contract event stream (SSE)' })
-  sendContractEvents(@Req() req: any): Observable<MessageEvent> {
+  sendContractEvents(@Req() req: any, @Query('ticket') ticket?: string): Observable<MessageEvent> {
+    if (ticket) {
+      void deleteSseTicket(ticket);
+    }
     const userId = req.user.uid;
     const email = req.user.email;
     const role = req.user.role;
@@ -436,10 +440,25 @@ export class ContractController {
   }
 
   private apiBase(req: any): string {
-    const forwarded = req.headers?.['x-forwarded-proto'];
-    const proto = (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') || 'https';
-    const host = req.get?.('host') || req.headers?.host || '';
-    return `${proto}://${host}`;
+    const configured = (
+      process.env.BACKEND_PUBLIC_URL ||
+      process.env.API_PUBLIC_URL ||
+      process.env.RENDER_EXTERNAL_URL ||
+      ''
+    )
+      .trim()
+      .replace(/\/+$/, '');
+    if (configured && /^https?:\/\//i.test(configured)) {
+      return configured;
+    }
+    const rawHost = String(req.get?.('host') || req.headers?.host || '').trim();
+    const isTrustedHost =
+      /^([a-z0-9-]+\.)?proptii\.co(:\d+)?$/i.test(rawHost) ||
+      /^proptii[a-z0-9-]*\.onrender\.com$/i.test(rawHost) ||
+      /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawHost);
+    const safeHost = isTrustedHost ? rawHost : 'api.proptii.co';
+    const proto = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(safeHost) ? 'http' : 'https';
+    return `${proto}://${safeHost}`;
   }
 
   private async sendContractFile(id: string, res: Response, caller?: any) {

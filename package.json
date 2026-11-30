@@ -51,6 +51,7 @@
     "configure:waf": "node scripts/configure-waf.js",
     "test:e2e": "playwright test",
     "test": "vitest",
+    "test:security": "vitest run src/utils/__tests__/phase3-security.test.ts src/utils/__tests__/complimentaryAccess.test.ts src/services/__tests__/msalAccessToken.test.ts src/services/__tests__/sseService.test.ts && (cd v2-backend && npm run test:security)",
     "test:watch": "vitest watch",
     "test:communication": "bash scripts/test-communication.sh",
     "test:communication:coverage": "bash scripts/test-communication.sh --coverage",
