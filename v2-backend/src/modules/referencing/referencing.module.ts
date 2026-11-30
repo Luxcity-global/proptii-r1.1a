@@ -4,8 +4,10 @@ import { RefereeGuarantorController } from '../../controllers/referee-guarantor.
 import { TenantInvitationsController } from '../../controllers/tenant-invitations.controller';
 import { ReferencingService } from '../../services/referencing.service';
 import { RefereeGuarantorService } from '../../services/referee-guarantor.service';
+import { BillingModule } from '../billing/billing.module';
 
 @Module({
+  imports: [BillingModule],
   controllers: [
     ReferencingController,
     RefereeGuarantorController,

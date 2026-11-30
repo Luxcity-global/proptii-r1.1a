@@ -16,6 +16,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { UserProfileService } from '../services/user-profile.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { assertAdminAccess, hasVerifiedAdminAccess } from '../guards/admin.guard';
 import { sanitizeUserProfileUpdate, UpdateUserProfileDto } from '../dto/user-profile.dto';
 
 @ApiTags('Users')
@@ -25,33 +26,12 @@ export class UserProfileController {
 
   constructor(private readonly userProfileService: UserProfileService) {}
 
-  private getAdminEmails(): string[] {
-    const raw = `${process.env.ADMIN_EMAILS || ''},${process.env.ADMIN_EMAIL || ''}`;
-    const emails = raw
-      .split(/[,;\s]+/)
-      .map((e) => e.trim().toLowerCase())
-      .filter((e) => e.length > 0 && e.includes('@'));
-    return Array.from(new Set(emails));
-  }
-
   private assertAdminUser(req: any): void {
-    const userEmail = req.user?.email?.trim().toLowerCase();
-    const isExplicitAdmin = req.user?.role === 'admin' || req.user?.admin === true;
-    if (isExplicitAdmin) return;
-
-    const adminEmails = this.getAdminEmails();
-    if (adminEmails.length === 0 || !userEmail || !adminEmails.includes(userEmail)) {
-      throw new ForbiddenException('Access denied: Administrative privileges required.');
-    }
+    assertAdminAccess(req?.user);
   }
 
   private isUserAdmin(req: any): boolean {
-    try {
-      this.assertAdminUser(req);
-      return true;
-    } catch {
-      return false;
-    }
+    return hasVerifiedAdminAccess(req?.user);
   }
 
   // ── Profile ───────────────────────────────────────────────────────────────

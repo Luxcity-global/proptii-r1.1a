@@ -31,6 +31,38 @@ async function authHeaders(): Promise<HeadersInit> {
   };
 }
 
+const BILLING_CACHE_TTL_MS = 30_000;
+const billingStatusCache = new Map<string, { data: BillingStatus | null; expiresAt: number }>();
+const billingInFlight = new Map<string, Promise<BillingStatus | null>>();
+const billingListeners = new Set<(dashboard: BillingDashboard, data: BillingStatus | null) => void>();
+
+export function invalidateBillingStatusCache(): void {
+  billingStatusCache.clear();
+  billingInFlight.clear();
+}
+
+export function getCachedBillingStatus(
+  dashboard: BillingDashboard = 'consumer',
+): BillingStatus | null | undefined {
+  const prefix = `${dashboard}:`;
+  const now = Date.now();
+  for (const [key, entry] of billingStatusCache.entries()) {
+    if (key.startsWith(prefix) && entry.expiresAt > now) {
+      return entry.data;
+    }
+  }
+  return undefined;
+}
+
+export function subscribeBillingStatusUpdates(
+  listener: (dashboard: BillingDashboard, data: BillingStatus | null) => void,
+): () => void {
+  billingListeners.add(listener);
+  return () => {
+    billingListeners.delete(listener);
+  };
+}
+
 export async function confirmCheckoutSession(
   sessionId: string,
 ): Promise<BillingStatus> {
@@ -54,22 +86,53 @@ export async function confirmCheckoutSession(
     }
     throw new Error(msg || 'Could not confirm checkout');
   }
+  invalidateBillingStatusCache();
   return response.json();
 }
 
 export async function fetchBillingStatus(
   dashboard: BillingDashboard = 'consumer',
+  options?: { force?: boolean },
 ): Promise<BillingStatus | null> {
   const headers = await authHeaders();
-  if (!('Authorization' in headers)) return null;
+  const authHeader = (headers as Record<string, string>).Authorization;
+  if (!authHeader) return null;
 
-  const query = `?dashboard=${encodeURIComponent(dashboard)}`;
-  const { response } = await fetchBillingWithApiFallback(
-    `/billing/status${query}`,
-    { headers },
-  );
-  if (!response.ok) return null;
-  return response.json();
+  // Scope cache key by token slice so user switches/logins never reuse another user's cached plan
+  const cacheKey = `${dashboard}:${authHeader.slice(-24)}`;
+  const now = Date.now();
+
+  if (!options?.force) {
+    const cached = billingStatusCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
+    const existing = billingInFlight.get(cacheKey);
+    if (existing) {
+      return existing;
+    }
+  }
+
+  const reqPromise = (async () => {
+    try {
+      const query = `?dashboard=${encodeURIComponent(dashboard)}`;
+      const { response } = await fetchBillingWithApiFallback(
+        `/billing/status${query}`,
+        { headers },
+      );
+      const data: BillingStatus | null = response.ok ? await response.json() : null;
+      if (response.ok) {
+        billingStatusCache.set(cacheKey, { data, expiresAt: Date.now() + BILLING_CACHE_TTL_MS });
+        billingListeners.forEach((fn) => fn(dashboard, data));
+      }
+      return data;
+    } finally {
+      billingInFlight.delete(cacheKey);
+    }
+  })();
+
+  billingInFlight.set(cacheKey, reqPromise);
+  return reqPromise;
 }
 
 export async function setPendingPlan(
@@ -86,6 +149,7 @@ export async function setPendingPlan(
     const text = await response.text();
     throw new Error(text || 'Failed to save plan selection');
   }
+  invalidateBillingStatusCache();
 }
 
 const CHECKOUT_TIMEOUT_MS = 25_000;
@@ -201,7 +265,9 @@ export async function upgradeSubscription(
     try { const b = JSON.parse(text) as { message?: string }; if (b.message) msg = b.message; } catch {}
     throw new Error(msg || 'Upgrade failed');
   }
-  return response.json();
+  const result = await response.json();
+  invalidateBillingStatusCache();
+  return result;
 }
 
 /** Set a subscription to cancel at the end of the current billing period. */
@@ -217,7 +283,9 @@ export async function cancelSubscription(): Promise<{ success: boolean; cancelAt
     try { const b = JSON.parse(text) as { message?: string }; if (b.message) msg = b.message; } catch {}
     throw new Error(msg || 'Cancellation failed');
   }
-  return response.json();
+  const result = await response.json();
+  invalidateBillingStatusCache();
+  return result;
 }
 
 /** S3-14 — Downgrade to Explorer (free) after trial ends. */
@@ -237,4 +305,5 @@ export async function downgradeToFreePlan(
     const text = await response.text();
     throw new Error(text || 'Downgrade failed');
   }
+  invalidateBillingStatusCache();
 }

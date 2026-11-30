@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { BillingService } from '../services/billing.service';
+import { hasVerifiedAdminAccess } from './admin.guard';
 
 /** Metadata key used by @RequiredPlan() decorator. */
 export const REQUIRED_PLAN_KEY = 'required_plan';
@@ -35,6 +36,7 @@ export const RequiredPlan = (planTier: string) =>
 const PLAN_TIERS: Record<string, number> = {
   free: 0,
   explorer: 0,
+  paid: 1,
   starter: 1,
   renter_pro: 2,
   buyer_pro: 2,
@@ -87,6 +89,9 @@ export class SubscriptionGuard implements CanActivate {
     if (!requiredPlan) return true;
 
     const request = context.switchToHttp().getRequest();
+    if (hasVerifiedAdminAccess(request?.user)) {
+      return true;
+    }
     const { uid, email, role } = request.user ?? {};
 
     if (!uid) throw new ForbiddenException('User not authenticated');

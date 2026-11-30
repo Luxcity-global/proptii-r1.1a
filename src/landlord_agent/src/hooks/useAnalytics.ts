@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useAuth } from '../../../contexts/AuthContext';
-import { PRIMARY_API_BASE_URL } from '../../../utils/apiEndpoints';
+import apiService from '../../../services/api';
 
 export interface PortfolioSummary {
   totalProperties: number;
@@ -45,31 +44,22 @@ export function useAnalytics() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { token, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
-    const fetchAnalytics = async () => {
-      let authToken = token;
-      if (!authToken) {
-        try {
-          const { getAccessTokenForApiRequest } = await import('../../../services/msalAccessToken');
-          authToken = await getAccessTokenForApiRequest();
-        } catch (e) {
-          console.warn('Could not retrieve token for analytics:', e);
-        }
-      }
+    if (!isAuthenticated) {
+      setIsLoading(false);
+      return;
+    }
 
+    let cancelled = false;
+    const fetchAnalytics = async () => {
       try {
         setIsLoading(true);
-        const API_BASE_URL = PRIMARY_API_BASE_URL.replace(/\/api$/, '');
-        const response = await axios.get(`${API_BASE_URL}/api/insights/portfolio-summary`, {
-          headers: {
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
-          }
-        });
+        const response = await apiService.get<PortfolioSummary>('/insights/portfolio-summary');
+        const summary = response?.data;
 
-        if (response.data) {
-          const summary: PortfolioSummary = response.data;
+        if (!cancelled && summary) {
           setData({
             summary,
             revenue: {
@@ -97,15 +87,22 @@ export function useAnalytics() {
           });
         }
       } catch (err: any) {
-        setError(err.message || 'An error occurred fetching analytics');
-        console.warn('Using client fallback for analytics:', err?.message || err);
+        if (!cancelled) {
+          setError(err.message || 'An error occurred fetching analytics');
+          console.warn('Using client fallback for analytics:', err?.message || err);
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
     fetchAnalytics();
-  }, [token, isAuthenticated]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   return { data, isLoading, error };
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -17,6 +17,8 @@ import userService from '../services/userService';
 import EditProfileModal from '../components/profile/EditProfileModal';
 import { resolveMockTestUser } from '../data/mockTestUsers';
 import { resolveRole } from '../services/roleService';
+import { isTrustedOrigin } from '../utils/allowedOrigins';
+import { invalidateBillingStatusCache } from '../services/billingService';
 
 
 
@@ -73,6 +75,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState<boolean>(false);
+  const authStateRef = useRef({ isAuthenticated, user, isLoading });
+  authStateRef.current = { isAuthenticated, user, isLoading };
   const sessionManager = SessionManager.getInstance();
 
   const clearAuthStorage = () => {
@@ -82,6 +86,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     sessionStorage.removeItem('user_id');
     sessionStorage.removeItem('auth_user');
     sessionStorage.removeItem('last_auth_provider');
+    invalidateBillingStatusCache();
   };
 
   // Listen for global open-edit-profile-modal event
@@ -222,18 +227,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const onAuthRequest = (event: MessageEvent) => {
       if (event.data?.type !== 'REQUEST_AUTH_STATE') return;
-      const origin = event.origin;
-      const allowedOrigins = ((import.meta as any)?.env?.VITE_ALLOWED_AUTH_ORIGINS || '.onrender.com')
-        .split(',')
-        .map((o: string) => o.trim())
-        .filter(Boolean);
-      const isAllowed =
-        origin === window.location.origin ||
-        allowedOrigins.some((allowed: string) => origin === allowed || origin.endsWith(allowed));
-      if (!isAllowed) return;
+      if (!isTrustedOrigin(event.origin)) return;
       event.source?.postMessage(
-        { type: 'AUTH_STATE', payload: { isAuthenticated, user, isLoading } },
-        { targetOrigin: origin } as WindowPostMessageOptions,
+        { type: 'AUTH_STATE', payload: authStateRef.current },
+        { targetOrigin: event.origin } as WindowPostMessageOptions,
       );
     };
 

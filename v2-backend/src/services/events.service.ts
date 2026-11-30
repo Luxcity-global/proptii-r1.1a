@@ -9,6 +9,8 @@ export interface AppServerEvent {
   userId?: string;
   targetEmail?: string;
   targetRole?: string;
+  /** Must be explicitly true for untargeted non-PII system broadcasts. */
+  broadcast?: boolean;
   data: any;
   timestamp?: number;
   _nodeId?: string;
@@ -101,17 +103,17 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
 
     return new Observable<MessageEvent>((observer) => {
       if (userId) {
-        // Emit presence immediately, using a slight delay to allow the connection to establish
+        // Emit presence scoped strictly to this user rather than broadcasting globally
         setTimeout(() => {
-          this.emit({ type: 'presence_update', data: { userId, isOnline: true } });
+          this.emit({ type: 'presence_update', userId, data: { userId, isOnline: true } });
         }, 100);
       }
 
       const subscription = this.eventSubject.asObservable().pipe(
         filter(event => {
-          // Global broadcast if no specific target
+          // Drop untargeted events unless explicitly flagged as a public non-PII broadcast
           if (!event.userId && !event.targetEmail && !event.targetRole) {
-            return true;
+            return event.broadcast === true;
           }
 
           // Match by userId

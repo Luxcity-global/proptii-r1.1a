@@ -10,23 +10,13 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { AdminGuard } from '../guards/admin.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
 import {
   DEEPER_CHECK_DOC_TYPES,
   OwnershipClaimsService,
 } from '../services/ownership-claims.service';
-
-function isStaffEmail(email?: string): boolean {
-  const e = String(email || '').toLowerCase().trim();
-  if (!e) return false;
-  if (e.endsWith('@proptii.com') || e.endsWith('@theluxcity.co.uk')) return true;
-  const allow = String(process.env.ADMIN_EMAILS || process.env.VITE_ADMIN_EMAILS || '')
-    .split(',')
-    .map((x) => x.trim().toLowerCase())
-    .filter(Boolean);
-  return allow.includes(e);
-}
 
 @ApiTags('ownership-claims')
 @Controller()
@@ -44,13 +34,10 @@ export class OwnershipClaimsController {
   }
 
   @Get('admin/ownership-claims')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, AdminGuard)
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'H4 — staff list of open ownership claim cases' })
-  async list(@Req() req: any) {
-    if (!isStaffEmail(req.user?.email)) {
-      throw new BadRequestException('Staff access required');
-    }
+  async list() {
     return {
       cases: await this.claims.listOpenCasesForStaff(),
       allowedDocTypes: DEEPER_CHECK_DOC_TYPES,
@@ -58,30 +45,24 @@ export class OwnershipClaimsController {
   }
 
   @Post('admin/ownership-claims/:id/request-docs')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, AdminGuard)
   @ApiBearerAuth('bearer')
   async requestDocs(
     @Req() req: any,
     @Param('id') id: string,
     @Body() body: { docs?: string[] },
   ) {
-    if (!isStaffEmail(req.user?.email)) {
-      throw new BadRequestException('Staff access required');
-    }
     return this.claims.requestDocuments(id, body?.docs || [], req.user?.email);
   }
 
   @Post('admin/ownership-claims/:id/close')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, AdminGuard)
   @ApiBearerAuth('bearer')
   async close(
     @Req() req: any,
     @Param('id') id: string,
     @Body() body: { outcome?: string; note?: string },
   ) {
-    if (!isStaffEmail(req.user?.email)) {
-      throw new BadRequestException('Staff access required');
-    }
     const outcome = body?.outcome;
     if (
       outcome !== 'accepted_claimant' &&

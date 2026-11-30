@@ -113,44 +113,38 @@ class UserService {
   }
 
   /**
-   * Get a user by email address
+   * Look up whether a user exists by email via the indexed server endpoint
+   * instead of downloading the entire users collection.
    */
   async getUserByEmail(email: string): Promise<UserServiceResponse> {
     try {
-      console.log('🔄 UserService - Searching for user by email:', email);
-      
-      // First get all users, then filter by email
-      // This is not optimal but works with the current API structure
-      const allUsersResponse = await this.getAllUsers();
-      
-      if (allUsersResponse.success && allUsersResponse.users) {
-        const needle = email.trim().toLowerCase();
-        const user = allUsersResponse.users.find((u) => String(u?.email || '').trim().toLowerCase() === needle);
-        
-        if (user) {
-          console.log('✅ UserService - Found user by email:', user.name);
-          return {
-            success: true,
-            user: user
-          };
-        } else {
-          console.log('⚠️ UserService - No user found with email:', email);
-          return {
-            success: false,
-            error: 'User not found'
-          };
-        }
-      } else {
+      const normalized = email.trim().toLowerCase();
+      if (!normalized.includes('@')) {
+        return { success: false, error: 'Invalid email address' };
+      }
+
+      const check = await this.checkRegisteredEmail(normalized);
+      if (check.success && check.exists) {
         return {
-          success: false,
-          error: allUsersResponse.error || 'Failed to fetch users'
+          success: true,
+          user: {
+            id: normalized,
+            email: normalized,
+            name: check.name || normalized.split('@')[0],
+            roles: [],
+          },
         };
       }
+
+      return {
+        success: false,
+        error: check.error || 'User not found',
+      };
     } catch (error: any) {
       console.error('❌ UserService - Error searching user by email:', error);
       return {
         success: false,
-        error: error.message || 'Unknown error occurred'
+        error: error.message || 'Unknown error occurred',
       };
     }
   }

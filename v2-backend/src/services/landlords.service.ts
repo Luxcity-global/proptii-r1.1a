@@ -26,7 +26,7 @@ export class LandlordsService {
         if (doc.exists) {
           return { users: [serializeUserDates({ id: doc.id, ...doc.data() })] };
         }
-        const snap = await col.where('userId', '==', landlordId).get();
+        const snap = await col.where('userId', '==', landlordId).limit(200).get();
         const users = snap.docs.map((d) => serializeUserDates({ id: d.id, ...d.data() }));
         return { users };
       }
@@ -35,7 +35,7 @@ export class LandlordsService {
       if (agencyId) {
         query = col.where('agencyId', '==', agencyId);
       }
-      const snap = await query.get();
+      const snap = await query.limit(500).get();
       const users = snap.docs.map((doc) => serializeUserDates({ id: doc.id, ...doc.data() }));
       return { users };
     } catch (err: any) {
@@ -87,7 +87,7 @@ export class LandlordsService {
     const col = this.usersCol;
     if (!col) return { users: [] };
     try {
-      const snap = await col.where('role', '==', 'tenant').get();
+      const snap = await col.where('role', '==', 'tenant').limit(500).get();
       const users = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       return { users };
     } catch (err: any) {

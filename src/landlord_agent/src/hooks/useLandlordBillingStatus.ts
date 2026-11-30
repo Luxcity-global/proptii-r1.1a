@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   fetchBillingStatus,
+  getCachedBillingStatus,
   type BillingStatus,
 } from '../../../services/billingService';
 
@@ -22,18 +23,22 @@ export function useLandlordBillingStatus(
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = true) => {
     if (!isAuthenticated) {
       setData(null);
       setLoading(false);
       return;
     }
-    // Complimentary-access determination is now handled server-side only.
-    // getBillingStatus returns the correct plan for @theluxcity.co.uk addresses.
+    const warm = !force ? getCachedBillingStatus('landlord') : undefined;
+    if (warm !== undefined) {
+      setData(warm);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const status = await fetchBillingStatus('landlord');
+      const status = await fetchBillingStatus('landlord', { force });
       setData(status);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load billing status');
@@ -44,7 +49,7 @@ export function useLandlordBillingStatus(
   }, [isAuthenticated]);
 
   useEffect(() => {
-    refresh();
+    void refresh(false);
   }, [refresh]);
 
   return {

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { fetchWithTimeout } from '../../utils/http-client';
 
 export interface PostcodeResult {
   latitude: number;
@@ -26,11 +27,11 @@ export class PostcodesIoService {
     if (!postcode) return null;
     try {
       const cleanPostcode = postcode.replace(/\s+/g, '').toUpperCase();
-      let response = await fetch(`https://api.postcodes.io/postcodes/${cleanPostcode}`);
-      
+      let response = await fetchWithTimeout(`https://api.postcodes.io/postcodes/${cleanPostcode}`, {}, 8000, 1);
+
       if (!response.ok && response.status === 404) {
         // Fallback to outcodes endpoint
-        response = await fetch(`https://api.postcodes.io/outcodes/${cleanPostcode}`);
+        response = await fetchWithTimeout(`https://api.postcodes.io/outcodes/${cleanPostcode}`, {}, 8000, 1);
       }
 
       if (!response.ok) {
@@ -58,7 +59,12 @@ export class PostcodesIoService {
   /** Reverse geocode coordinates to find the nearest UK postcode and LSOA */
   async getCentroidByCoordinates(lat: number, lng: number): Promise<PostcodeResult | null> {
     try {
-      const response = await fetch(`https://api.postcodes.io/postcodes?lat=${lat}&lon=${lng}&limit=1`);
+      const response = await fetchWithTimeout(
+        `https://api.postcodes.io/postcodes?lat=${lat}&lon=${lng}&limit=1`,
+        {},
+        8000,
+        1,
+      );
       if (!response.ok) return null;
       const data = await response.json();
       if (!data.result || !data.result.length) return null;
@@ -80,7 +86,7 @@ export class PostcodesIoService {
   async geocodeAddress(addressQuery: string): Promise<PostcodeResult | null> {
     try {
       const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=gb&limit=1&q=${encodeURIComponent(addressQuery)}`;
-      const res = await fetch(url, { headers: { 'User-Agent': 'Proptii-Search-Intelligence/1.0' } });
+      const res = await fetchWithTimeout(url, { headers: { 'User-Agent': 'Proptii-Search-Intelligence/1.0' } }, 8000, 1);
       if (!res.ok) return null;
       const data = await res.json();
       if (!data || !data.length) return null;

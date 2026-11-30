@@ -1478,6 +1478,7 @@ export class ReferencingService {
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
             {
               method: 'POST',
+              signal: AbortSignal.timeout(15000),
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [
@@ -1538,6 +1539,7 @@ Return strictly a valid JSON object matching this structure (use empty strings f
       try {
         const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
+          signal: AbortSignal.timeout(15000),
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${openRouterKey}`,

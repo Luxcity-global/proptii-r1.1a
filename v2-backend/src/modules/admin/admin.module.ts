@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { HealthController } from '../../controllers/health.controller';
 import { AdminDashboardController } from '../../controllers/admin-dashboard.controller';
 import { LandlordsController } from '../../controllers/landlords.controller';
@@ -17,9 +17,10 @@ import { BackupService } from '../../services/backup.service';
 import { GdprPurgeService } from '../../services/gdpr-purge.service';
 import { LeadsModule } from '../../leads/leads.module';
 import { AuthModule } from '../auth/auth.module';
+import { BillingModule } from '../billing/billing.module';
 
 @Module({
-  imports: [LeadsModule, AuthModule],
+  imports: [LeadsModule, AuthModule, forwardRef(() => BillingModule)],
   controllers: [
     HealthController,
     AdminDashboardController,

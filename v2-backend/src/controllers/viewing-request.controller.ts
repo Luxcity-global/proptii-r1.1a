@@ -134,16 +134,18 @@ export class ViewingRequestController {
       );
       this.logger.log(`[updateViewingStatus] uid=${userId} id=${id} → updated OK`);
 
-      // Broadcast SSE update event
-      this.eventsService.emit({
-        type: 'viewing_updated',
-        data: {
+      // Emit targeted SSE update events to participating parties only
+      this.emitViewingEvent(
+        'viewing_updated',
+        result,
+        userId,
+        {
           id,
           updatedBy: userId,
           status: body.status,
           notes: body.notes,
         },
-      });
+      );
 
       return result;
     } catch (err: any) {
@@ -163,19 +165,40 @@ export class ViewingRequestController {
       const result = await this.viewingRequestService.cancelViewing(id, userId, req.user);
       this.logger.log(`[cancelViewing] uid=${userId} id=${id} → cancelled OK`);
 
-      // Broadcast SSE delete event
-      this.eventsService.emit({
-        type: 'viewing_deleted',
-        data: {
+      // Emit targeted SSE delete events to participating parties only
+      this.emitViewingEvent(
+        'viewing_deleted',
+        result,
+        userId,
+        {
           id,
           cancelledBy: userId,
         },
-      });
+      );
 
       return result;
     } catch (err: any) {
       this.logger.error(`[cancelViewing] uid=${userId} id=${id} FAILED: ${err?.message || err}`);
       throw err;
     }
+  }
+
+  private emitViewingEvent(type: string, result: any, actorUid: string, data: Record<string, any>): void {
+    const targetUids = new Set<string>(
+      [actorUid, result?.tenantId, result?.landlordId, result?.agentId]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0),
+    );
+    const targetEmails = new Set<string>(
+      [result?.tenantEmail, result?.landlordEmail, result?.agentEmail]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .map((e) => e.trim().toLowerCase()),
+    );
+
+    targetUids.forEach((uid) => {
+      this.eventsService.emit({ type, userId: uid, data });
+    });
+    targetEmails.forEach((email) => {
+      this.eventsService.emit({ type, targetEmail: email, data });
+    });
   }
 }

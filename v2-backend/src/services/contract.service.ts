@@ -11,15 +11,18 @@ import {
 import { createContractFileAccess } from '../utils/contract-file-access';
 import { renderProptiiEmail } from '../utils/emailLayout';
 import { signedContractReviewUrl } from '../utils/signedContractLink';
-import { CallerContext, isRecordOwnerOrParty } from '../utils/resource-access';
+import { CallerContext, callerEmail, callerUid, isAdminCaller, isRecordOwnerOrParty } from '../utils/resource-access';
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
   return Promise.race([
     promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error('Firestore operation timed out')), timeoutMs),
-    ),
-  ]);
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Firestore operation timed out')), timeoutMs);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 @Injectable()
@@ -693,9 +696,28 @@ export class ContractService {
     try {
       const now = new Date();
       const cutoff = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-      const snapshot = await withTimeout(col.get(), 3500);
+      const docMap = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
 
-      const contracts = snapshot.docs
+      if (caller && !isAdminCaller(caller)) {
+        const uid = callerUid(caller);
+        const email = callerEmail(caller);
+        const scopedQueries: Promise<FirebaseFirestore.QuerySnapshot | { docs: [] }>[] = [];
+        if (uid) {
+          scopedQueries.push(col.where('userId', '==', uid).limit(200).get().catch(() => ({ docs: [] })));
+          scopedQueries.push(col.where('landlordId', '==', uid).limit(200).get().catch(() => ({ docs: [] })));
+        }
+        if (email) {
+          scopedQueries.push(col.where('landlordEmail', '==', email).limit(200).get().catch(() => ({ docs: [] })));
+          scopedQueries.push(col.where('tenantEmail', '==', email).limit(200).get().catch(() => ({ docs: [] })));
+        }
+        const snaps = await withTimeout(Promise.all(scopedQueries), 3500);
+        snaps.forEach((snap) => snap.docs.forEach((doc) => docMap.set(doc.id, doc)));
+      } else {
+        const snapshot = await withTimeout(col.limit(500).get(), 3500);
+        snapshot.docs.forEach((doc) => docMap.set(doc.id, doc));
+      }
+
+      const contracts = Array.from(docMap.values())
         .filter(doc => !caller || isRecordOwnerOrParty(caller, doc.data() || {}))
         .map(doc => {
           const d = doc.data();

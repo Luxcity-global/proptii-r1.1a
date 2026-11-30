@@ -276,7 +276,8 @@ class PropertyService {
         if (userId) queryParams.append('userId', userId);
         if (email) queryParams.append('email', email);
 
-        const res = await fetch(`${apiRoot()}/api/native-properties?${queryParams.toString()}`);
+        const headers = await authHeaders();
+        const res = await fetch(`${apiRoot()}/api/native-properties?${queryParams.toString()}`, { headers });
         if (!res.ok) throw new Error(`Failed to get properties (${res.status})`);
         const data: any[] = await res.json();
         let results = data.map(mapFromApi);
@@ -286,7 +287,8 @@ class PropertyService {
     }
 
     async getProperty(propertyId: string): Promise<Property | null> {
-        const res = await fetch(`${apiRoot()}/api/native-properties/${encodeURIComponent(propertyId)}`);
+        const headers = await authHeaders();
+        const res = await fetch(`${apiRoot()}/api/native-properties/${encodeURIComponent(propertyId)}`, { headers });
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`Failed to get property (${res.status})`);
         return mapFromApi(await res.json());

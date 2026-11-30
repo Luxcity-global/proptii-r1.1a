@@ -26,12 +26,9 @@ app.use(cors({
       ...envOrigins,
       ...frontendUrl,
     ];
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      /^https:\/\/proptii[a-z0-9-]*\.onrender\.com$/.test(origin) ||
-      /\.onrender\.com$/.test(origin)
-    ) {
+    const isProd = process.env.NODE_ENV === 'production';
+    const isLocalOrigin = !isProd && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || '');
+    if (!origin || allowedOrigins.includes(origin) || isLocalOrigin) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));

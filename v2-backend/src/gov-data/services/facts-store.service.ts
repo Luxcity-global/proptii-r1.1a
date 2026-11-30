@@ -72,8 +72,49 @@ export class FactsStoreService {
     uprns: string[],
   ): Promise<Map<string, PropertyFactsDoc>> {
     const result = new Map<string, PropertyFactsDoc>();
+    const db = this.db;
     const col = this.col;
     if (!col) return result;
+
+    if (db && typeof db.getAll === 'function') {
+      const uniqueUprns = [...new Set(uprns.filter(Boolean))];
+      const uniqueListings = [...new Set(listingIds.filter(Boolean))];
+      const refsToFetch: Array<{ key: string; ref: admin.firestore.DocumentReference }> = [
+        ...uniqueUprns.map((u) => ({ key: u, ref: col.doc(encodeURIComponent(u)) })),
+        ...uniqueListings.map((id) => ({ key: id, ref: col.doc(encodeURIComponent(id)) })),
+      ];
+
+      // Batch document gets in chunks of 100 via db.getAll()
+      for (let i = 0; i < refsToFetch.length; i += 100) {
+        const chunk = refsToFetch.slice(i, i + 100);
+        try {
+          const snaps = await db.getAll(...chunk.map((item) => item.ref));
+          snaps.forEach((snap, idx) => {
+            if (snap.exists && snap.data()) {
+              result.set(chunk[idx].key, this.deserialise(snap.data()!));
+            }
+          });
+        } catch (err: any) {
+          this.logger.warn(`getBatch getAll fallback: ${err?.message || err}`);
+        }
+      }
+
+      // Batched `in` query for listing_ids not directly keyed by document ID
+      const missingListings = uniqueListings.filter((id) => !result.has(id));
+      for (let i = 0; i < missingListings.length; i += 30) {
+        const chunk = missingListings.slice(i, i + 30);
+        try {
+          const snap = await col.where('listing_id', 'in', chunk).get();
+          snap.docs.forEach((d) => {
+            const docData = this.deserialise(d.data());
+            if (docData.listing_id) result.set(String(docData.listing_id), docData);
+          });
+        } catch {
+          // Non-fatal
+        }
+      }
+      return result;
+    }
 
     await Promise.all([
       ...uprns.map(async (uprn) => {

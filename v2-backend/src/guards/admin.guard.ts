@@ -16,8 +16,9 @@ export function isStaffEmail(email: string | undefined | null): boolean {
   const lower = email.toLowerCase().trim();
   if (!lower.includes('@')) return false;
 
-  const extra = (process.env.ADMIN_EMAILS || '')
-    .split(',')
+  const extraRaw = `${process.env.ADMIN_EMAILS || ''},${process.env.ADMIN_EMAIL || ''}`;
+  const extra = extraRaw
+    .split(/[,;\s]+/)
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
   if (extra.includes(lower)) return true;
@@ -37,21 +38,36 @@ export function isStaffEmail(email: string | undefined | null): boolean {
   return false;
 }
 
+/**
+ * Unified admin / staff authorization check used by AdminGuard and inline helpers.
+ * - Requires verified email in production (prevents unverified account takeover)
+ * - Requires email in ADMIN_EMAILS / ADMIN_EMAIL / approved staff domains
+ * - Rejects unverified custom claims or role spoofing on non-staff emails
+ */
+export function hasVerifiedAdminAccess(user: any): boolean {
+  if (!user) return false;
+  const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
+  if (isProd && user.email_verified !== true) {
+    return false;
+  }
+  return isStaffEmail(user.email);
+}
+
+export function assertAdminAccess(user: any, message = 'Access denied: Administrative privileges required.'): void {
+  const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
+  if (isProd && user && user.email_verified !== true) {
+    throw new ForbiddenException('Staff email address must be verified');
+  }
+  if (!hasVerifiedAdminAccess(user)) {
+    throw new ForbiddenException(message);
+  }
+}
+
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
-    const email = request.user?.email as string | undefined;
-    const isProd = process.env.NODE_ENV === 'production' || !!process.env.RENDER_EXTERNAL_URL;
-
-    // In production, require email verification to prevent unverified staff account takeover
-    if (isProd && request.user?.email_verified !== true) {
-      throw new ForbiddenException('Staff email address must be verified');
-    }
-
-    if (!isStaffEmail(email)) {
-      throw new ForbiddenException('Staff access only');
-    }
+    assertAdminAccess(request?.user, 'Staff access only');
     return true;
   }
 }

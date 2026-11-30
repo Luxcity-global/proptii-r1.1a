@@ -1,7 +1,9 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { InsightsService } from '../services/insights.service';
-import { OptionalFirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { hasVerifiedAdminAccess } from '../guards/admin.guard';
+import { RequiredPlan, SubscriptionGuard } from '../guards/subscription.guard';
 
 @ApiTags('Insights')
 @Controller('insights')
@@ -58,12 +60,15 @@ export class InsightsController {
 
   /** GET /api/insights/portfolio-summary */
   @Get('portfolio-summary')
-  @UseGuards(OptionalFirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
+  @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Get aggregated portfolio summary metrics' })
-  @ApiQuery({ name: 'userId', required: false, description: 'Landlord user ID' })
+  @ApiQuery({ name: 'userId', required: false, description: 'Landlord user ID (admin only override)' })
   @ApiResponse({ status: 200, description: 'Aggregated portfolio metrics' })
   async getPortfolioSummary(@Req() req: any, @Query('userId') userId?: string) {
-    const effectiveUserId = userId || req?.user?.uid || '';
+    const canOverride = hasVerifiedAdminAccess(req?.user) && typeof userId === 'string' && userId.trim().length > 0;
+    const effectiveUserId = canOverride ? userId!.trim() : (req?.user?.uid || '');
     return this.insightsService.getPortfolioSummary(effectiveUserId);
   }
 }

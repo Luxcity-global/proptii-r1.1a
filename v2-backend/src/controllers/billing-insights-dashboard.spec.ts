@@ -126,6 +126,21 @@ describe('Section 15, 16, 17 & 18: Billing, Insights, Dashboards Endpoints', () 
       expect(service.getDemandMetrics).toHaveBeenCalledWith('Hackney');
       expect(res.demandScore).toBe(88);
     });
+
+    it('[GET /insights/portfolio-summary] ignores ?userId override for non-admin callers', async () => {
+      service.getPortfolioSummary = vi.fn().mockResolvedValue({ totalProperties: 2 });
+      await controller.getPortfolioSummary(
+        { user: { uid: 'caller-1', email: 'user@example.com', email_verified: true } },
+        'victim-landlord-99',
+      );
+      expect(service.getPortfolioSummary).toHaveBeenCalledWith('caller-1');
+
+      await controller.getPortfolioSummary(
+        { user: { uid: 'admin-1', email: 'staff@proptii.co', email_verified: true } },
+        'victim-landlord-99',
+      );
+      expect(service.getPortfolioSummary).toHaveBeenCalledWith('victim-landlord-99');
+    });
   });
 
   describe('TenantDashboardController', () => {

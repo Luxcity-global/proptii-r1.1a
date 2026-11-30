@@ -19,6 +19,7 @@ import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { StorageService } from '../services/storage.service';
 import { FirebaseAuthGuard, OptionalFirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { hasVerifiedAdminAccess } from '../guards/admin.guard';
 
 export interface MulterUploadedFile {
   fieldname: string;
@@ -33,15 +34,7 @@ export interface MulterUploadedFile {
 }
 
 function isStaffUser(req: any): boolean {
-  if (req.user?.role === 'admin' || req.user?.admin === true) return true;
-  const email = String(req.user?.email || '').toLowerCase().trim();
-  if (!email) return false;
-  const raw = `${process.env.ADMIN_EMAILS || ''},${process.env.ADMIN_EMAIL || ''}`;
-  const adminEmails = raw
-    .split(/[,;\s]+/)
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => e.includes('@'));
-  return adminEmails.includes(email);
+  return hasVerifiedAdminAccess(req?.user);
 }
 
 @ApiTags('Storage')

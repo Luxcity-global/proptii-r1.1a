@@ -188,6 +188,7 @@ async function bootstrap() {
     'https://proptii.co',
     'https://www.proptii.co',
     'https://proptii-frontend.onrender.com',
+    'https://proptii-r1-1a-5347.onrender.com',
     'http://localhost:5173',
     'http://localhost:5176',
     'http://localhost:3000',
@@ -198,16 +199,15 @@ async function bootstrap() {
   const envOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
     : [];
-  const trustedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
+  const runtimeOrigins = [process.env.FRONTEND_URL, process.env.RENDER_EXTERNAL_URL]
+    .map(o => (o || '').trim())
+    .filter(Boolean);
+  const trustedOrigins = [...new Set([...defaultOrigins, ...envOrigins, ...runtimeOrigins])];
 
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      if (
-        trustedOrigins.includes(origin) ||
-        (isProd && /^https:\/\/proptii[a-z0-9-]*\.onrender\.com$/.test(origin)) ||
-        (isProd && /\.onrender\.com$/.test(origin))
-      ) {
+      if (trustedOrigins.includes(origin)) {
         return callback(null, true);
       }
       if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
@@ -236,84 +236,86 @@ async function bootstrap() {
   });
 
   // ── Swagger API Documentation ─────────────────────────────────────────────
-  const config = new DocumentBuilder()
-    .setTitle('Proptii API')
-    .setDescription('Consolidated Proptii v2 Backend API — complete endpoint requirements, schemas, and specifications')
-    .setVersion('1.4')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'Authorization',
-        description: 'Enter Firebase ID Token / JWT Bearer token',
-        in: 'header',
+  const enableSwagger = !isProd || process.env.ENABLE_SWAGGER === 'true';
+  if (enableSwagger) {
+    const config = new DocumentBuilder()
+      .setTitle('Proptii API')
+      .setDescription('Consolidated Proptii v2 Backend API — complete endpoint requirements, schemas, and specifications')
+      .setVersion('1.4')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'Authorization',
+          description: 'Enter Firebase ID Token / JWT Bearer token',
+          in: 'header',
+        },
+        'bearer',
+      )
+      .addTag('Health', 'Health and system status endpoints')
+      .addTag('Auth', 'Authentication and role assignment')
+      .addTag('Users', 'User profile, public profile, and review management')
+      .addTag('Properties', 'Native property catalog and search')
+      .addTag('Saved Properties', 'User saved property lists and bookmarks')
+      .addTag('Viewing Requests', 'Property viewing requests, statuses, and live SSE stream')
+      .addTag('Referencing', 'Tenant referencing applications, section data, and guarantor workflows')
+      .addTag('Contracts', 'Tenancy agreements, templates, and multipart signed contract email dispatch')
+      .addTag('Communication', 'Conversations, real-time messaging, and attachments')
+      .addTag('Admin Dashboard', 'Customer metrics, accounts overview, and administrative notes')
+      .addTag('Billing', 'Stripe checkout, customer portal, plans, and subscriptions')
+      .addTag('Storage', 'Authenticated file upload to Cloud Storage')
+      .addTag('Search & AI', 'Search query classification and structured intent extraction')
+      .addTag('Property Facts', 'Government data intelligence, UPRN match, and facts pack')
+      .addTag('Reports', 'Property fact pack and compliance reports generation')
+      .addTag('Runtime Flags', 'Zero-deploy runtime feature flags')
+      .addTag('Campaign Leads', 'Public landing page lead capture and HMAC session verification')
+      .addTag('Landlords', 'Landlord and agent directory endpoints')
+      .addTag('Property Selections', 'Property selection collections')
+      .addTag('Homeowner', 'Homeowner maintenance and project management')
+      .addTag('Alerts', 'Real-time user notification alerts and SSE stream')
+      .addTag('Insights', 'Market and rental price trend insights')
+      .addTag('Sheets', 'Waitlist and lead spreadsheet append endpoints')
+      .build();
+
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document, {
+      jsonDocumentUrl: 'api/docs-json',
+      swaggerOptions: {
+        persistAuthorization: true,
+        displayRequestDuration: true,
       },
-      'bearer',
-    )
-    .addTag('Health', 'Health and system status endpoints')
-    .addTag('Auth', 'Authentication and role assignment')
-    .addTag('Users', 'User profile, public profile, and review management')
-    .addTag('Properties', 'Native property catalog and search')
-    .addTag('Saved Properties', 'User saved property lists and bookmarks')
-    .addTag('Viewing Requests', 'Property viewing requests, statuses, and live SSE stream')
-    .addTag('Referencing', 'Tenant referencing applications, section data, and guarantor workflows')
-    .addTag('Contracts', 'Tenancy agreements, templates, and multipart signed contract email dispatch')
-    .addTag('Communication', 'Conversations, real-time messaging, and attachments')
-    .addTag('Admin Dashboard', 'Customer metrics, accounts overview, and administrative notes')
-    .addTag('Billing', 'Stripe checkout, customer portal, plans, and subscriptions')
-    .addTag('Storage', 'Authenticated file upload to Cloud Storage')
-    .addTag('Search & AI', 'Search query classification and structured intent extraction')
-    .addTag('Property Facts', 'Government data intelligence, UPRN match, and facts pack')
-    .addTag('Reports', 'Property fact pack and compliance reports generation')
-    .addTag('Runtime Flags', 'Zero-deploy runtime feature flags')
-    .addTag('Campaign Leads', 'Public landing page lead capture and HMAC session verification')
-    .addTag('Landlords', 'Landlord and agent directory endpoints')
-    .addTag('Property Selections', 'Property selection collections')
-    .addTag('Homeowner', 'Homeowner maintenance and project management')
-    .addTag('Alerts', 'Real-time user notification alerts and SSE stream')
-    .addTag('Insights', 'Market and rental price trend insights')
-    .addTag('Sheets', 'Waitlist and lead spreadsheet append endpoints')
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document, {
-    jsonDocumentUrl: 'api/docs-json',
-    swaggerOptions: {
-      persistAuthorization: true,
-      displayRequestDuration: true,
-    },
-  });
-
-  // Explicit fallback endpoint for raw OpenAPI JSON specification
-  app.getHttpAdapter().get('/api/docs-json', (_req: any, res: any) => {
-    res.json(document);
-  });
-
-  // ── Hand-authored comprehensive API reference (YAML) ─────────────────────
-  // Serves the full api-reference.yaml at /api/docs-yaml (raw download)
-  // and a Swagger UI viewer at /api/docs-full that reads from it.
-  const fs = require('fs');
-  const path = require('path');
-
-  const yamlCandidates = [
-    path.join(__dirname, 'docs', 'api-reference.yaml'),          // dist/docs/
-    path.join(__dirname, '..', 'docs', 'api-reference.yaml'),   // project root /docs/
-  ];
-  const yamlPath = yamlCandidates.find(p => fs.existsSync(p));
-
-  if (yamlPath) {
-    // Raw YAML download
-    app.getHttpAdapter().get('/api/docs-yaml', (_req: any, res: any) => {
-      res.setHeader('Content-Type', 'application/yaml; charset=utf-8');
-      res.setHeader('Content-Disposition', 'inline; filename="proptii-api-reference.yaml"');
-      res.send(fs.readFileSync(yamlPath, 'utf8'));
     });
 
-    // Swagger UI pointing at the YAML file — shareable interactive docs
-    app.getHttpAdapter().get('/api/docs-full', (_req: any, res: any) => {
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.send(`<!DOCTYPE html>
+    // Explicit fallback endpoint for raw OpenAPI JSON specification
+    app.getHttpAdapter().get('/api/docs-json', (_req: any, res: any) => {
+      res.json(document);
+    });
+
+    // ── Hand-authored comprehensive API reference (YAML) ─────────────────────
+    // Serves the full api-reference.yaml at /api/docs-yaml (raw download)
+    // and a Swagger UI viewer at /api/docs-full that reads from it.
+    const fs = require('fs');
+    const path = require('path');
+
+    const yamlCandidates = [
+      path.join(__dirname, 'docs', 'api-reference.yaml'),          // dist/docs/
+      path.join(__dirname, '..', 'docs', 'api-reference.yaml'),   // project root /docs/
+    ];
+    const yamlPath = yamlCandidates.find(p => fs.existsSync(p));
+
+    if (yamlPath) {
+      // Raw YAML download
+      app.getHttpAdapter().get('/api/docs-yaml', (_req: any, res: any) => {
+        res.setHeader('Content-Type', 'application/yaml; charset=utf-8');
+        res.setHeader('Content-Disposition', 'inline; filename="proptii-api-reference.yaml"');
+        res.send(fs.readFileSync(yamlPath, 'utf8'));
+      });
+
+      // Swagger UI pointing at the YAML file — shareable interactive docs
+      app.getHttpAdapter().get('/api/docs-full', (_req: any, res: any) => {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
@@ -345,10 +347,11 @@ async function bootstrap() {
 </script>
 </body>
 </html>`);
-    });
+      });
 
-    console.log('📄 API reference YAML available at /api/docs-yaml');
-    console.log('📖 Full API docs (Swagger UI) available at /api/docs-full');
+      console.log('📄 API reference YAML available at /api/docs-yaml');
+      console.log('📖 Full API docs (Swagger UI) available at /api/docs-full');
+    }
   }
 
   // Raw body needed for Stripe webhook signature verification.

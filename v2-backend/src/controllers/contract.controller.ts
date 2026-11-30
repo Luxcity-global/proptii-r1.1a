@@ -34,6 +34,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ContractService } from '../services/contract.service';
 import { EventsService } from '../services/events.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { RequiredPlan, SubscriptionGuard } from '../guards/subscription.guard';
 import { SyncContractDto, UpdateContractStatusDto, MarkContractSignedDto } from '../dto/contract.dto';
 import { isAdminCaller } from '../utils/resource-access';
 
@@ -79,7 +80,8 @@ export class ContractController {
   }
 
   @Post()
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @HttpCode(201)
   @ApiOperation({ summary: 'Save signed contract record' })
   @ApiResponse({ status: 201, description: 'Contract saved' })
@@ -110,7 +112,8 @@ export class ContractController {
   }
 
   @Post('templates')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiOperation({ summary: 'Save contract template' })
   @ApiResponse({ status: 201, description: 'Template created or updated' })
   async saveContractTemplate(@Req() req: any, @Body() body: any) {
@@ -135,7 +138,8 @@ export class ContractController {
   }
 
   @Put('templates/:id/status')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiOperation({ summary: 'Update contract template status' })
   @ApiParam({ name: 'id', description: 'Template ID' })
   @ApiResponse({ status: 200, description: 'Template status updated' })
@@ -178,7 +182,8 @@ export class ContractController {
   // ── Landlord Contracts ──────────────────────────────────────────────────────
 
   @Post('landlord')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }))
   @HttpCode(201)
   @ApiOperation({ summary: 'Landlord sends contract agreement to tenant' })
@@ -220,7 +225,8 @@ export class ContractController {
   }
 
   @Post('landlord/base64')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @HttpCode(201)
   @ApiOperation({ summary: 'Create a landlord contract with base64 encoded document' })
   @ApiResponse({ status: 201, description: 'Contract created successfully' })
@@ -337,7 +343,8 @@ export class ContractController {
   }
 
   @Post('landlord/sync')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @HttpCode(201)
   @ApiOperation({ summary: 'Sync signed contract record to landlord dashboard' })
   @ApiResponse({ status: 201, description: 'Contract synced' })
@@ -355,7 +362,8 @@ export class ContractController {
   }
 
   @Post('send-signed-contract')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @UseInterceptors(FileInterceptor('attachment', {
     limits: { fileSize: 25 * 1024 * 1024 }, // 25MB PDF limit
   }))

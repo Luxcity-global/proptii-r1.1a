@@ -1,5 +1,5 @@
 import { auth, db } from '../config/firebaseConfig';
-import { collection, getDocs, query, where, doc, setDoc } from 'firebase/firestore';
+import { collection, getDocs, or, query, where, doc, setDoc } from 'firebase/firestore';
 
 const APPLICANT_KEY = 'proptii.viewingApplicants.v1';
 const STORAGE_KEY = 'proptii.viewingInbox.v1';
@@ -282,18 +282,44 @@ export async function listViewingsForLandlord(options: {
 
   Object.values(readStored()).forEach(add);
 
-  const lookups: Array<Promise<any[]>> = [];
-  for (const collectionName of ['viewingBookings', 'viewings']) {
-    for (const id of uids) {
-      for (const field of ['userId', 'tenantId', 'landlordId', 'agentId']) {
-        lookups.push(safeDocs(collectionName, field, id));
+  const collections = ['viewingBookings', 'viewings'] as const;
+  const uidFields = ['userId', 'tenantId', 'landlordId', 'agentId'] as const;
+  const emailFields = ['agentEmail', 'landlordEmail', 'tenantEmail'] as const;
+
+  const trimmedUids = uids.slice(0, 10);
+  const queryPerCollection = async (collectionName: string): Promise<any[]> => {
+    const clauses: any[] = [];
+    if (trimmedUids.length === 1) {
+      for (const field of uidFields) clauses.push(where(field, '==', trimmedUids[0]));
+    } else if (trimmedUids.length > 1) {
+      for (const field of uidFields) clauses.push(where(field, 'in', trimmedUids));
+    }
+    if (email) {
+      for (const field of emailFields) clauses.push(where(field, '==', email));
+    }
+    if (clauses.length === 0) return [];
+
+    try {
+      const q = clauses.length === 1
+        ? query(collection(db, collectionName), clauses[0])
+        : query(collection(db, collectionName), or(...clauses));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map((row) => ({ id: row.id, ...row.data() }));
+    } catch {
+      // Fallback to individual equality queries if Firestore rules/index reject compound OR
+      const fallbacks: Array<Promise<any[]>> = [];
+      for (const id of uids) {
+        for (const field of uidFields) fallbacks.push(safeDocs(collectionName, field, id));
       }
+      if (email) {
+        for (const field of emailFields) fallbacks.push(safeDocs(collectionName, field, email));
+      }
+      const res = await Promise.all(fallbacks);
+      return res.flat();
     }
-    for (const field of ['agentEmail', 'landlordEmail', 'tenantEmail']) {
-      lookups.push(safeDocs(collectionName, field, email));
-    }
-  }
-  const groups = await Promise.all(lookups);
+  };
+
+  const groups = await Promise.all(collections.map((c) => queryPerCollection(c)));
   groups.flat().forEach(add);
   return Array.from(byId.values());
 }

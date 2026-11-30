@@ -4,6 +4,28 @@ import * as cheerio from 'cheerio';
 import { AgencyPatternEngine } from './AgencyPatternEngine';
 
 const ENRICH_CACHE_TTL = 86400 * 7; // 7 days
+const ENRICH_CONCURRENCY = 5;
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const cap = Math.max(1, Math.min(concurrency, items.length));
+  const results = new Array<R>(items.length);
+  let nextIdx = 0;
+
+  async function run(): Promise<void> {
+    while (nextIdx < items.length) {
+      const current = nextIdx++;
+      results[current] = await worker(items[current]);
+    }
+  }
+
+  await Promise.all(Array.from({ length: cap }, () => run()));
+  return results;
+}
 
 export interface AgentContact {
   email: string | null;
@@ -24,16 +46,14 @@ export class AgentEnrichmentService {
   async enrichStrict(properties: any[]): Promise<any[]> {
     console.log(`[Enrichment] Running STRICT email enrichment for ${properties.length} properties...`);
 
-    const enrichedList = await Promise.all(
-      properties.map(async (p) => {
-        try {
-          return await this.enrichSingle(p);
-        } catch (e) {
-          console.warn(`[Enrichment] ❌ Failed for ${p.agent?.name || 'Unknown'}:`, e);
-          return null;
-        }
-      })
-    );
+    const enrichedList = await mapWithConcurrency(properties, ENRICH_CONCURRENCY, async (p) => {
+      try {
+        return await this.enrichSingle(p);
+      } catch (e) {
+        console.warn(`[Enrichment] ❌ Failed for ${p.agent?.name || 'Unknown'}:`, e);
+        return null;
+      }
+    });
 
     const strictList = enrichedList.filter(
       p => p && p.agent?.email && typeof p.agent.email === 'string' && p.agent.email.includes('@')
@@ -59,21 +79,19 @@ export class AgentEnrichmentService {
   ): Promise<void> {
     console.log(`[Enrichment] Starting streaming enrichment for ${properties.length} properties...`);
 
-    await Promise.all(
-      properties.map(async (p) => {
-        try {
-          const enriched = await this.enrichSingle(p);
-          if (enriched?.agent?.email && enriched.agent.email.includes('@')) {
-            console.log(`[Enrichment] ✅ Streaming enriched result for ${p.agent?.name || 'Unknown'} (${enriched.agent.email})`);
-            onResult(enriched);
-          } else {
-            console.log(`[Enrichment] ⏭️ Skipping ${p.agent?.name || 'Unknown'} (No email found)`);
-          }
-        } catch (e) {
-          console.warn(`[Enrichment] ❌ Failed for ${p.agent?.name || 'Unknown'}`);
+    await mapWithConcurrency(properties, ENRICH_CONCURRENCY, async (p) => {
+      try {
+        const enriched = await this.enrichSingle(p);
+        if (enriched?.agent?.email && enriched.agent.email.includes('@')) {
+          console.log(`[Enrichment] ✅ Streaming enriched result for ${p.agent?.name || 'Unknown'} (${enriched.agent.email})`);
+          onResult(enriched);
+        } else {
+          console.log(`[Enrichment] ⏭️ Skipping ${p.agent?.name || 'Unknown'} (No email found)`);
         }
-      })
-    );
+      } catch (e) {
+        console.warn(`[Enrichment] ❌ Failed for ${p.agent?.name || 'Unknown'}`);
+      }
+    });
 
     console.log(`[Enrichment] Streaming enrichment finished.`);
   }

@@ -1,3 +1,5 @@
+import { resolveParentTargetOrigin } from '../../../utils/allowedOrigins';
+
 /** Navigate the parent app (or self when standalone). */
 export function openInParentApp(path: string) {
   try {
@@ -13,5 +15,8 @@ export function openInParentApp(path: string) {
 
 /** Delegate logout / profile edit to the parent app auth context. */
 export function requestAuthAction(action: 'logout' | 'editProfile') {
-  window.parent.postMessage({ type: 'AUTH_ACTION', payload: { action } }, '*');
+  window.parent.postMessage(
+    { type: 'AUTH_ACTION', payload: { action } },
+    resolveParentTargetOrigin(),
+  );
 }

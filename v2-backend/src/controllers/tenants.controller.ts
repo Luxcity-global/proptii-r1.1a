@@ -123,9 +123,6 @@ export class TenantsController {
         results.push({ index: i, tenantId, success: false, error: err?.message || 'Unknown error' });
         failed++;
       }
-      if (i < rows.length - 1) {
-        await new Promise(r => setTimeout(r, 50));
-      }
     }
 
     return { total: rows.length, succeeded, failed, results };

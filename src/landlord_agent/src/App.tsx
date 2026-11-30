@@ -14,7 +14,6 @@ import { PropertyTypeSelection } from './components/PropertyTypeSelection';
 import { PropertyDetailsSelection } from './components/PropertyDetailsSelection';
 import { AmenitiesSelection } from './components/AmenitiesSelection';
 import { ImagesAndNotesSelection } from './components/ImagesAndNotesSelection';
-import { AddPropertyWizard } from './components/AddPropertyWizard';
 import type { WizardPropertyData } from './components/AddPropertyWizard';
 import type {
   ComplianceDocKey,
@@ -23,14 +22,8 @@ import type {
 import { resolveClassificationFromStoredType } from '../../shared/propertyCatalogue';
 import { PhotoUpload } from './components/PhotoUpload';
 import { Dashboard } from './components/Dashboard';
-import { PropertyDetails } from './components/PropertyDetails';
 import { PhotoManagement } from './components/PhotoManagement';
 import { MainLayout, NavigationScreen } from './components/MainLayout';
-import { PropertiesPage } from './components/PropertiesPage';
-import { DocumentsPage } from './components/DocumentsPage';
-import { ClientsPage } from './components/ClientsPage';
-import { TenantDetails } from './components/TenantDetails';
-import { LandlordDetails } from './components/LandlordDetails';
 import { OnboardingOptions } from './components/OnboardingOptions';
 import { CompanyProfileSetup } from './components/CompanyProfileSetup';
 import { TenantInbox } from './components/TenantInbox';
@@ -42,11 +35,6 @@ import { alertService, type Alert } from './services/alertService';
 import { InviteTenant } from './components/InviteTenant';
 import { SelectExistingTenant } from './components/SelectExistingTenant';
 import { TenantSelectionPopup } from "./components/TenantSelectionPopup";
-import { AddLandlordWizard } from './components/AddLandlordWizard';
-import { BulkTenantImport } from './components/BulkTenantImport';
-import { BulkPropertyImport } from './components/BulkPropertyImport';
-import { BulkAssignTable } from './components/BulkAssignTable';
-import { PropertyEnrichmentQueue } from './components/PropertyEnrichmentQueue';
 import { documentService } from './services/documentService';
 import type { LandlordDocument } from './services/documentService';
 import { propertyService } from './services/propertyService';
@@ -56,6 +44,7 @@ import { marketInsightService } from './services/marketInsightService';
 import { getResolvedApiBaseUrl } from '../../config/apiBaseUrl';
 import { getAccessTokenForApiRequest } from '../../services/msalAccessToken';
 import AuthContext, { useAuth } from '../../contexts/AuthContext';
+import { openPrintableHtmlReport } from '../../utils/safeHtmlExport';
 import { MessagingProvider } from '../../contexts/MessagingContext';
 import { useMessagingPoller } from '../../hooks/useMessagingPoller';
 import { trackEvent } from '../../utils/analytics';
@@ -80,6 +69,18 @@ import {
 } from './data/agentTestPersona';
 
 // Heavy page-level components — lazy loaded to cut initial bundle
+const AddPropertyWizard = lazy(() => import('./components/AddPropertyWizard').then(m => ({ default: m.AddPropertyWizard })));
+const PropertyDetails = lazy(() => import('./components/PropertyDetails').then(m => ({ default: m.PropertyDetails })));
+const PropertiesPage = lazy(() => import('./components/PropertiesPage').then(m => ({ default: m.PropertiesPage })));
+const DocumentsPage = lazy(() => import('./components/DocumentsPage').then(m => ({ default: m.DocumentsPage })));
+const ClientsPage = lazy(() => import('./components/ClientsPage').then(m => ({ default: m.ClientsPage })));
+const TenantDetails = lazy(() => import('./components/TenantDetails').then(m => ({ default: m.TenantDetails })));
+const LandlordDetails = lazy(() => import('./components/LandlordDetails').then(m => ({ default: m.LandlordDetails })));
+const AddLandlordWizard = lazy(() => import('./components/AddLandlordWizard').then(m => ({ default: m.AddLandlordWizard })));
+const BulkTenantImport = lazy(() => import('./components/BulkTenantImport').then(m => ({ default: m.BulkTenantImport })));
+const BulkPropertyImport = lazy(() => import('./components/BulkPropertyImport').then(m => ({ default: m.BulkPropertyImport })));
+const BulkAssignTable = lazy(() => import('./components/BulkAssignTable').then(m => ({ default: m.BulkAssignTable })));
+const PropertyEnrichmentQueue = lazy(() => import('./components/PropertyEnrichmentQueue').then(m => ({ default: m.PropertyEnrichmentQueue })));
 const VacancyPrevention = lazy(() => import('./components/VacancyPrevention').then(m => ({ default: m.VacancyPrevention })));
 const ArrearsManagement = lazy(() => import('./components/ArrearsManagement').then(m => ({ default: m.ArrearsManagement })));
 const PortfolioInsights = lazy(() => import('./components/PortfolioInsights').then(m => ({ default: m.PortfolioInsights })));
@@ -2132,60 +2133,31 @@ export function AppContent() {
       }
 
       case 'pdf': {
-        // Build an HTML page and open it in a new tab so the browser's built-in Print → Save as PDF works
         const rows = propertiesToExport.map((property, index) => {
           const amenities = property.amenities.join(', ') || '—';
           const notes = property.notes || '—';
           const createdDate = property.createdAt instanceof Date ? property.createdAt.toLocaleDateString('en-GB') : new Date(property.createdAt).toLocaleDateString('en-GB');
           const rent = `£${property.rent.toLocaleString()}/mo`;
-          return `<tr>
-            <td>${index + 1}</td>
-            <td>${property.address}</td>
-            <td>${property.type}</td>
-            <td>${property.bedrooms}</td>
-            <td>${rent}</td>
-            <td>${property.status}</td>
-            <td>${amenities}</td>
-            <td>${notes}</td>
-            <td>${createdDate}</td>
-          </tr>`;
-        }).join('');
+          return [
+            index + 1,
+            property.address,
+            property.type,
+            property.bedrooms,
+            rent,
+            property.status,
+            amenities,
+            notes,
+            createdDate,
+          ];
+        });
 
-        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Properties Export — ${timestamp}</title>
-          <style>
-            body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #333; }
-            h2 { color: #136C9E; margin-bottom: 4px; }
-            p { color: #666; margin-top: 0; font-size: 10px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-            th { background: #136C9E; color: white; padding: 6px 8px; text-align: left; font-size: 10px; }
-            td { padding: 5px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-            tr:nth-child(even) td { background: #f9fafb; }
-            @media print { button { display: none; } }
-          </style></head><body>
-          <h2>Properties Export</h2>
-          <p>Generated: ${new Date().toLocaleString('en-GB')} &nbsp;|&nbsp; Total: ${propertiesToExport.length} propert${propertiesToExport.length === 1 ? 'y' : 'ies'}</p>
-          <button onclick="window.print()" style="margin-bottom:12px;padding:6px 14px;background:#DC5F12;color:white;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Print / Save as PDF</button>
-          <table>
-            <thead><tr><th>#</th><th>Address</th><th>Type</th><th>Beds</th><th>Rent</th><th>Status</th><th>Amenities</th><th>Notes</th><th>Created</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table></body></html>`;
-
-        const win = window.open('', '_blank');
-        if (win) {
-          win.document.write(html);
-          win.document.close();
-        } else {
-          // Fallback: download as HTML if popup is blocked
-          const pdfBlob = new Blob([html], { type: 'text/html;charset=utf-8' });
-          const pdfUrl = URL.createObjectURL(pdfBlob);
-          const pdfLink = document.createElement('a');
-          pdfLink.href = pdfUrl;
-          pdfLink.download = `properties-export-${timestamp}.html`;
-          document.body.appendChild(pdfLink);
-          pdfLink.click();
-          document.body.removeChild(pdfLink);
-          URL.revokeObjectURL(pdfUrl);
-        }
+        openPrintableHtmlReport({
+          title: `Properties Export — ${timestamp}`,
+          subtitle: `Generated: ${new Date().toLocaleString('en-GB')} | Total: ${propertiesToExport.length} propert${propertiesToExport.length === 1 ? 'y' : 'ies'}`,
+          headers: ['#', 'Address', 'Type', 'Beds', 'Rent', 'Status', 'Amenities', 'Notes', 'Created'],
+          rows,
+          fallbackFilename: `properties-export-${timestamp}.html`,
+        });
         break;
       }
 
@@ -2776,26 +2748,22 @@ export function AppContent() {
                 document.body.appendChild(a); a.click(); document.body.removeChild(a);
                 URL.revokeObjectURL(url);
               } else if (format === 'pdf') {
-                const rows = toExport.map((t, i) => `<tr>
-                  <td>${i + 1}</td><td>${t.name}</td><td>${t.email}</td><td>${t.phone}</td>
-                  <td>${t.propertyAddress}</td><td>£${t.rentAmount.toLocaleString()}</td>
-                  <td>${t.status}</td><td>${t.paymentStatus}</td>
-                </tr>`).join('');
-                const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-                  <title>Tenants Export — ${timestamp}</title>
-                  <style>body{font-family:Arial,sans-serif;font-size:11px;margin:20px}
-                  h2{color:#136C9E}table{width:100%;border-collapse:collapse;margin-top:12px}
-                  th{background:#136C9E;color:white;padding:6px 8px;text-align:left}
-                  td{padding:5px 8px;border-bottom:1px solid #e5e7eb}
-                  tr:nth-child(even) td{background:#f9fafb}
-                  @media print{button{display:none}}</style></head>
-                  <body><h2>Tenants Export</h2>
-                  <p>Generated: ${new Date().toLocaleString('en-GB')} | Total: ${toExport.length}</p>
-                  <button onclick="window.print()" style="margin-bottom:12px;padding:6px 14px;background:#DC5F12;color:white;border:none;border-radius:6px;cursor:pointer">Print / Save as PDF</button>
-                  <table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Property</th><th>Rent</th><th>Status</th><th>Payment</th></tr></thead>
-                  <tbody>${rows}</tbody></table></body></html>`;
-                const win = window.open('', '_blank');
-                if (win) { win.document.write(html); win.document.close(); }
+                openPrintableHtmlReport({
+                  title: `Tenants Export — ${timestamp}`,
+                  subtitle: `Generated: ${new Date().toLocaleString('en-GB')} | Total: ${toExport.length}`,
+                  headers: ['#', 'Name', 'Email', 'Phone', 'Property', 'Rent', 'Status', 'Payment'],
+                  rows: toExport.map((t, i) => [
+                    i + 1,
+                    t.name,
+                    t.email,
+                    t.phone,
+                    t.propertyAddress,
+                    `£${t.rentAmount.toLocaleString()}`,
+                    t.status,
+                    t.paymentStatus,
+                  ]),
+                  fallbackFilename: `tenants-export-${timestamp}.html`,
+                });
               }
             }}
             onDeleteLandlord={async (landlordId) => {

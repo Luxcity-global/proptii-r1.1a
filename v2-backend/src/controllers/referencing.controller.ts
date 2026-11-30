@@ -6,6 +6,7 @@ import { randomUUID } from 'crypto';
 import { ReferencingService } from '../services/referencing.service';
 import { RefereeGuarantorService } from '../services/referee-guarantor.service';
 import { FirebaseAuthGuard, OptionalFirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { RequiredPlan, SubscriptionGuard } from '../guards/subscription.guard';
 import {
   SubmitInviteApplicationDto,
   SubmitApplicationDto,
@@ -26,7 +27,8 @@ export class ReferencingController {
   @Post(['referencing/identity', 'applications/:id/identity'])
   @Put(['applications/:id/identity'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save identity section data for referencing application' })
   @ApiResponse({ status: 200, description: 'Section saved successfully' })
@@ -38,7 +40,8 @@ export class ReferencingController {
   @Post(['referencing/employment', 'applications/:id/employment'])
   @Put(['applications/:id/employment'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save employment section data' })
   @ApiResponse({ status: 200, description: 'Section saved successfully' })
@@ -50,7 +53,8 @@ export class ReferencingController {
   @Post(['referencing/residential', 'applications/:id/residential'])
   @Put(['applications/:id/residential'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save residential history section data' })
   @ApiResponse({ status: 200, description: 'Section saved successfully' })
@@ -62,7 +66,8 @@ export class ReferencingController {
   @Post(['referencing/financial', 'applications/:id/financial'])
   @Put(['applications/:id/financial'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save financial & banking section data' })
   @ApiResponse({ status: 200, description: 'Section saved successfully' })
@@ -74,7 +79,8 @@ export class ReferencingController {
   @Post(['referencing/guarantor', 'applications/:id/guarantor'])
   @Put(['applications/:id/guarantor'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save guarantor details section data' })
   @ApiResponse({ status: 200, description: 'Section saved successfully' })
@@ -86,7 +92,8 @@ export class ReferencingController {
   @Post(['referencing/agentDetails', 'applications/:id/agentDetails'])
   @Put(['applications/:id/agentDetails'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save agent details section data' })
   @ApiResponse({ status: 200, description: 'Section saved successfully' })
@@ -147,7 +154,8 @@ export class ReferencingController {
 
   @Post('referencing/forms/:formId')
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save referencing form draft' })
   @ApiParam({ name: 'formId', description: 'Referencing Form ID' })
@@ -347,7 +355,8 @@ export class ReferencingController {
 
   @Post('referencing/shares')
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Create a new share link or grant access to referencing passport' })
   @ApiResponse({ status: 200, description: 'Share record and share link' })
@@ -401,7 +410,8 @@ export class ReferencingController {
 
   @Post('referencing/request')
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Landlord/agent sends referencing invite request email to tenant' })
   @ApiResponse({ status: 200, description: 'Request email sent' })
@@ -432,7 +442,8 @@ export class ReferencingController {
 
   @Post(['referencing/:userId/submit', 'applications/:userId/submit'])
   @HttpCode(200)
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, SubscriptionGuard)
+  @RequiredPlan('paid')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Submit final completed referencing application' })
   @ApiParam({ name: 'userId', description: 'Tenant user ID' })

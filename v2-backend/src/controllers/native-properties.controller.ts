@@ -2,11 +2,57 @@ import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req,
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { NativePropertiesService } from '../services/native-properties.service';
 import { ReadyToPublishService } from '../services/ready-to-publish.service';
-import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { FirebaseAuthGuard, OptionalFirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { hasVerifiedAdminAccess } from '../guards/admin.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
 import { CreatePropertyDto, UpdatePropertyDto } from '../dto/property.dto';
 import { validateAmenityIds, getAmenityById } from '../config/propertyCatalogue';
+import { mapWithConcurrency } from '../utils/http-client';
+
+const PRIVATE_PROPERTY_FIELDS = [
+  'ownerEmail',
+  'landlordEmail',
+  'userEmail',
+  'email',
+  'contactPhone',
+  'phone',
+  'documents',
+  'tenantId',
+  'verification',
+  'verificationStatus',
+  'auditTrail',
+  'privateNotes',
+];
+
+function isPropertyOwner(property: any, user: any): boolean {
+  if (!property || !user) return false;
+  const uid = String(user.uid || user.id || '').trim();
+  const email = String(user.email || '').trim().toLowerCase();
+  if (uid && (property.userId === uid || property.landlordId === uid || property.ownerId === uid)) {
+    return true;
+  }
+  if (!email) return false;
+  return [property.ownerEmail, property.landlordEmail, property.email, property.userEmail]
+    .some((v) => typeof v === 'string' && v.trim().toLowerCase() === email);
+}
+
+function isPublicListing(property: any): boolean {
+  if (!property) return false;
+  const status = String(property.status || '').toLowerCase().trim();
+  if (status === 'draft' || status === 'private' || status === 'archived') return false;
+  if (String(property.visibility || '').toLowerCase().trim() === 'private') return false;
+  if (property.searchable === false || property.isPublished === false) return false;
+  return true;
+}
+
+function sanitizePublicProperty(property: Record<string, any>): Record<string, any> {
+  const copy: Record<string, any> = { ...property };
+  for (const field of PRIVATE_PROPERTY_FIELDS) {
+    delete copy[field];
+  }
+  return copy;
+}
 
 /** Soft-validate amenity ids against the catalogue; drop unknown ids when a subtype is known. */
 function sanitizePropertyAmenities<T extends { amenities?: string[]; propertyClassification?: { subtypeId?: string }; type?: any; propertyType?: string }>(
@@ -83,8 +129,8 @@ function normaliseForSearch(doc: any): Record<string, any> {
     agent: {
       id: doc.landlordId || doc.userId,
       name: doc.agentName || 'Proptii Landlord',
-      email: doc.ownerEmail || '',
-      phone: doc.contactPhone ?? undefined,
+      email: '',
+      phone: undefined,
       company: doc.agentCompany ?? undefined,
     },
     street: doc.address,
@@ -136,12 +182,36 @@ export class NativePropertiesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List native properties by landlord/agent user ID or email' })
+  @UseGuards(OptionalFirebaseAuthGuard)
+  @ApiOperation({ summary: 'List native properties for authenticated owner, or public vacant catalog when no userId/email given' })
   @ApiQuery({ name: 'userId', required: false })
   @ApiQuery({ name: 'email', required: false })
   @ApiResponse({ status: 200, description: 'List of properties' })
-  async list(@Query('userId') userId?: string, @Query('email') email?: string) {
-    return await this.propertiesService.findAllByUser(userId, email);
+  async list(@Query('userId') userId?: string, @Query('email') email?: string, @Req() req?: any) {
+    const requestedUid = userId?.trim();
+    const requestedEmail = email?.trim().toLowerCase();
+
+    if (requestedUid || requestedEmail) {
+      const caller = req?.user;
+      if (!caller || caller.role === 'guest' || !caller.uid) {
+        throw new ForbiddenException('Authentication required to query a landlord portfolio');
+      }
+      if (!hasVerifiedAdminAccess(caller)) {
+        const callerUid = String(caller.uid || '').trim();
+        const callerEmail = String(caller.email || '').trim().toLowerCase();
+        if (requestedUid && requestedUid !== callerUid && requestedUid.toLowerCase() !== callerEmail) {
+          throw new ForbiddenException('Cannot query another landlord portfolio');
+        }
+        if (requestedEmail && (!callerEmail || requestedEmail !== callerEmail)) {
+          throw new ForbiddenException('Cannot query another landlord portfolio');
+        }
+      }
+      return await this.propertiesService.findAllByUser(userId, email);
+    }
+
+    // Unauthenticated catalog listing: return only public searchable listings without owner PII
+    const publicDocs = await this.propertiesService.searchPublic('', 100);
+    return publicDocs.filter(isPublicListing).map(sanitizePublicProperty);
   }
 
   @Get(':id/ready-to-publish')
@@ -170,16 +240,25 @@ export class NativePropertiesController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get single native property by ID' })
+  @UseGuards(OptionalFirebaseAuthGuard)
+  @ApiOperation({ summary: 'Get single native property by ID (private/draft listings restricted to owner/staff)' })
   @ApiParam({ name: 'id', description: 'Property ID' })
   @ApiResponse({ status: 200, description: 'Property details' })
   @ApiResponse({ status: 404, description: 'Property not found' })
-  async getById(@Param('id') id: string) {
+  async getById(@Param('id') id: string, @Req() req?: any) {
     const property = await this.propertiesService.findById(id);
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-    return property;
+    const caller = req?.user;
+    const isPrivileged = hasVerifiedAdminAccess(caller) || isPropertyOwner(property, caller);
+    if (isPrivileged) {
+      return property;
+    }
+    if (!isPublicListing(property)) {
+      throw new ForbiddenException('This listing is private');
+    }
+    return sanitizePublicProperty(property);
   }
 
   @Post()
@@ -228,29 +307,23 @@ export class NativePropertiesController {
     const userId = req.user?.uid;
     const rows: any[] = Array.isArray(body?.properties) ? body.properties : [];
 
-    const results: { index: number; success: boolean; id?: string; error?: string }[] = [];
-    let succeeded = 0;
-    let failed = 0;
+    const results: { index: number; success: boolean; id?: string; error?: string }[] =
+      await mapWithConcurrency(rows, 10, async (row, index) => {
+        try {
+          const result = await this.propertiesService.create({
+            ...row,
+            userId,
+            ownerEmail: email,
+            landlordId: userId,
+          });
+          return { index, success: true, id: (result as any)?.id || (result as any)?._id };
+        } catch (err: any) {
+          return { index, success: false, error: err?.message || 'Unknown error' };
+        }
+      });
 
-    for (let i = 0; i < rows.length; i++) {
-      try {
-        const result = await this.propertiesService.create({
-          ...rows[i],
-          userId,
-          ownerEmail: email,
-          landlordId: userId,
-        });
-        results.push({ index: i, success: true, id: (result as any)?.id || (result as any)?._id });
-        succeeded++;
-      } catch (err: any) {
-        results.push({ index: i, success: false, error: err?.message || 'Unknown error' });
-        failed++;
-      }
-      // 50ms delay between writes to avoid Firestore rate-limiting
-      if (i < rows.length - 1) {
-        await new Promise(r => setTimeout(r, 50));
-      }
-    }
+    const succeeded = results.filter((r) => r.success).length;
+    const failed = results.length - succeeded;
 
     return { total: rows.length, succeeded, failed, results };
   }

@@ -3,7 +3,7 @@ import { NativePropertiesController } from './native-properties.controller';
 import { NativePropertiesService } from '../services/native-properties.service';
 import { SavedPropertiesController } from './saved-properties.controller';
 import { SavedPropertiesService } from '../services/saved-properties.service';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('Section 3 & 10: Native Properties & Saved Properties Endpoints', () => {
   describe('NativePropertiesController', () => {
@@ -75,17 +75,66 @@ describe('Section 3 & 10: Native Properties & Saved Properties Endpoints', () =>
       expect(service.searchPublic).toHaveBeenCalledWith('London', 10);
     });
 
-    it('[GET /native-properties] lists properties filtered by landlord user ID or email', async () => {
-      service.findAllByUser.mockResolvedValue([{ id: 'prop-1', title: 'Property 1' }]);
-      const res = await controller.list('user-123', 'landlord@test.com');
-      expect(service.findAllByUser).toHaveBeenCalledWith('user-123', 'landlord@test.com');
-      expect(res).toHaveLength(1);
+    it('[GET /native-properties/search] redacts owner email/phone from public search results', async () => {
+      service.searchPublic.mockResolvedValue([
+        {
+          id: 'prop-1',
+          userId: 'll-1',
+          title: 'Studio',
+          ownerEmail: 'secret-landlord@example.com',
+          contactPhone: '+447700900000',
+          status: 'vacant',
+        },
+      ]);
+
+      const res = await controller.search('Studio', 'vacant', '10');
+      expect(res.results[0].agent.email).toBe('');
+      expect(res.results[0].agent.phone).toBeUndefined();
     });
 
-    it('[GET /native-properties/:id] returns single property or throws NotFoundException', async () => {
-      service.findById.mockResolvedValueOnce({ id: 'prop-1', title: 'Prop 1' });
-      const found = await controller.getById('prop-1');
-      expect(found).toEqual({ id: 'prop-1', title: 'Prop 1' });
+    it('[GET /native-properties] lists properties for matching authenticated landlord and blocks cross-landlord/guest enumeration', async () => {
+      service.findAllByUser.mockResolvedValue([{ id: 'prop-1', title: 'Property 1' }]);
+      const ownerReq = { user: { uid: 'user-123', email: 'landlord@test.com', role: 'landlord' } };
+      const res = await controller.list('user-123', 'landlord@test.com', ownerReq);
+      expect(service.findAllByUser).toHaveBeenCalledWith('user-123', 'landlord@test.com');
+      expect(res).toHaveLength(1);
+
+      const otherReq = { user: { uid: 'other-user', email: 'other@test.com', role: 'landlord' } };
+      await expect(controller.list('user-123', undefined, otherReq)).rejects.toThrow(ForbiddenException);
+      await expect(controller.list('user-123', undefined, { user: { uid: 'guest', role: 'guest' } })).rejects.toThrow(ForbiddenException);
+    });
+
+    it('[GET /native-properties/:id] returns public property sanitized, blocks drafts from outsiders, and allows owner full access', async () => {
+      service.findById.mockResolvedValueOnce({
+        id: 'prop-1',
+        title: 'Prop 1',
+        userId: 'll-1',
+        ownerEmail: 'owner@secret.com',
+        tenantId: 't-1',
+        status: 'vacant',
+      });
+      const publicView = await controller.getById('prop-1', { user: { uid: 'guest', role: 'guest' } });
+      expect(publicView).toEqual({ id: 'prop-1', title: 'Prop 1', userId: 'll-1', status: 'vacant' });
+
+      service.findById.mockResolvedValueOnce({
+        id: 'prop-draft',
+        title: 'Draft Prop',
+        userId: 'll-1',
+        status: 'draft',
+      });
+      await expect(
+        controller.getById('prop-draft', { user: { uid: 'stranger', role: 'landlord' } }),
+      ).rejects.toThrow(ForbiddenException);
+
+      service.findById.mockResolvedValueOnce({
+        id: 'prop-draft',
+        title: 'Draft Prop',
+        userId: 'll-1',
+        ownerEmail: 'owner@secret.com',
+        status: 'draft',
+      });
+      const ownerView = await controller.getById('prop-draft', { user: { uid: 'll-1', role: 'landlord' } });
+      expect(ownerView.ownerEmail).toBe('owner@secret.com');
 
       service.findById.mockResolvedValueOnce(null);
       await expect(controller.getById('prop-none')).rejects.toThrow(NotFoundException);

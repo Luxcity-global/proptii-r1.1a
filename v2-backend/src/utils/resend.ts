@@ -44,6 +44,7 @@ export async function sendEmail(payload: ResendEmailPayload): Promise<string> {
       hostname: 'api.resend.com',
       path: '/emails',
       method: 'POST',
+      timeout: 10000,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
@@ -69,6 +70,9 @@ export async function sendEmail(payload: ResendEmailPayload): Promise<string> {
       });
     });
 
+    req.on('timeout', () => {
+      req.destroy(new Error('Resend API request timed out after 10000ms'));
+    });
     req.on('error', (err) => reject(new Error(`Network error connecting to Resend: ${err.message}`)));
     req.write(body);
     req.end();

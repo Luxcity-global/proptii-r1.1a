@@ -246,6 +246,7 @@ export class ClassifierService {
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout(8000),
             body: JSON.stringify({
               contents: [
                 { parts: [{ text: `${SYSTEM_PROMPT}\n\nQuery: "${query}"` }] },
@@ -279,6 +280,7 @@ export class ClassifierService {
     try {
       const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           'Content-Type':  'application/json',
           'Authorization': `Bearer ${apiKey}`,

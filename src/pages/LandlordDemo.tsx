@@ -77,7 +77,9 @@ const LandlordDemoInner: React.FC = () => {
       setSignUpOpen(true);
     };
 
-    const handleMessage = (event: MessageEvent) => {
+    const handleMessage = async (event: MessageEvent) => {
+      const { isTrustedOrigin } = await import('../utils/allowedOrigins');
+      if (!isTrustedOrigin(event.origin)) return;
       const data = event.data as any;
       if (data?.type === 'REQUIRE_AUTH') {
         triggerAuth(data.payload?.action);
