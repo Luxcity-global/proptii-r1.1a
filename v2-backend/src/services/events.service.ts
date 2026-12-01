@@ -102,9 +102,11 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
     const normalizedEmail = userEmail?.toLowerCase().trim();
 
     return new Observable<MessageEvent>((observer) => {
+      let presenceTimer: ReturnType<typeof setTimeout> | null = null;
       if (userId) {
         // Emit presence scoped strictly to this user rather than broadcasting globally
-        setTimeout(() => {
+        presenceTimer = setTimeout(() => {
+          presenceTimer = null;
           this.emit({ type: 'presence_update', userId, data: { userId, isOnline: true } });
         }, 100);
       }
@@ -141,9 +143,13 @@ export class EventsService implements OnModuleInit, OnModuleDestroy {
       ).subscribe(observer);
 
       return () => {
+        if (presenceTimer) {
+          clearTimeout(presenceTimer);
+          presenceTimer = null;
+        }
         subscription.unsubscribe();
         if (userId) {
-          this.emit({ type: 'presence_update', data: { userId, isOnline: false } });
+          this.emit({ type: 'presence_update', userId, data: { userId, isOnline: false } });
         }
       };
     });

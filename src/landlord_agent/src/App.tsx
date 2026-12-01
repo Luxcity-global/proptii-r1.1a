@@ -4,36 +4,14 @@ import { toast } from "sonner";
 import { showAlert } from 'utils/appDialog';
 import { TooltipProvider } from './components/ui/tooltip';
 import { Routes, Route, useLocation, MemoryRouter, useInRouterContext } from 'react-router-dom';
-import { WelcomeScreen } from './components/WelcomeScreen';
-import { LandlordEmptyState } from './components/LandlordEmptyState';
-import { RoleSelection } from './components/RoleSelection';
-import { ProfileSetup } from './components/ProfileSetup';
-import { PropertySetup } from './components/PropertySetup';
-import { PropertySetupStep1 } from './components/PropertySetupStep1';
-import { PropertyTypeSelection } from './components/PropertyTypeSelection';
-import { PropertyDetailsSelection } from './components/PropertyDetailsSelection';
-import { AmenitiesSelection } from './components/AmenitiesSelection';
-import { ImagesAndNotesSelection } from './components/ImagesAndNotesSelection';
 import type { WizardPropertyData } from './components/AddPropertyWizard';
 import type {
   ComplianceDocKey,
   WizardComplianceDocuments,
 } from './components/PropertyComplianceStep';
 import { resolveClassificationFromStoredType } from '../../shared/propertyCatalogue';
-import { PhotoUpload } from './components/PhotoUpload';
-import { Dashboard } from './components/Dashboard';
-import { PhotoManagement } from './components/PhotoManagement';
 import { MainLayout, NavigationScreen } from './components/MainLayout';
-import { OnboardingOptions } from './components/OnboardingOptions';
-import { CompanyProfileSetup } from './components/CompanyProfileSetup';
-import { TenantInbox } from './components/TenantInbox';
-import { PropertyPreview } from './components/PropertyPreview';
-import { TenantSelection } from './components/TenantSelection';
-import { AddTenant } from './components/AddTenant';
-import { EditTenant } from './components/EditTenant';
 import { alertService, type Alert } from './services/alertService';
-import { InviteTenant } from './components/InviteTenant';
-import { SelectExistingTenant } from './components/SelectExistingTenant';
 import { TenantSelectionPopup } from "./components/TenantSelectionPopup";
 import { documentService } from './services/documentService';
 import type { LandlordDocument } from './services/documentService';
@@ -68,7 +46,29 @@ import {
   mergeById,
 } from './data/agentTestPersona';
 
-// Heavy page-level components — lazy loaded to cut initial bundle
+// Heavy page-level & onboarding components — lazy loaded to cut initial bundle
+const WelcomeScreen = lazy(() => import('./components/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })));
+const LandlordEmptyState = lazy(() => import('./components/LandlordEmptyState').then(m => ({ default: m.LandlordEmptyState })));
+const RoleSelection = lazy(() => import('./components/RoleSelection').then(m => ({ default: m.RoleSelection })));
+const ProfileSetup = lazy(() => import('./components/ProfileSetup').then(m => ({ default: m.ProfileSetup })));
+const PropertySetup = lazy(() => import('./components/PropertySetup').then(m => ({ default: m.PropertySetup })));
+const PropertySetupStep1 = lazy(() => import('./components/PropertySetupStep1').then(m => ({ default: m.PropertySetupStep1 })));
+const PropertyTypeSelection = lazy(() => import('./components/PropertyTypeSelection').then(m => ({ default: m.PropertyTypeSelection })));
+const PropertyDetailsSelection = lazy(() => import('./components/PropertyDetailsSelection').then(m => ({ default: m.PropertyDetailsSelection })));
+const AmenitiesSelection = lazy(() => import('./components/AmenitiesSelection').then(m => ({ default: m.AmenitiesSelection })));
+const ImagesAndNotesSelection = lazy(() => import('./components/ImagesAndNotesSelection').then(m => ({ default: m.ImagesAndNotesSelection })));
+const PhotoUpload = lazy(() => import('./components/PhotoUpload').then(m => ({ default: m.PhotoUpload })));
+const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const PhotoManagement = lazy(() => import('./components/PhotoManagement').then(m => ({ default: m.PhotoManagement })));
+const OnboardingOptions = lazy(() => import('./components/OnboardingOptions').then(m => ({ default: m.OnboardingOptions })));
+const CompanyProfileSetup = lazy(() => import('./components/CompanyProfileSetup').then(m => ({ default: m.CompanyProfileSetup })));
+const TenantInbox = lazy(() => import('./components/TenantInbox').then(m => ({ default: m.TenantInbox })));
+const PropertyPreview = lazy(() => import('./components/PropertyPreview').then(m => ({ default: m.PropertyPreview })));
+const TenantSelection = lazy(() => import('./components/TenantSelection').then(m => ({ default: m.TenantSelection })));
+const AddTenant = lazy(() => import('./components/AddTenant').then(m => ({ default: m.AddTenant })));
+const EditTenant = lazy(() => import('./components/EditTenant').then(m => ({ default: m.EditTenant })));
+const InviteTenant = lazy(() => import('./components/InviteTenant').then(m => ({ default: m.InviteTenant })));
+const SelectExistingTenant = lazy(() => import('./components/SelectExistingTenant').then(m => ({ default: m.SelectExistingTenant })));
 const AddPropertyWizard = lazy(() => import('./components/AddPropertyWizard').then(m => ({ default: m.AddPropertyWizard })));
 const PropertyDetails = lazy(() => import('./components/PropertyDetails').then(m => ({ default: m.PropertyDetails })));
 const PropertiesPage = lazy(() => import('./components/PropertiesPage').then(m => ({ default: m.PropertiesPage })));

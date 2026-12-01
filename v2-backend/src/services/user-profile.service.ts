@@ -152,16 +152,23 @@ export class UserProfileService {
     }
   }
 
-  async getReviews(propertyId?: string) {
+  async getReviews(propertyId?: string, limit = 100, startAfter?: string) {
     const col = this.reviewsCol;
     if (!col) return [];
 
     try {
+      const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 200);
       let query: any = col;
       if (propertyId) {
         query = col.where('propertyId', '==', propertyId);
       }
-      const snapshot = await query.get();
+      if (startAfter) {
+        const cursor = await col.doc(startAfter).get();
+        if (cursor.exists) {
+          query = query.startAfter(cursor);
+        }
+      }
+      const snapshot = await query.limit(safeLimit).get();
       return snapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
     } catch {
       return [];

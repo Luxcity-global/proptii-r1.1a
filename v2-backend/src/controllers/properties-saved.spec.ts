@@ -56,6 +56,10 @@ describe('Section 3 & 10: Native Properties & Saved Properties Endpoints', () =>
         bathroom_count: 2,
         propertyType: 'Flat',
         description: 'Bright and spacious',
+        notes: 'Bright and spacious',
+        propertyClassification: undefined,
+        amenityDetails: undefined,
+        additionalFeatures: undefined,
         squareFootage: undefined,
         sq_ft: undefined,
         amenities: [],
@@ -71,6 +75,12 @@ describe('Section 3 & 10: Native Properties & Saved Properties Endpoints', () =>
         city: 'London',
         postcode: 'E1 6AN',
         status: 'vacant',
+        createdAt: undefined,
+        updatedAt: undefined,
+        publishedOn: undefined,
+        modifiedOn: undefined,
+        modifiedReason: undefined,
+        addedOrReduced: undefined,
       });
       expect(service.searchPublic).toHaveBeenCalledWith('London', 10);
     });

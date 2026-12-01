@@ -12,18 +12,7 @@ import { createContractFileAccess } from '../utils/contract-file-access';
 import { renderProptiiEmail } from '../utils/emailLayout';
 import { signedContractReviewUrl } from '../utils/signedContractLink';
 import { CallerContext, callerEmail, callerUid, isAdminCaller, isRecordOwnerOrParty } from '../utils/resource-access';
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Firestore operation timed out')), timeoutMs);
-    }),
-  ]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
-}
+import { withTimeout } from '../utils/with-timeout';
 
 @Injectable()
 export class ContractService {

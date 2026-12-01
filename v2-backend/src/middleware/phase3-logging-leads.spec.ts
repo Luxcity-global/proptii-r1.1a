@@ -50,29 +50,32 @@ describe('Phase 3 logging PII redaction & LeadsService hardening', () => {
     process.env.NODE_ENV = 'test';
     process.env.LEAD_HMAC_SECRET = 'test-secret-only';
 
+    const resultDocs = [
+      {
+        id: 'lead-1',
+        data: () => ({
+          name: '=cmd|"/C calc"!A0',
+          phone: '+447700900123',
+          email: '@attacker',
+          role: 'landlord',
+          propertyCount: '5',
+          timeSinks: ['Admin'],
+          adminHours: '10',
+          biggestGain: 'Speed',
+          frustration: '-1+2',
+          activated: false,
+        }),
+      },
+    ];
+    const queryChain: any = {
+      limit: () => queryChain,
+      startAfter: () => queryChain,
+      get: async () => ({ docs: resultDocs }),
+    };
+
     vi.spyOn(admin, 'firestore').mockReturnValue({
       collection: () => ({
-        orderBy: () => ({
-          get: async () => ({
-            docs: [
-              {
-                id: 'lead-1',
-                data: () => ({
-                  name: '=cmd|"/C calc"!A0',
-                  phone: '+447700900123',
-                  email: '@attacker',
-                  role: 'landlord',
-                  propertyCount: '5',
-                  timeSinks: ['Admin'],
-                  adminHours: '10',
-                  biggestGain: 'Speed',
-                  frustration: '-1+2',
-                  activated: false,
-                }),
-              },
-            ],
-          }),
-        }),
+        orderBy: () => queryChain,
       }),
     } as any);
 

@@ -211,8 +211,17 @@ export class UserProfileController {
   @Get('reviews')
   @ApiOperation({ summary: 'List reviews (optional filter by propertyId)' })
   @ApiQuery({ name: 'propertyId', required: false, description: 'Filter reviews by property ID' })
+  @ApiQuery({ name: 'limit', required: false, description: 'Page size (default 100, max 200)' })
+  @ApiQuery({ name: 'startAfter', required: false, description: 'Document ID cursor for pagination' })
   @ApiResponse({ status: 200, description: 'Array of review items' })
-  async getReviews(@Query('propertyId') propertyId?: string) {
+  async getReviews(
+    @Query('propertyId') propertyId?: string,
+    @Query('limit') limit?: string,
+    @Query('startAfter') startAfter?: string,
+  ) {
+    if (limit !== undefined || startAfter !== undefined) {
+      return this.userProfileService.getReviews(propertyId, limit ? Number(limit) : 100, startAfter);
+    }
     return this.userProfileService.getReviews(propertyId);
   }
 

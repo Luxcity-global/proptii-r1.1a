@@ -353,46 +353,26 @@ export function usePropertyFilters(
     if (!properties || properties.length === 0) return [];
 
     const src = filters.filterSources;
+    const checkPrice = isHardConstraint(src.minPrice) || isHardConstraint(src.maxPrice);
+    const checkBeds = isHardConstraint(src.bedrooms);
+    const checkTypes = isHardConstraint(src.propertyTypes);
+    const checkFurnishing = isHardConstraint(src.furnishing);
+    const checkParking = filters.hasParking && isHardConstraint(src.hasParking);
+    const checkBalcony = filters.hasBalconyOrGarden && isHardConstraint(src.hasBalconyOrGarden);
+    const checkBills = filters.billsIncluded && isHardConstraint(src.billsIncluded);
+    const hasKeywords = filters.keywords.trim().length > 0;
 
-    let base = properties;
-
-    // Price — hard filter only when user/url set it
-    if (isHardConstraint(src.minPrice) || isHardConstraint(src.maxPrice)) {
-      base = base.filter((p) => matchPrice(p, filters.minPrice, filters.maxPrice));
-    }
-
-    // Bedrooms — hard filter only when user/url set it
-    if (isHardConstraint(src.bedrooms)) {
-      base = base.filter((p) => matchBedrooms(p, filters.bedrooms));
-    }
-
-    // Property type — hard filter only when user/url set it
-    if (isHardConstraint(src.propertyTypes)) {
-      base = base.filter((p) => matchPropertyType(p, filters.propertyTypes));
-    }
-
-    // Furnishing — hard filter only when user/url set it
-    if (isHardConstraint(src.furnishing)) {
-      base = base.filter((p) => matchFurnishing(p, filters.furnishing));
-    }
-
-    // Parking — hard filter only when user/url set it
-    if (filters.hasParking && isHardConstraint(src.hasParking)) {
-      base = base.filter((p) => matchParking(p, true));
-    }
-
-    // Balcony/garden — hard filter only when user/url set it
-    if (filters.hasBalconyOrGarden && isHardConstraint(src.hasBalconyOrGarden)) {
-      base = base.filter((p) => matchBalconyOrGarden(p, true));
-    }
-
-    // Bills included — hard filter only when user/url set it
-    if (filters.billsIncluded && isHardConstraint(src.billsIncluded)) {
-      base = base.filter((p) => matchBillsIncluded(p, true));
-    }
-
-    // Keywords — always hard (user-typed field, no AI source possible)
-    base = base.filter((p) => matchKeywords(p, filters.keywords));
+    let base = properties.filter((p) => {
+      if (checkPrice && !matchPrice(p, filters.minPrice, filters.maxPrice)) return false;
+      if (checkBeds && !matchBedrooms(p, filters.bedrooms)) return false;
+      if (checkTypes && !matchPropertyType(p, filters.propertyTypes)) return false;
+      if (checkFurnishing && !matchFurnishing(p, filters.furnishing)) return false;
+      if (checkParking && !matchParking(p, true)) return false;
+      if (checkBalcony && !matchBalconyOrGarden(p, true)) return false;
+      if (checkBills && !matchBillsIncluded(p, true)) return false;
+      if (hasKeywords && !matchKeywords(p, filters.keywords)) return false;
+      return true;
+    });
 
     // Pet-friendly — special handling regardless of source:
     //   1. Always drop explicitly forbidden listings.
@@ -417,10 +397,7 @@ export function usePropertyFilters(
    */
   const isPetRelaxed = useMemo(() => {
     if (!filters.isPetFriendly || !properties || properties.length === 0) return false;
-    const strictCount = filteredProperties.filter((p) =>
-      matchPetFriendly(p, true, false),
-    ).length;
-    return strictCount === 0 && filteredProperties.length > 0;
+    return filteredProperties.length > 0 && !filteredProperties.some((p) => matchPetFriendly(p, true, false));
   }, [filters.isPetFriendly, properties, filteredProperties]);
 
   // ─── Filter count statistics ───────────────────────────────────────────────

@@ -188,10 +188,26 @@ export class RefereeGuarantorService {
         }
       }
 
-      // 2. Alternatively search by tenantEmail
+      // 2. Alternatively search by indexed tenantEmail fields instead of scanning the collection
       if (tenantEmail) {
-        const snap = await db.collection('referencing').get();
-        for (const doc of snap.docs) {
+        const refCol = db.collection('referencing');
+        const emailQueries = [
+          refCol.where('tenantEmail', '==', tenantEmail).limit(5).get().catch(() => null),
+          refCol.where('formData.identity.email', '==', tenantEmail).limit(5).get().catch(() => null),
+        ];
+        const rawEmail = (data.tenantEmail || data.applicantEmail || '').trim();
+        if (rawEmail && rawEmail !== tenantEmail) {
+          emailQueries.push(refCol.where('tenantEmail', '==', rawEmail).limit(5).get().catch(() => null));
+          emailQueries.push(refCol.where('formData.identity.email', '==', rawEmail).limit(5).get().catch(() => null));
+        }
+
+        const snaps = await Promise.all(emailQueries);
+        const candidates = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+        for (const snap of snaps) {
+          snap?.docs.forEach((d) => candidates.set(d.id, d));
+        }
+
+        for (const doc of candidates.values()) {
           const d = doc.data() as any;
           const emailInDoc = (d.formData?.identity?.email || d.tenantEmail || '').toLowerCase().trim();
           if (emailInDoc === tenantEmail) {

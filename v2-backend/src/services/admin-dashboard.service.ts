@@ -394,30 +394,34 @@ export class AdminDashboardService {
       throw new NotFoundException('User store unavailable');
     }
 
-    const userDoc = await db.collection('users').doc(userId).get();
+    const [userDoc, subDoc, subqueries, authRecord] = await Promise.all([
+      db.collection('users').doc(userId).get(),
+      db.collection('subscriptions').doc(userId).get(),
+      Promise.all([
+        db.collection('saved_properties').where('userId', '==', userId).limit(50).get(),
+        db.collection('alerts').where('userId', '==', userId).limit(50).get(),
+        db.collection('admin_account_notes').where('userId', '==', userId).limit(100).get(),
+      ]).catch((err: any) => {
+        this.logger.warn(`customer detail subqueries failed: ${err?.message || err}`);
+        return null;
+      }),
+      admin.apps.length
+        ? admin.auth().getUser(userId).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
     if (!userDoc.exists) {
       throw new NotFoundException('Customer not found');
     }
 
-    const { customers } = await this.assembleCustomers();
-    const row = customers.find((c) => c.id === userId);
-    if (!row) {
-      throw new NotFoundException('Customer not found');
-    }
-
     const userData = userDoc.data() || {};
-    const subDoc = await db.collection('subscriptions').doc(userId).get();
     const sub = subDoc.exists ? subDoc.data() : {};
 
     let saved: unknown[] = [];
     let alerts: unknown[] = [];
-    let notes: unknown[] = [];
-    try {
-      const [savedSnap, alertSnap, noteSnap] = await Promise.all([
-        db.collection('saved_properties').where('userId', '==', userId).limit(50).get(),
-        db.collection('alerts').where('userId', '==', userId).limit(50).get(),
-        db.collection('admin_account_notes').where('userId', '==', userId).limit(100).get(),
-      ]);
+    let notes: Array<{ id: string; note: string; tag?: string; createdAt: string | null; authorEmail: string }> = [];
+    if (subqueries) {
+      const [savedSnap, alertSnap, noteSnap] = subqueries;
       saved = savedSnap.docs.map((d) => this.serializeDoc(d.id, {
         ...d.data(),
         savedAt: toIso(d.data().savedAt),
@@ -429,14 +433,53 @@ export class AdminDashboardService {
       notes = noteSnap.docs
         .map((d) => ({
           id: d.id,
-          note: d.data().note || '',
-          tag: d.data().tag || null,
-          authorEmail: d.data().authorEmail || '',
+          note: String(d.data().note || ''),
+          tag: d.data().tag ? String(d.data().tag) : undefined,
+          authorEmail: String(d.data().authorEmail || ''),
           createdAt: toIso(d.data().createdAt),
         }))
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-    } catch (err: any) {
-      this.logger.warn(`customer detail subqueries failed: ${err?.message || err}`);
+    }
+
+    const cachedFresh =
+      this.cachedCustomers && Date.now() - this.cachedCustomers.timestamp < this.CACHE_TTL_MS
+        ? this.cachedCustomers.payload.customers.find((c) => c.id === userId)
+        : undefined;
+
+    let row = cachedFresh;
+    if (!row) {
+      const subsByUser = new Map<string, FirebaseFirestore.DocumentData>();
+      if (sub) {
+        subsByUser.set(userId, sub);
+        if (userData.email) subsByUser.set(String(userData.email).toLowerCase(), sub);
+      }
+      let lastAt: string | null = null;
+      for (const s of saved as Array<{ savedAt?: string | null }>) {
+        if (s.savedAt && (!lastAt || new Date(s.savedAt).getTime() > new Date(lastAt).getTime())) {
+          lastAt = s.savedAt;
+        }
+      }
+      for (const a of alerts as Array<{ createdAt?: string | null }>) {
+        if (a.createdAt && (!lastAt || new Date(a.createdAt).getTime() > new Date(lastAt).getTime())) {
+          lastAt = a.createdAt;
+        }
+      }
+      const usageByUser = new Map([[userId, {
+        reports: 0,
+        reportsMonth: 0,
+        lastAt,
+        saved: saved.length,
+        alerts: alerts.length,
+      }]]);
+      const notesByUser = new Map([[userId, notes]]);
+      const authByUser = new Map<string, { createdAt: string | null; lastSignIn: string | null }>();
+      if (authRecord) {
+        authByUser.set(userId, {
+          createdAt: toIso(authRecord.metadata?.creationTime),
+          lastSignIn: toIso(authRecord.metadata?.lastSignInTime),
+        });
+      }
+      row = this.buildRows([{ id: userId, data: userData }], subsByUser, usageByUser, notesByUser, authByUser)[0];
     }
 
     const timeline: Array<{ at: string | null; type: string; label: string }> = [];

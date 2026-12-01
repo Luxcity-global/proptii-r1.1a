@@ -184,12 +184,29 @@ export class LeadsService {
     }));
   }
 
-  /** Admin: export all leads as CSV string */
-  async exportLeadsCsv(): Promise<string> {
-    const snaps = await this.db
-      .collection(this.COLLECTION)
-      .orderBy('submittedAt', 'desc')
-      .get();
+  /** Admin: export leads as CSV string in paginated batches (bounded at maxRows) */
+  async exportLeadsCsv(maxRows = 5000): Promise<string> {
+    const cap = Math.min(Math.max(Number(maxRows) || 5000, 1), 10000);
+    const docs: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+    let lastDoc: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+
+    while (docs.length < cap) {
+      const batchLimit = Math.min(1000, cap - docs.length);
+      let query: any = this.db
+        .collection(this.COLLECTION)
+        .orderBy('submittedAt', 'desc');
+      if (typeof query.limit === 'function') {
+        query = query.limit(batchLimit);
+      }
+      if (lastDoc && typeof query.startAfter === 'function') {
+        query = query.startAfter(lastDoc);
+      }
+      const snap = await query.get();
+      if (!snap?.docs?.length) break;
+      docs.push(...snap.docs);
+      lastDoc = snap.docs[snap.docs.length - 1];
+      if (snap.docs.length < batchLimit) break;
+    }
 
     const headers = [
       'id',
@@ -205,7 +222,7 @@ export class LeadsService {
       'frustration',
       'activated',
     ];
-    const rows = snaps.docs.map(doc => {
+    const rows = docs.map(doc => {
       const d = doc.data();
       return [
         doc.id,

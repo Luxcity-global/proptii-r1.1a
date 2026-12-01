@@ -3,15 +3,7 @@ import * as admin from 'firebase-admin';
 import { dedupeTenants } from '../utils/dedupeTenants';
 import { EventsService } from './events.service';
 import { assertRecordAccess, CallerContext, callerUid, isAdminCaller, isRecordOwnerOrParty } from '../utils/resource-access';
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs = 15000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error('Firestore operation timed out')), timeoutMs),
-    ),
-  ]);
-}
+import { withTimeout } from '../utils/with-timeout';
 
 function cleanUndefined(obj: any): any {
   if (obj === null || obj === undefined) return null;
