@@ -1578,13 +1578,13 @@ export function PropertiesPage({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Property</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete "{propertyToDelete?.street}"? This action cannot be undone and will delete all associated documents and photos.
+              Delete "{propertyToDelete?.street || propertyToDelete?.title || propertyToDelete?.address || 'this property'}"? This action cannot be undone and will delete all associated documents and photos.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+              className="bg-[#DC5F12] hover:bg-[#c45310] focus:ring-[#DC5F12] text-white"
               onClick={() => {
                 if (propertyToDelete && onDeleteProperty) {
                   onDeleteProperty(propertyToDelete);
@@ -1609,7 +1609,7 @@ export function PropertiesPage({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+              className="bg-[#DC5F12] hover:bg-[#c45310] focus:ring-[#DC5F12] text-white"
               onClick={confirmBulkDelete}
             >
               Delete

@@ -2514,12 +2514,12 @@ export function PropertyDetails({
       <Dialog open={showDeletePropertyDialog} onOpenChange={setShowDeletePropertyDialog}>
         <DialogContent className="rounded-[20px] max-w-md">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-3">
+            <div className="w-12 h-12 rounded-full bg-orange-100 text-[#DC5F12] flex items-center justify-center mb-3">
               <Trash2 size={24} />
             </div>
             <DialogTitle style={{ fontFamily: "Archivo,sans-serif" }}>Delete Property</DialogTitle>
             <DialogDescription>
-              Are you sure you want to permanently delete <strong>{property?.address}</strong>? This will remove the listing and all associated records. This action cannot be undone.
+              Are you sure you want to permanently delete <strong>{property?.address || property?.street || property?.title || 'this property'}</strong>? This will remove the listing and all associated records. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 gap-2 sm:gap-0">
@@ -2534,7 +2534,7 @@ export function PropertyDetails({
             <button
               type="button"
               disabled={isDeletingProperty}
-              className="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors flex items-center justify-center gap-2"
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#DC5F12] hover:bg-[#c45310] text-white transition-colors flex items-center justify-center gap-2"
               onClick={async () => {
                 if (!property || !onDeleteProperty) return;
                 try {
