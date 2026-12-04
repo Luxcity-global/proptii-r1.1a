@@ -15,6 +15,7 @@ import TenantPageHeader from '../ui/TenantPageHeader';
 import { MobileAccordionCard } from '../../common/MobileAccordionCard';
 import '../../../styles/tenantViewings.css';
 import '../../../styles/tenantModals.css';
+import { DateInput } from '../../ui/DateInput';
 
 type ViewingsTab = 'upcoming' | 'past' | 'calendar';
 type StatusFilter = 'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled';
@@ -1483,8 +1484,7 @@ const Viewings: React.FC = () => {
                   <label className={`block ${isMobile ? 'text-xs' : 'text-sm'} font-medium text-gray-700 mb-1`}>
                     New Date <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="date"
+                  <DateInput
                     value={rescheduleNewDate}
                     min={new Date().toISOString().split('T')[0]}
                     onChange={(e) => setRescheduleNewDate(e.target.value)}

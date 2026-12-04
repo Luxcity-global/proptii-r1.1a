@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { useReferencing } from '../context/ReferencingContext';
 import FileUpload from '../ui/FileUpload';
+import { DmyTextField } from '../../ui/DmyTextField';
 
 const IdentitySection: React.FC = () => {
   const { formData, updateFormData, errors } = useReferencing();
@@ -83,10 +84,9 @@ const IdentitySection: React.FC = () => {
         </Grid>
         
         <Grid item xs={12} sm={6}>
-          <TextField
+          <DmyTextField
             fullWidth
             label="Date of Birth"
-            type="date"
             value={formData.identity.dateOfBirth}
             onChange={(e) => updateFormData('identity', { dateOfBirth: e.target.value })}
             error={!!errors.identity?.dateOfBirth}

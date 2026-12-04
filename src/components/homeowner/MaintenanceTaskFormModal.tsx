@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Wrench, X } from 'lucide-react';
 import { MaintenanceTask } from './MaintenanceManagement';
+import { DateInput } from '../ui/DateInput';
 
 interface MaintenanceTaskFormModalProps {
   isOpen: boolean;
@@ -208,9 +209,8 @@ export function MaintenanceTaskFormModal({
               <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700 mb-1">
                 Due Date <span className="text-red-500">*</span>
               </label>
-              <input
+              <DateInput
                 id="dueDate"
-                type="date"
                 required
                 value={formData.dueDate}
                 onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}

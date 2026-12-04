@@ -34,6 +34,7 @@ import { otherPropertyForPerson } from '../services/otherPropertyForPerson';
 import { ExistingTenancyWarning } from './ExistingTenancyWarning';
 import { isPropertyArchived } from '../utils/portfolioStats';
 import { trackEvent } from '../../../utils/analytics';
+import { DateInput } from '../../../components/ui/DateInput';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -386,9 +387,8 @@ export function SelectExistingTenant({
               </label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
+                <DateInput
                   id="firstPay"
-                  type="date"
                   value={lease.firstPaymentDate}
                   onChange={(e) => setLeaseField('firstPaymentDate', e.target.value)}
                   className={`${FIELD} pl-10 ${leaseErrors.firstPaymentDate ? FIELD_ERR : ''}`}
@@ -407,9 +407,8 @@ export function SelectExistingTenant({
                 <label className={LABEL} htmlFor="leaseStart">
                   Rent start <span className="text-red-500">*</span>
                 </label>
-                <input
+                <DateInput
                   id="leaseStart"
-                  type="date"
                   value={lease.leaseStart}
                   onChange={(e) => setLeaseField('leaseStart', e.target.value)}
                   className={`${FIELD} ${leaseErrors.leaseStart ? FIELD_ERR : ''}`}
@@ -424,9 +423,8 @@ export function SelectExistingTenant({
                 <label className={LABEL} htmlFor="leaseEnd">
                   Rent end <span className="text-red-500">*</span>
                 </label>
-                <input
+                <DateInput
                   id="leaseEnd"
-                  type="date"
                   value={lease.leaseEnd}
                   onChange={(e) => setLeaseField('leaseEnd', e.target.value)}
                   className={`${FIELD} ${leaseErrors.leaseEnd ? FIELD_ERR : ''}`}

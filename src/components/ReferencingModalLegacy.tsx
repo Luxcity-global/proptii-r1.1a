@@ -48,6 +48,7 @@ import {
   hasEmployer,
   inviteStepMissing,
 } from '../utils/referencingInviteChecks';
+import { DateInput } from './ui/DateInput';
 
 export interface ReferencingInviteMeta {
   landlordName?: string;
@@ -179,7 +180,10 @@ const navigationItems: NavigationItem[] = [
   { label: "Guarantor", Icon: Users, step: 5 },
 ];
 
-/** `<input type="date">` requires `yyyy-MM-dd` or ""; Firestore/JSON may store null as string `"null"`. */
+/**
+ * Normalise stored dates to ISO `yyyy-MM-dd` or "" (users enter D/M/Y via `DateInput`, which emits ISO).
+ * Firestore/JSON may store null as string `"null"`.
+ */
 function normalizeHtmlDateValue(value: unknown): string {
   if (value == null) return '';
   const s = String(value).trim();
@@ -1432,8 +1436,7 @@ const ReferencingModal: React.FC<ReferencingModalProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">Date of Birth *</label>
-                <input
-                  type="date"
+                <DateInput
                   value={formData.identity.dateOfBirth}
                   onChange={(e) => updateFormData('identity', { dateOfBirth: e.target.value })}
                   className="w-full px-3.5 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#136C9E]"

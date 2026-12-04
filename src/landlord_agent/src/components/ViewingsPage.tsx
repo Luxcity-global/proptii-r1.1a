@@ -61,6 +61,7 @@ import {
 } from './viewings/ViewingCalendar';
 import { ViewingTable, RowActionsMenu, type RowAction, type RowActionTone } from './viewings/ViewingTable';
 import { RescheduleModal, type RescheduleFormState } from './viewings/RescheduleModal';
+import { DateInput } from '../../../components/ui/DateInput';
 
 function bookingForTable(booking: ViewingBooking, managerEmail?: string | null): ViewingBooking {
   const withApplicant = applyRememberedApplicant(booking) as ViewingBooking;
@@ -595,7 +596,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
       const dateStr = viewing.viewingDetails.date;
       const timeStr = viewing.viewingDetails.time;
       
-      // Parse date (assuming format YYYY-MM-DD)
+      // Parse date (ISO YYYY-MM-DD from DateInput / stored viewing details)
       const [year, month, day] = dateStr.split('-').map(Number);
       const [hour, minute] = timeStr.split(':').map(Number);
       
@@ -2677,8 +2678,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
             <div className="ll-vw-modal-body">
               <label className="ll-vw-field">
                 <span>Date</span>
-                <input
-                  type="date"
+                <DateInput
                   value={scheduleForm.date}
                   onChange={(e) => setScheduleForm((prev) => ({ ...prev, date: e.target.value }))}
                 />
@@ -2885,8 +2885,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
               <div className="ll-vw-field-grid">
                 <label className="ll-vw-field">
                   <span>Preferred Date</span>
-                  <input
-                    type="date"
+                  <DateInput
                     value={requestForm.date}
                     onChange={(e) => setRequestForm((prev) => ({ ...prev, date: e.target.value }))}
                   />

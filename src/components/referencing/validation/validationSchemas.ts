@@ -4,7 +4,7 @@ import { FormSection } from '../../../types/referencing';
 // Regular expressions for validation
 const PHONE_REGEX = /^(\+\d{1,3})?[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}$/;
 const EMAIL_REGEX = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/; // YYYY-MM-DD format
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/; // Stored value is ISO YYYY-MM-DD; users enter D/M/Y (converted by the date inputs)
 
 // Identity section validation schema
 export const identitySchema = yup.object().shape({
@@ -30,7 +30,7 @@ export const identitySchema = yup.object().shape({
   dateOfBirth: yup
     .string()
     .required('Date of birth is required')
-    .matches(DATE_REGEX, 'Date must be in YYYY-MM-DD format')
+    .matches(DATE_REGEX, 'Date must be in D/M/Y format')
     .test('is-adult', 'You must be at least 18 years old', (value) => {
       if (!value) return false;
       const dob = new Date(value);

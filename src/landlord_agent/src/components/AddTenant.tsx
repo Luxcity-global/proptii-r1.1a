@@ -25,6 +25,7 @@ import { ExistingTenancyWarning } from './ExistingTenancyWarning';
 import { otherPropertyForPerson } from '../services/otherPropertyForPerson';
 import type { Property, Tenant, UserProfile } from '../App';
 import { isPropertyArchived } from '../utils/portfolioStats';
+import { DateInput } from '../../../components/ui/DateInput';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -771,17 +772,17 @@ export function AddTenant({ properties, existingTenants, onSave, onBack, onBulkI
           </div>
 
           <Fld label="First payment date" required error={errors.firstPaymentDate} icon={Calendar}>
-            <input type="date" value={form.firstPaymentDate} onChange={e=>sf('firstPaymentDate',e.target.value)}
+            <DateInput value={form.firstPaymentDate} onChange={e=>sf('firstPaymentDate',e.target.value)}
               className={`${INP} pl-11 ${errors.firstPaymentDate?INP_ERR:''}`}/>
           </Fld>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Fld label="Rent start" required error={errors.leaseStart}>
-              <input type="date" value={form.leaseStart} onChange={e=>sf('leaseStart',e.target.value)}
+              <DateInput value={form.leaseStart} onChange={e=>sf('leaseStart',e.target.value)}
                 className={`${INP} ${errors.leaseStart?INP_ERR:''}`}/>
             </Fld>
             <Fld label="Rent end" required error={errors.leaseEnd}>
-              <input type="date" value={form.leaseEnd} onChange={e=>sf('leaseEnd',e.target.value)}
+              <DateInput value={form.leaseEnd} onChange={e=>sf('leaseEnd',e.target.value)}
                 className={`${INP} ${errors.leaseEnd?INP_ERR:''}`}/>
             </Fld>
           </div>

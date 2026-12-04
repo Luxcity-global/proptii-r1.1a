@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import type { Property, UserProfile } from '../App';
 import { tenantService } from '../services/tenantService';
+import { DateInput } from '../../../components/ui/DateInput';
+import { fromIsoDate, parseDmyToIso } from '../../../utils/dateInputFormat';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -73,9 +75,13 @@ function validateRow(row: BulkTenantRow): string[] {
   if (!/^[\+]?[\d\s\-\(\)]{7,}$/.test(row.phone?.trim() || '')) errs.push('Valid phone required');
   const rent = parseFloat(row.rentAmount);
   if (!row.rentAmount || isNaN(rent) || rent <= 0) errs.push('Rent must be a positive number');
-  if (!row.leaseStart || isNaN(Date.parse(row.leaseStart))) errs.push('Rent start invalid (YYYY-MM-DD)');
-  if (!row.leaseEnd || isNaN(Date.parse(row.leaseEnd))) errs.push('Rent end invalid (YYYY-MM-DD)');
-  else if (row.leaseStart && new Date(row.leaseEnd) <= new Date(row.leaseStart)) errs.push('End must be after start');
+  // Dates are entered as D/M/Y (CSV) and compared as ISO YYYY-MM-DD. Never use Date.parse here:
+  // it reads D/M/Y as US M/D/Y.
+  const startIso = parseDmyToIso(row.leaseStart);
+  const endIso = parseDmyToIso(row.leaseEnd);
+  if (!startIso) errs.push('Rent start invalid (D/M/Y)');
+  if (!endIso) errs.push('Rent end invalid (D/M/Y)');
+  else if (startIso && endIso <= startIso) errs.push('End must be after start');
   return errs;
 }
 
@@ -119,9 +125,16 @@ function fuzzyMatchProperty(csvAddr: string, properties: Property[]): Property |
   return null;
 }
 
+/** Normalise a CSV/user date (D/M/Y or ISO) to ISO; keep the raw text if it can't be parsed. */
+function normaliseDateField(value: string): string {
+  const v = (value || '').trim();
+  return parseDmyToIso(v) ?? v;
+}
+
 function fmtDate(s?: string): string {
   if (!s) return '—';
-  const d = new Date(s);
+  const iso = parseDmyToIso(s);
+  const d = iso ? new Date(`${iso}T12:00:00`) : new Date(NaN);
   return isNaN(d.getTime()) ? s : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -194,9 +207,9 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
             propertyAddress:  (raw.propertyAddress || '').trim(),
             rentAmount:       (raw.rentAmount || '').trim(),
             paymentFrequency: (raw.paymentFrequency || 'monthly').trim().toLowerCase(),
-            leaseStart:       (raw.leaseStart || '').trim(),
-            leaseEnd:         (raw.leaseEnd || '').trim(),
-            firstPaymentDate: (raw.firstPaymentDate || raw.leaseStart || '').trim(),
+            leaseStart:       normaliseDateField(raw.leaseStart || ''),
+            leaseEnd:         normaliseDateField(raw.leaseEnd || ''),
+            firstPaymentDate: normaliseDateField(raw.firstPaymentDate || raw.leaseStart || ''),
             emergencyName:    (raw.emergencyName || '').trim(),
             emergencyPhone:   (raw.emergencyPhone || '').trim(),
             emergencyRelationship: (raw.emergencyRelationship || '').trim(),
@@ -283,6 +296,9 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
         const matchedProp = row._matchedPropertyId
           ? properties.find(p => p.id === row._matchedPropertyId)
           : fuzzyMatchProperty(row.propertyAddress || '', properties);
+        const startIso = parseDmyToIso(row.leaseStart) as string;
+        const endIso = parseDmyToIso(row.leaseEnd) as string;
+        const firstPayIso = parseDmyToIso(row.firstPaymentDate) || startIso;
         const payload: any = {
           name:             row.name,
           email:            row.email,
@@ -291,9 +307,9 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
           propertyAddress:  matchedProp?.address || row.propertyAddress || '',
           rentAmount:       parseFloat(row.rentAmount),
           paymentFrequency: row.paymentFrequency || 'monthly',
-          firstPaymentDate: row.firstPaymentDate ? new Date(row.firstPaymentDate) : new Date(row.leaseStart),
-          leaseStart:       new Date(row.leaseStart),
-          leaseEnd:         new Date(row.leaseEnd),
+          firstPaymentDate: fromIsoDate(firstPayIso) ?? new Date(),
+          leaseStart:       fromIsoDate(startIso) ?? new Date(),
+          leaseEnd:         fromIsoDate(endIso) ?? new Date(),
           status: 'active', referencingStatus: 'not-started', paymentStatus: 'current', userId,
           defaultRiskScore: 75,
           ...(row.emergencyName && { emergencyContact: { name: row.emergencyName, phone: row.emergencyPhone || '', relationship: row.emergencyRelationship || '' } }),
@@ -410,10 +426,10 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                   <li>email *</li>
                   <li>phone *</li>
                   <li>rentAmount *</li>
-                  <li>leaseStart *</li>
-                  <li>leaseEnd *</li>
+                  <li>leaseStart * (D/M/Y)</li>
+                  <li>leaseEnd * (D/M/Y)</li>
                   <li>propertyAddress (optional)</li>
-                  <li>paymentFrequency, firstPaymentDate</li>
+                  <li>paymentFrequency, firstPaymentDate (D/M/Y)</li>
                   <li>emergencyName, employer, notes…</li>
                 </ul>
               </div>
@@ -607,7 +623,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                                     </div>
                                     <div>
                                       <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>Rent End</label>
-                                      <input type="date" value={row.leaseEnd} onChange={e => editRow(idx, 'leaseEnd', e.target.value)} style={{ ...inputStyle, height: 36, fontSize: 12 }} />
+                                      <DateInput value={row.leaseEnd} onChange={e => editRow(idx, 'leaseEnd', e.target.value)} style={{ ...inputStyle, height: 36, fontSize: 12 } as React.CSSProperties} />
                                     </div>
                                   </div>
                                   {/* Property assignment — show for ALL rows (not just errors) */}

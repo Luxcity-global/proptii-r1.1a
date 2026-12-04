@@ -1,6 +1,6 @@
 ﻿import React, { useState, useEffect, useReducer, useMemo, useCallback, memo } from 'react';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
+import { Input, inputClassName } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { landlordService, type LandlordRecord } from '../services/landlordService';
 import { UserProfile } from '../App';
+import { DateInput } from '../../../components/ui/DateInput';
 
 interface AddLandlordWizardProps {
   onBack: () => void;
@@ -1367,18 +1368,17 @@ export function AddLandlordWizard({ onBack, onSaved, userProfile }: AddLandlordW
               </div>
               <div className="space-y-3">
                 <div className="relative group">
-                  <Input
+                  <DateInput
                     id={step.id}
-                    type="date"
                     value={state.formData[step.id as keyof LandlordFormData] as string || ''}
                     onChange={(e) => handleInputChange(step.id as keyof LandlordFormData, e.target.value)}
                     onFocus={() => handleInputFocus(step.id)}
                     onBlur={() => handleInputBlur()}
-                    className={`w-full text-lg py-6 px-6 border-2 transition-all duration-300 rounded-2xl focus:border-[#4E97CC] focus:ring-2 focus:ring-[#8FCDFF] focus:ring-opacity-50 focus:outline-none ${
+                    className={inputClassName(`w-full text-lg py-6 px-6 border-2 transition-all duration-300 rounded-2xl focus:border-[#4E97CC] focus:ring-2 focus:ring-[#8FCDFF] focus:ring-opacity-50 focus:outline-none ${
                       state.focusedField === step.id || state.formData[step.id as keyof LandlordFormData]
                         ? 'bg-white shadow-lg '
                         : 'border-gray-300 bg-gray-50'
-                    } ${state.errors[step.id as keyof LandlordFormData] ? 'border-red-500 animate-shake' : ''}`}
+                    } ${state.errors[step.id as keyof LandlordFormData] ? 'border-red-500 animate-shake' : ''}`)}
                     style={{ 
                       fontFamily: 'Archivo, sans-serif',
                       borderColor: state.focusedField === step.id || state.formData[step.id as keyof LandlordFormData] ? '#4E97CC' : undefined,

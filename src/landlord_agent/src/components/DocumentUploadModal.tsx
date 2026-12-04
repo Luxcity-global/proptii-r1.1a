@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Upload, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
+import { Input, inputClassName } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DateInput } from '../../../components/ui/DateInput';
 
 interface DocumentUploadModalProps {
   isOpen: boolean;
@@ -305,9 +306,9 @@ export function DocumentUploadModal({ isOpen, onClose, onUpload, isUploading = f
             <Label htmlFor="doc-expiry" style={{ color: '#374957', fontWeight: '500', marginBottom: '0.5rem', display: 'block', fontFamily: 'Archivo, sans-serif' }}>
               Expiry Date <span style={{ color: '#9CA3AF', fontWeight: 400 }}>(Optional)</span>
             </Label>
-            <Input
+            <DateInput
               id="doc-expiry"
-              type="date"
+              className={inputClassName()}
               value={formData.expiryDate}
               onChange={(e) => setFormData(prev => ({ ...prev, expiryDate: e.target.value }))}
               disabled={isFormDisabled}

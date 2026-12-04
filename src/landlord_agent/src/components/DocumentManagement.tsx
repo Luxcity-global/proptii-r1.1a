@@ -11,7 +11,8 @@
 import React, { useState } from 'react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
-import { Input } from './ui/input';
+import { Input, inputClassName } from './ui/input';
+import { DateInput } from '../../../components/ui/DateInput';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
@@ -487,11 +488,11 @@ export function DocumentManagement({
                         )}
                         <div className="space-y-1">
                           <Label htmlFor={`di-${i}`}>Issue Date *</Label>
-                          <Input id={`di-${i}`} type="date" value={form.issueDate} onChange={e => updateForm(i, 'issueDate', e.target.value)} required />
+                          <DateInput id={`di-${i}`} className={inputClassName()} value={form.issueDate} onChange={e => updateForm(i, 'issueDate', e.target.value)} required />
                         </div>
                         <div className="space-y-1">
                           <Label htmlFor={`de-${i}`}>Expiry Date</Label>
-                          <Input id={`de-${i}`} type="date" value={form.expiryDate} onChange={e => updateForm(i, 'expiryDate', e.target.value)} />
+                          <DateInput id={`de-${i}`} className={inputClassName()} value={form.expiryDate} onChange={e => updateForm(i, 'expiryDate', e.target.value)} />
                         </div>
                       </div>
                     </Card>
