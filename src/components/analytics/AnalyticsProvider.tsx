@@ -10,6 +10,7 @@ export const AnalyticsProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   useEffect(() => {
+    // Meta PageViews always; GA4 PageViews only when analytics consent is granted.
     if (!isAnalyticsEnabled()) return;
 
     const path = `${location.pathname}${location.search}`;
