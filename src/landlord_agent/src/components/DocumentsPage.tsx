@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { compareExpiryUtc } from '../utils/complianceExpiry';
 import {
   Search,
   AlertTriangle,
@@ -140,13 +141,7 @@ function mapAttachCategoryToDocType(cat: AttachCategory): PropertyDocument['type
 }
 
 function computeDocumentStatus(expiry?: string | null): PropertyDocument['status'] {
-  if (!expiry) return 'valid';
-  const exp = new Date(expiry);
-  if (isNaN(exp.getTime())) return 'valid';
-  const diffDays = Math.ceil((exp.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return 'expired';
-  if (diffDays <= 30) return 'expiring-soon';
-  return 'valid';
+  return compareExpiryUtc(expiry).status;
 }
 
 const CATEGORY_TYPES: Record<Exclude<CategoryFilter, 'all' | 'unassigned'>, PropertyDocument['type'][]> = {
@@ -227,8 +222,7 @@ function formatDate(date: Date) {
 
 function getDaysUntilExpiry(expiryDate?: Date) {
   if (!expiryDate) return null;
-  const diffTime = expiryDate.getTime() - Date.now();
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  return compareExpiryUtc(expiryDate).daysRemaining;
 }
 
 function statusIcon(status: PropertyDocument['status']) {
@@ -250,7 +244,10 @@ function statusLabel(status: PropertyDocument['status']): string {
 
 function complianceHealth(docs: PropertyDocument[]): number {
   if (!docs.length) return 0;
-  const valid = docs.filter((d) => d.status === 'valid').length;
+  const valid = docs.filter((d) => {
+    const resolved = d.expiryDate ? compareExpiryUtc(d.expiryDate).status : d.status;
+    return resolved === 'valid';
+  }).length;
   return Math.round((valid / docs.length) * 100);
 }
 
@@ -328,6 +325,7 @@ export function DocumentsPage({
     const propDocs: DocumentWithProperty[] = activeProperties.flatMap((property) =>
       (property.documents || []).map((document) => ({
         ...document,
+        status: document.expiryDate ? compareExpiryUtc(document.expiryDate).status : (document.status || 'valid'),
         propertyAddress: property.address,
         propertyId: property.id,
         tenantName: property.tenant?.name ?? null,
@@ -342,19 +340,22 @@ export function DocumentsPage({
         if ((properties || []).some((p) => p.id === doc.propertyId && isPropertyArchived(p))) return false;
         return true;
       })
-      .map((doc) => ({
-        id: doc.id,
-        name: doc.name,
-        type: (doc.type as any) || 'other',
-        url: doc.url,
-        issueDate: doc.issueDate instanceof Date ? doc.issueDate : new Date(doc.issueDate as any),
-        expiryDate: doc.expiryDate ? (doc.expiryDate instanceof Date ? doc.expiryDate : new Date(doc.expiryDate as any)) : undefined,
-        status: doc.status || 'valid',
-        propertyAddress: 'Unassigned (Vault)',
-        propertyId: '',
-        tenantName: null,
-        isUnassigned: true,
-      }));
+      .map((doc) => {
+        const parsedExpiry = doc.expiryDate ? (doc.expiryDate instanceof Date ? doc.expiryDate : new Date(doc.expiryDate as any)) : undefined;
+        return {
+          id: doc.id,
+          name: doc.name,
+          type: (doc.type as any) || 'other',
+          url: doc.url,
+          issueDate: doc.issueDate instanceof Date ? doc.issueDate : new Date(doc.issueDate as any),
+          expiryDate: parsedExpiry,
+          status: parsedExpiry ? compareExpiryUtc(parsedExpiry).status : (doc.status || 'valid'),
+          propertyAddress: 'Unassigned (Vault)',
+          propertyId: '',
+          tenantName: null,
+          isUnassigned: true,
+        };
+      });
 
     return [...propDocs, ...unassignedMapped];
   }, [activeProperties, unassignedDocuments, properties]);

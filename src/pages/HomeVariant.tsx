@@ -43,14 +43,22 @@ const HomeVariant = ({ hideOnboardingModal = false }: HomeVariantProps) => {
   const isHeroPending = isAuthLoading || (isRolePending && !cachedRole && heroRoles.length === 0);
 
   // Guests pick their audience via the hero pill (persisted in ?audience= so it can be linked to).
-  const guestAudience: HomeAudience = searchParams.get('audience') === 'landlords' ? 'landlords' : 'renters';
-  const showLandlordHero = isLandlordPersona || (!isAuthenticated && guestAudience === 'landlords');
+  const audienceParam = searchParams.get('audience');
+  const guestAudience: HomeAudience =
+    audienceParam === 'agents'
+      ? 'agents'
+      : audienceParam === 'landlords'
+        ? 'landlords'
+        : 'renters';
+  const isSignedInAgent = isAuthenticated && heroRoles.includes('agent') && !heroRoles.includes('landlord');
+  const showLandlordHero = isLandlordPersona || (!isAuthenticated && (guestAudience === 'landlords' || guestAudience === 'agents'));
+  const showAgentHero = isSignedInAgent || (!isAuthenticated && guestAudience === 'agents');
 
   const handleGuestAudienceChange = (audience: HomeAudience) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (audience === 'landlords') next.set('audience', 'landlords');
+        if (audience === 'landlords' || audience === 'agents') next.set('audience', audience);
         else next.delete('audience');
         return next;
       },
@@ -224,11 +232,20 @@ const HomeVariant = ({ hideOnboardingModal = false }: HomeVariantProps) => {
           }
           typingText={typingText}
           isSignedIn={isLandlordPersona}
-          isAgent={heroRoles.includes('agent') && !heroRoles.includes('landlord')}
+          isAgent={showAgentHero}
           firstName={user?.givenName || user?.name?.split(' ')[0]}
           initialQuery={prefilledSearchQuery}
           initialSearchType={prefilledSearchType}
-          onQuickAction={(action) => navigate(`/landlord?start=${action === 'add-property' ? 'property-setup-step1' : action}`)}
+          onQuickAction={(action) => {
+            if (showAgentHero) {
+              if (action === 'pipeline') navigate('/agent/pipeline');
+              else if (action === 'add-property') navigate('/agent/properties?add=1');
+              else if (action === 'add-tenant') navigate('/agent/clients?add=1');
+              else navigate('/agent/contracts');
+              return;
+            }
+            navigate(`/landlord?start=${action === 'add-property' ? 'property-setup-step1' : action}`);
+          }}
         />
       ) : (
       <section

@@ -18,6 +18,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getResolvedApiBaseUrl } from '../../config/apiBaseUrl';
 import { isMockTestUserId } from '../../data/mockTestUsers';
+import { getAgentPrototypeState, resetAgentPrototypeStore } from '../../services/agentPrototypeStore';
 
 const MOCK_USERS = [
     { id: 'landlord-test-001', role: 'landlord', label: 'John Smith (Landlord 1)', color: '#1d4ed8' },
@@ -109,7 +110,10 @@ const DevAuthToolbar: React.FC = () => {
                                         loginAsMockUser(id, role);
                                         setOpen(false);
                                         if (!isAppPath(location.pathname)) return;
-                                        if (role === 'landlord' || role === 'agent') {
+                                        if (role === 'agent') {
+                                            const onboarded = getAgentPrototypeState().agencyProfile.onboarded;
+                                            navigate(onboarded ? '/agent' : '/agent/onboarding');
+                                        } else if (role === 'landlord') {
                                             navigate('/landlord');
                                         } else {
                                             navigate('/dashboard');
@@ -120,6 +124,30 @@ const DevAuthToolbar: React.FC = () => {
                                     {label}
                                 </button>
                             ))}
+                        </div>
+                    </div>
+
+                    <div style={{ borderTop: '1px solid #334155', paddingTop: 10, marginTop: 10 }}>
+                        <div style={{ color: '#94a3b8', marginBottom: 6 }}>⚡ PROTOTYPE CONTROLS:</div>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            <button
+                                onClick={() => {
+                                    setOpen(false);
+                                    navigate('/agent/onboarding');
+                                }}
+                                style={btnStyle('#0284c7')}
+                            >
+                                Open /agent/onboarding
+                            </button>
+                            <button
+                                onClick={() => {
+                                    resetAgentPrototypeStore();
+                                    setOpen(false);
+                                }}
+                                style={btnStyle('#475569')}
+                            >
+                                Reset Demo Data
+                            </button>
                         </div>
                     </div>
 

@@ -49,12 +49,26 @@ export function clientListings<T extends ClientListingTenant>(
     if (seen.has(key)) return;
     seen.add(key);
 
+    const matchedProperty = properties.find((property) =>
+      (propertyId && property.id === propertyId) || (address && norm(property.address) === norm(address)),
+    );
+    const canonicalRent =
+      typeof rent === 'number' && rent > 0
+        ? rent
+        : typeof matchedProperty?.rent === 'number' && matchedProperty.rent > 0
+          ? matchedProperty.rent
+          : undefined;
+
     const ownPropertyId = (tenant.propertyId || '').trim();
     const sameListing = (!propertyId && !address)
       || propertyId === ownPropertyId
       || (!ownPropertyId && norm(address) === norm(tenant.propertyAddress));
 
     if (sameListing) {
+      if (canonicalRent !== undefined && canonicalRent !== tenant.rentAmount) {
+        rows.push({ ...tenant, rentAmount: canonicalRent });
+        return;
+      }
       rows.push(tenant);
       return;
     }
@@ -63,7 +77,7 @@ export function clientListings<T extends ClientListingTenant>(
       ...tenant,
       propertyId: propertyId || tenant.propertyId,
       propertyAddress: address || tenant.propertyAddress,
-      rentAmount: typeof rent === 'number' && rent > 0 ? rent : tenant.rentAmount,
+      rentAmount: canonicalRent ?? tenant.rentAmount,
     });
   };
 

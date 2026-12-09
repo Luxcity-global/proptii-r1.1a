@@ -119,10 +119,17 @@ export default defineConfig(({ mode = 'development' }) => {
                 return next();
               }
 
-              // Rewrite /landlord, /landlord/, and /landlord/<path> (no dot = not an asset) to the main index.html.
+              // Rewrite /landlord, /landlord/*, /agent, and /agent/* (no dot = not an asset) to the main index.html.
               // Exclude /landlord-app/ (legacy iframe build) and asset files.
               if (
-                (pathname === '/landlord' || pathname === '/landlord/' || url.startsWith('/landlord/')) &&
+                (
+                  pathname === '/landlord' ||
+                  pathname === '/landlord/' ||
+                  url.startsWith('/landlord/') ||
+                  pathname === '/agent' ||
+                  pathname === '/agent/' ||
+                  url.startsWith('/agent/')
+                ) &&
                 !url.startsWith('/landlord-app/') &&
                 !url.includes('.')
               ) {

@@ -6,6 +6,7 @@ import { useMessagingContext } from '../../contexts/MessagingContext';
 import communicationService from '../../services/communicationService';
 import QuickRequestModal from '../enquiry/QuickRequestModal';
 import { api } from '../../services/api';
+import { addBuyerClient, getAgentPrototypeState, logSaleOffer } from '../../services/agentPrototypeStore';
 
 interface Property {
   id: string;
@@ -70,6 +71,9 @@ const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
   const [reportData, setReportData] = useState<any>(null);
   const [isReportLoading, setIsReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  const [showOfferForm, setShowOfferForm] = useState(false);
+  const [offerAmountInput, setOfferAmountInput] = useState(String(property.price || 450000));
+  const [offerSubmitted, setOfferSubmitted] = useState(false);
 
   const navigate = useNavigate();
   const { user, isAuthenticated, login } = useAuth();
@@ -573,7 +577,7 @@ const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className={`grid ${property.type === 'sale' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'} gap-4`}>
               {property.phone ? (
                 <a
                   href={`tel:${property.phone}`}
@@ -610,7 +614,76 @@ const ListingDetailsModal: React.FC<ListingDetailsModalProps> = ({
                 )}
                 <span>Message</span>
               </button>
+              {property.type === 'sale' && (
+                <button
+                  type="button"
+                  onClick={() => setShowOfferForm((v) => !v)}
+                  className="flex items-center justify-center space-x-2 py-3 px-4 rounded-lg bg-[#DC5F12] text-white font-semibold hover:bg-[#BA4E0B] transition-colors"
+                >
+                  <span>Make an Offer</span>
+                </button>
+              )}
             </div>
+            {property.type === 'sale' && showOfferForm && (
+              <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50/60 p-4 space-y-3">
+                {offerSubmitted ? (
+                  <p className="text-sm font-semibold text-emerald-800">
+                    Offer of £{Number(offerAmountInput).toLocaleString()} sent to {property.agent?.company || 'the Estate Agent'} (/agent/offers).
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const storeState = getAgentPrototypeState();
+                      const saleProp =
+                        storeState.properties.find((p) => p.listingKind === 'sale') ||
+                        storeState.properties[0];
+                      const { buyer } = addBuyerClient({
+                        name: user?.name || 'Prospective Buyer',
+                        email: user?.email || 'buyer@test.proptii.co',
+                        phone: user?.phone || '+44 7700 900655',
+                        maxBudget: Number(offerAmountInput) || property.price,
+                        fundingType: 'mortgage_aip',
+                        chainStatus: 'first_time',
+                        depositSource: 'savings',
+                        interestedPropertyId: saleProp?.id || 'general',
+                        sendFundsLink: true,
+                        alsoBookViewing: false,
+                      });
+                      if (saleProp) {
+                        logSaleOffer({
+                          propertyId: saleProp.id,
+                          buyerId: buyer.id,
+                          offerAmount: Number(offerAmountInput) || property.price,
+                        });
+                      }
+                      setOfferSubmitted(true);
+                    }}
+                    className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end"
+                  >
+                    <div className="flex-1">
+                      <label className="block text-xs font-semibold text-[#1E293B] mb-1">
+                        Offer Amount (£)
+                      </label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        value={offerAmountInput}
+                        onChange={(e) => setOfferAmountInput(e.target.value)}
+                        required
+                        className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-base md:text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="min-h-[44px] px-4 rounded-lg bg-[#DC5F12] text-white text-sm font-semibold hover:bg-[#BA4E0B]"
+                    >
+                      Submit Offer
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
             {messageError && (
               <div className="mt-3 text-sm text-red-600 bg-red-50 px-3 py-2 rounded">
                 {messageError}

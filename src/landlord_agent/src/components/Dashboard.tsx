@@ -28,6 +28,7 @@ import { listViewingsForLandlord } from "../../../services/viewingInboxService";
 import { useMessagingContext } from "../../../contexts/MessagingContext";
 import AuthContext from "../../../contexts/AuthContext";
 import { getAccountVerification } from "../services/verificationService";
+import { useAgentPrototypeStore } from "../../../services/agentPrototypeStore";
 import {
   buildOnboardingChecklist,
   isFirstTimeLandlord,
@@ -745,6 +746,14 @@ export function Dashboard({
   const authContext = useContext(AuthContext);
   const authUser = authContext?.user;
   const [avatarImgError, setAvatarImgError] = useState(false);
+  const { state: agentState, respondToSaleOfferAsSeller } = useAgentPrototypeStore();
+  const sellerOffers = useMemo(
+    () =>
+      agentState.saleOffers.filter(
+        (o) => o.sellerDecision === "waiting_seller" || o.sellerDecision === "accepted",
+      ),
+    [agentState.saleOffers],
+  );
 
   const profilePhoto =
     userProfile?.photoURL ||
@@ -1373,6 +1382,62 @@ export function Dashboard({
                 </div>
               )}
             </div>
+
+            {/* Seller Offer Approval Box (Connected to Agent Portal /agent/offers) */}
+            {sellerOffers.length > 0 && (
+              <div className="content-box ll-content-box" id="containerSellerOffers">
+                <div className="box-header ll-box-header">
+                  <h3 className="box-title ll-box-title">Buyer Offers Waiting for Seller Decision</h3>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-[#DC5F12]">
+                    From {agentState.agencyProfile.name}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {sellerOffers.map((offer) => {
+                    const prop = agentState.properties.find((p) => p.id === offer.propertyId);
+                    const buyer = agentState.buyers.find((b) => b.id === offer.buyerId);
+                    return (
+                      <div
+                        key={offer.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div>
+                          <div className="font-archivo text-base font-bold text-[#14385C]">
+                            £{offer.offerAmount.toLocaleString()} — {prop?.address || "Property Sale"}
+                          </div>
+                          <div className="text-xs text-slate-600">
+                            Buyer: <strong>{buyer?.name || "Verified Buyer"}</strong> ·{" "}
+                            {buyer?.fundsVerified ? "ID & Proof of Funds Verified" : "Funds Check Pending"}
+                          </div>
+                        </div>
+                        {offer.sellerDecision === "waiting_seller" ? (
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => respondToSaleOfferAsSeller(offer.id, "declined")}
+                              className="min-h-[40px] px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                            >
+                              Request Higher Offer
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => respondToSaleOfferAsSeller(offer.id, "accepted")}
+                              className="min-h-[40px] px-4 rounded-xl bg-[#DC5F12] hover:bg-[#BA4E0B] text-white text-xs font-semibold"
+                            >
+                              Accept Offer
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 self-start sm:self-center">
+                            Accepted — Agent Issuing Sale Agreed Summary
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Portfolio Analytics Box */}
             <div className={`content-box analytics-box ll-content-box${occupancyBars.length === 0 ? " ll-is-empty" : ""}`} id="containerAnalytics">

@@ -148,14 +148,21 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           location.pathname.startsWith('/agent') ||
           location.pathname.startsWith('/listings/new');
 
-        if (actualRole === 'landlord' || actualRole === 'agent') {
+        if (actualRole === 'agent') {
           const stayOnTenantPassport = location.pathname === '/dashboard/tenant-referencing';
-          // If a landlord/agent attempts to navigate to the tenant dashboard, send them to their dashboard
+          if (!stayOnTenantPassport && (isTenantRoute || location.pathname === '/landlord' || location.pathname.startsWith('/landlord/'))) {
+            return <Navigate to="/agent" replace />;
+          }
+        }
+
+        if (actualRole === 'landlord') {
+          const stayOnTenantPassport = location.pathname === '/dashboard/tenant-referencing';
+          // If a landlord attempts to navigate to the tenant or agent dashboard, send them to /landlord
           if (!stayOnTenantPassport && (location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/'))) {
             return <Navigate to="/landlord" replace />;
           }
 
-          if (isTenantRoute) {
+          if (isTenantRoute || location.pathname === '/agent' || location.pathname.startsWith('/agent/')) {
             return <Navigate to="/landlord" replace />;
           }
         }

@@ -33,7 +33,10 @@ export function useLandlordBillingStatus(
     setLoading(true);
     setError(null);
     try {
-      const status = await fetchBillingStatus('landlord');
+      const status = await Promise.race([
+        fetchBillingStatus('landlord'),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+      ]);
       setData(status);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load billing status');

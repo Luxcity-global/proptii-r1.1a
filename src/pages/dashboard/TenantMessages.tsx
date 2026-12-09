@@ -13,6 +13,7 @@ import ComposeBox from '../../components/messaging/ComposeBox';
 import AttachmentPill from '../../components/messaging/AttachmentPill';
 import TenantPageHeader from '../../components/dashboard/ui/TenantPageHeader';
 import ProptiiSearchModal from '../../components/dashboard/ui/ProptiiSearchModal';
+import { useAgentPrototypeStore } from '../../services/agentPrototypeStore';
 import type { Conversation, Message } from '../../types/messaging';
 import '../../styles/tenantMessages.css';
 import '../../styles/tenantModals.css';
@@ -73,6 +74,8 @@ const EmptyState: React.FC<{ message: string; sub: string }> = ({ message, sub }
 const TenantMessages: React.FC = () => {
   const { conversations, activeConversationId, setActiveConversationId, _setConversations, decrementUnreadCount, markConversationAsRead, refreshConversations, onlineUsers } = useMessagingContext();
   const { user } = useAuth();
+  const { state: agentState, confirmResidentNotice } = useAgentPrototypeStore();
+  const unconfirmedNotices = agentState.residentNotices.filter((n) => !n.confirmedAt);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -303,6 +306,43 @@ const TenantMessages: React.FC = () => {
       />
 
       <div className="tn-msg-body">
+        {unconfirmedNotices.length > 0 && (
+          <div
+            style={{
+              background: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              borderRadius: 12,
+              padding: '10px 14px',
+              marginBottom: 12,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <span style={{ fontSize: 13, color: '#92400E', fontWeight: 600 }}>
+              24-Hour Written Home Access Notice: {unconfirmedNotices[0].propertyAddress} ({unconfirmedNotices[0].requestedSlot})
+            </span>
+            <button
+              type="button"
+              onClick={() => confirmResidentNotice(unconfirmedNotices[0].id)}
+              style={{
+                minHeight: 36,
+                padding: '0 14px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#136C9E',
+                color: '#FFFFFF',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Confirm Time Works
+            </button>
+          </div>
+        )}
         <div className="tn-msg-toolbar">
           <div className="tn-msg-tabs">
             {tabs.map((tab) => (

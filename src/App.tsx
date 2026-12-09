@@ -41,6 +41,8 @@ const HomeownerDashboard  = lazy(() => import('./components/homeowner/HomeownerD
 const Listings            = lazy(() => import('./pages/Listings'));
 const NewListingPage      = lazy(() => import('./pages/listings/new'));
 const LandlordDemo        = lazy(() => import('./pages/LandlordDemo'));
+const AgentOnboardingPage = lazy(() => import('./pages/agent/AgentOnboardingPage'));
+const AgentPortalApp      = lazy(() => import('./pages/agent/AgentPortalApp'));
 const AboutUs             = lazy(() => import('./pages/AboutUs'));
 const PrivacyPolicy       = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService      = lazy(() => import('./pages/TermsOfService'));
@@ -209,20 +211,26 @@ export const App: React.FC = () => {
                 <Route path="/booking" element={<Navigate to="/bookviewing" replace />} />
                 <Route path="/book-viewing" element={<Navigate to="/bookviewing" replace />} />
 
-                {/* Protected Routes — Harmonized Landlord & Agent Portal */}
+                {/* Protected Routes — Dedicated Estate Agent Portal (/agent/*) & Private Landlord Portal (/landlord/*) */}
+                <Route path="/agent/onboarding" element={<AgentOnboardingPage />} />
+                <Route path="/agent" element={
+                  <ProtectedRoute requiredRoles={['agent']}>
+                    <AgentPortalApp />
+                  </ProtectedRoute>
+                } />
                 <Route path="/agent/*" element={
-                  <ProtectedRoute requiredRoles={['landlord', 'agent']}>
-                    <LandlordDemo />
+                  <ProtectedRoute requiredRoles={['agent']}>
+                    <AgentPortalApp />
                   </ProtectedRoute>
                 } />
                 <Route path="/landlord/index.html" element={<Navigate to="/landlord/dashboard" replace />} />
                 <Route path="/landlord" element={
-                  <ProtectedRoute requiredRoles={['landlord', 'agent']}>
+                  <ProtectedRoute requiredRoles={['landlord']}>
                     <LandlordDemo />
                   </ProtectedRoute>
                 } />
                 <Route path="/landlord/*" element={
-                  <ProtectedRoute requiredRoles={['landlord', 'agent']}>
+                  <ProtectedRoute requiredRoles={['landlord']}>
                     <LandlordDemo />
                   </ProtectedRoute>
                 } />

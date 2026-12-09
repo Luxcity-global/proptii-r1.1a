@@ -13,6 +13,7 @@ import emailService from '../../../services/emailService';
 import { useIsMobile } from '../ui/use-mobile';
 import TenantPageHeader from '../ui/TenantPageHeader';
 import { MobileAccordionCard } from '../../common/MobileAccordionCard';
+import { useAgentPrototypeStore } from '../../../services/agentPrototypeStore';
 import '../../../styles/tenantViewings.css';
 import '../../../styles/tenantModals.css';
 import { DateInput } from '../../ui/DateInput';
@@ -111,6 +112,7 @@ function statusLabel(status: string): string {
 const Viewings: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const { savedProperties } = useSavedProperties();
+  const { state: agentState, confirmResidentNotice } = useAgentPrototypeStore();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ViewingsTab>('upcoming');
@@ -1091,6 +1093,84 @@ const Viewings: React.FC = () => {
           </div>
         ) : (
           <>
+            {agentState.residentNotices.length > 0 && (
+              <div
+                style={{
+                  background: '#FFFBEB',
+                  border: '1px solid #FDE68A',
+                  borderRadius: 16,
+                  padding: '16px 20px',
+                  marginBottom: 18,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <AlertCircle size={18} color="#B45309" />
+                  <strong style={{ color: '#92400E', fontSize: 14 }}>
+                    24-Hour Written Home Access Notice from {agentState.agencyProfile.name}
+                  </strong>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {agentState.residentNotices.map((notice) => (
+                    <div
+                      key={notice.id}
+                      style={{
+                        background: '#FFFFFF',
+                        border: '1px solid #FDE68A',
+                        borderRadius: 12,
+                        padding: '12px 14px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 220 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13, color: '#1E293B' }}>
+                          {notice.propertyAddress} · {notice.requestedSlot}
+                        </div>
+                        <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#475569' }}>
+                          {notice.message}
+                        </p>
+                      </div>
+                      {notice.confirmedAt ? (
+                        <span
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: 999,
+                            background: '#DCFCE7',
+                            color: '#15803D',
+                            fontSize: 12,
+                            fontWeight: 700,
+                          }}
+                        >
+                          Time Confirmed
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => confirmResidentNotice(notice.id)}
+                          style={{
+                            minHeight: 44,
+                            padding: '0 16px',
+                            borderRadius: 10,
+                            border: 'none',
+                            background: '#136C9E',
+                            color: '#FFFFFF',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Confirm Time Works
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="tn-vw-kpis">
               <div className="tn-vw-kpi">
                 <div className="tn-vw-kpi-top">

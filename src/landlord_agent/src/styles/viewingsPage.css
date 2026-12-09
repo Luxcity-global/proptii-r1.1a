@@ -688,6 +688,8 @@
 }
 
 .ll-vw-modal {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 440px;
   background: #fff;
@@ -695,7 +697,7 @@
   border: 1px solid #e2e8f0;
   box-shadow: 0 24px 48px rgba(15, 23, 42, 0.2);
   overflow: hidden;
-  max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
 }

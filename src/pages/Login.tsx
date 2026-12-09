@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 import { trackEvent } from '../utils/analytics';
+import { getAgentPrototypeState } from '../services/agentPrototypeStore';
 
 function opensTenantPassport(path: string): boolean {
   const pathname = path.split('?')[0];
@@ -95,13 +96,17 @@ export const LoginPage: React.FC = () => {
       let targetPath = hasRole || isAdminDest || isInviteDest ? from : '/select-role';
 
       if (hasRole && !isAdminDest) {
-        const isLandlord = user.roles.includes('landlord') || user.roles.includes('agent');
+        const isAgentOnly = user.roles.includes('agent') && !user.roles.includes('landlord');
+        const isLandlord = user.roles.includes('landlord');
         const isTenant = user.roles.includes('tenant');
         const isHomeowner = user.roles.includes('homeowner');
+        const agentDest = getAgentPrototypeState().agencyProfile.onboarded ? '/agent' : '/agent/onboarding';
 
-        if (isLandlord && !opensTenantPassport(from) && (from === '/' || from === '/dashboard' || from.startsWith('/dashboard/'))) {
+        if (isAgentOnly && !opensTenantPassport(from) && (from === '/' || from === '/dashboard' || from.startsWith('/dashboard/') || from === '/landlord' || from.startsWith('/landlord/'))) {
+          targetPath = agentDest;
+        } else if (isLandlord && !opensTenantPassport(from) && (from === '/' || from === '/dashboard' || from.startsWith('/dashboard/'))) {
           targetPath = '/landlord';
-        } else if (isTenant && (from === '/' || from === '/landlord' || from.startsWith('/landlord/'))) {
+        } else if (isTenant && (from === '/' || from === '/landlord' || from.startsWith('/landlord/') || from === '/agent' || from.startsWith('/agent/'))) {
           targetPath = '/dashboard';
         } else if (isHomeowner && (from === '/' || from === '/dashboard' || from === '/landlord')) {
           targetPath = '/homeowner/dashboard';

@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Download, MessageSquare, Plus, Search, Settings, Sparkles, Edit, X, Loader2, ChevronDown } from 'lucide-react';
 import { useMessagingContext } from '../../../contexts/MessagingContext';
@@ -516,21 +517,21 @@ export const TenantInbox: React.FC<TenantInboxProps> = ({
       </div>
 
       {/* ── New Message compose modal ──────────────────────────────────────── */}
-      {showCompose && (
+      {showCompose && typeof document !== 'undefined' && createPortal(
         <div
-          style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)', padding: 16 }}
+          style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.45)', backdropFilter: 'blur(4px)', padding: 16 }}
           onClick={e => { if (e.target === e.currentTarget) setShowCompose(false); }}
         >
-          <div style={{ background: '#fff', borderRadius: 24, padding: '28px 30px 32px', width: '100%', maxWidth: 440, boxShadow: '0 24px 60px rgba(0,0,0,0.2)', fontFamily: 'Archivo,sans-serif' }}>
+          <div style={{ position: 'relative', zIndex: 2, background: '#fff', borderRadius: 24, padding: '28px 30px 32px', width: '100%', maxWidth: 440, maxHeight: '90dvh', overflowY: 'auto', boxShadow: '0 24px 60px rgba(0,0,0,0.2)', fontFamily: 'Archivo,sans-serif' }}>
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <div>
                 <p style={{ fontSize: 18, fontWeight: 700, color: '#1e293b', margin: 0 }}>New Message</p>
                 <p style={{ fontSize: 13, color: '#64748b', margin: '2px 0 0' }}>Start a conversation with a tenant</p>
               </div>
-              <button type="button" onClick={() => setShowCompose(false)}
-                style={{ width: 32, height: 32, borderRadius: '50%', border: '1px solid #e2e8f0', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748b' }}>
-                <X size={15} />
+              <button type="button" onClick={() => setShowCompose(false)} aria-label="Close modal"
+                style={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid #e2e8f0', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748b', flexShrink: 0 }}>
+                <X size={18} />
               </button>
             </div>
 
@@ -657,7 +658,8 @@ export const TenantInbox: React.FC<TenantInboxProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

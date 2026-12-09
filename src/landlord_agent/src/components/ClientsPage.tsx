@@ -687,7 +687,7 @@ export function ClientsPage({
       {/* ========================================================================= */}
       {/* MAIN CONTENT DASHBOARD BODY                                               */}
       {/* ========================================================================= */}
-      <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-[1720px] mx-auto w-full pb-24 lg:pb-8">
+      <div className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-[1720px] mx-auto w-full pb-24 lg:pb-8">
         {/* SEGMENTED SWITCHER: STRICTLY NO LANDLORD TAB AS REQUESTED */}
         <div className="mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="inline-flex items-center p-1 bg-slate-100/90 rounded-2xl border border-slate-200/80 gap-1.5 shadow-subtle self-start">
@@ -1390,7 +1390,7 @@ export function ClientsPage({
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       {/* ========================================================================= */}
       {/* SLIDE-OVER DETAIL DRAWER (EXACT REPLICA FROM AGENT CLIENTS.HTML)          */}

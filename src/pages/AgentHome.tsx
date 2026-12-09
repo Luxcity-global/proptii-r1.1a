@@ -24,17 +24,15 @@ const AgentHome = () => {
   }, []);
 
   const handleGoToDashboard = () => {
-    window.location.href = '/landlord';
+    navigate('/agent');
   };
 
   const handleAddProperty = () => {
-    localStorage.setItem('startScreen', 'property-setup-step1');
-    window.location.href = '/landlord?start=property-setup-step1';
+    navigate('/agent/properties?add=1');
   };
 
   const handleSetupProfile = () => {
-    localStorage.setItem('startScreen', 'company-profile-setup');
-    window.location.href = '/landlord?start=company-profile-setup';
+    navigate('/agent/onboarding');
   };
 
   return (

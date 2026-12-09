@@ -1280,6 +1280,8 @@
 }
 
 .ll-docs-attach-modal {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 520px;
   background: #fff;
@@ -1287,7 +1289,7 @@
   border: 1px solid var(--ll-border);
   box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
   padding: 22px 24px;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
 }
 

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { setRole } from '../services/roleService';
-import type { UserRole } from '../services/roleService';
+import { setRole, type UserRole } from '../services/roleService';
+import { getAgentPrototypeState } from '../services/agentPrototypeStore';
 
 /**
  * RoleSelect — shown to authenticated users with no role assigned yet.
@@ -24,7 +24,13 @@ const RoleSelect: React.FC = () => {
   React.useEffect(() => {
     if (!isLoading && user?.roleResolved && user.roles && user.roles.length > 0) {
       const primaryRole = user.roles[0];
-      const target = primaryRole === 'landlord' || primaryRole === 'agent' ? '/landlord' : '/dashboard';
+      const agentDest = getAgentPrototypeState().agencyProfile.onboarded ? '/agent' : '/agent/onboarding';
+      const target =
+        primaryRole === 'agent'
+          ? agentDest
+          : primaryRole === 'landlord'
+            ? '/landlord'
+            : '/dashboard';
       navigate(target, { replace: true });
     }
   }, [user, isLoading, navigate]);
@@ -59,9 +65,11 @@ const RoleSelect: React.FC = () => {
       return;
     }
 
-    navigate(role === 'landlord' || role === 'agent' ? '/landlord' : '/dashboard', {
-      replace: true,
-    });
+    const agentDest = getAgentPrototypeState().agencyProfile.onboarded ? '/agent' : '/agent/onboarding';
+    navigate(
+      role === 'agent' ? agentDest : role === 'landlord' ? '/landlord' : '/dashboard',
+      { replace: true },
+    );
     setSaving(false);
   };
 

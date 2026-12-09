@@ -52,4 +52,21 @@ describe('clientListings', () => {
 
     expect(rows.map((row) => row.id)).toEqual(['one', 'two']);
   });
+
+  it('uses canonical property rent when the tenant record has a stale rentAmount', () => {
+    const rows = clientListings(
+      [{
+        id: 'amina',
+        name: 'Amina Hassan',
+        email: 'amina@example.com',
+        propertyId: 'park-lane-45',
+        propertyAddress: '45 Park Lane',
+        rentAmount: 2200,
+      }],
+      [{ id: 'park-lane-45', address: '45 Park Lane', rent: 3500, tenantId: 'amina' }],
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].rentAmount).toBe(3500);
+  });
 });

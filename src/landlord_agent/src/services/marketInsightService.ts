@@ -183,8 +183,14 @@ class MarketInsightService {
       });
 
       if (insightsToSave.length > 0) {
-        // Send bulk create to backend
-        await apiService.post('/insights/bulk-create', { insights: insightsToSave.slice(0, 10) });
+        try {
+          sessionStorage.setItem(
+            'proptii_regulatory_insights_cache',
+            JSON.stringify(insightsToSave.slice(0, 10)),
+          );
+        } catch {
+          // Ignore storage quota errors in private browsing
+        }
       }
 
       return Math.min(insightsToSave.length, 10);
