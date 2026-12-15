@@ -1,5 +1,5 @@
 /**
- * useProperties — single source of truth for the authenticated landlord's property list.
+ * useProperties - single source of truth for the authenticated landlord's property list.
  *
  * Same event-driven pattern as useTenants: fetch on mount, re-fetch on invalidate().
  * No polling.

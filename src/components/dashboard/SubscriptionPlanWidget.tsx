@@ -11,7 +11,7 @@ function normalizePlanId(plan: string | null): PlanId {
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -28,7 +28,7 @@ function statusBadge(status: string | null, planId: PlanId): string {
   return status ?? 'No subscription';
 }
 
-/** Dashboard card — current plan and included features from plans.ts. */
+/** Dashboard card - current plan and included features from plans.ts. */
 const SubscriptionPlanWidget: React.FC = () => {
   const {
     plan,

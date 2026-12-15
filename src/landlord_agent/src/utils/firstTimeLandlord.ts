@@ -1,5 +1,5 @@
 /**
- * H3 — first-time landlord detection helpers.
+ * H3 - first-time landlord detection helpers.
  * Stable rule: an authenticated landlord with zero portfolio properties is first-time.
  */
 import type { Property } from '../types';

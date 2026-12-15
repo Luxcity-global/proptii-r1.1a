@@ -1,4 +1,4 @@
-/* Search results page — scoped to .sr-page */
+/* Search results page - scoped to .sr-page */
 
 .sr-page {
   --sr-brand: #136c9e;
@@ -10,7 +10,7 @@
   --sr-muted: #64748b;
   --sr-border: #e2e8f0;
   --sr-bg: #f8fafc;
-  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
   color: var(--sr-text);
   background: var(--sr-bg);
   min-height: 100vh;
@@ -24,7 +24,7 @@
 .sr-page h3,
 .sr-page h4,
 .sr-page .sr-display {
-  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Archivo', sans-serif;
 }
 
 .sr-inner {

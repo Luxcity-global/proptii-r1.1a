@@ -234,7 +234,7 @@ const SignatureCaptureModal: React.FC<SignatureCaptureModalProps> = ({ isOpen, d
                         >
                           {typedName.trim() || 'Your Signature'}
                         </span>
-                        <span className="text-[9px] font-mono text-slate-400 mt-1">{option.label}</span>
+                        <span className="text-[9px] font-nunito-sans text-slate-400 mt-1">{option.label}</span>
                       </button>
                     );
                   })}

@@ -1,5 +1,5 @@
 /**
- * InviteTenant — send a branded invitation email to a prospective tenant.
+ * InviteTenant - send a branded invitation email to a prospective tenant.
  *
  * What it does:
  *   1. Sends a branded HTML email via POST /api/email/send
@@ -7,7 +7,7 @@
  *      so it appears under the Invitations tab immediately
  *
  * What it does NOT do:
- *   - Create a partial tenant record (removed — the tenant collection only
+ *   - Create a partial tenant record (removed - the tenant collection only
  *     receives complete, active records; pending invites live in tenant_invitations)
  *
  * The tenant appears in the landlord's Clients → Invitations tab as "pending"
@@ -223,8 +223,8 @@ export function InviteTenant({
         resolvedLandlordName || undefined
       );
       const subject = resolvedLandlordName
-        ? `${resolvedLandlordName} invited you to join as a tenant — ${selectedProperty.address}`
-        : `You've been invited to join as a tenant — ${selectedProperty.address}`;
+        ? `${resolvedLandlordName} invited you to join as a tenant - ${selectedProperty.address}`
+        : `You've been invited to join as a tenant - ${selectedProperty.address}`;
 
       setGeneratedInviteLink(inviteLink);
 
@@ -541,7 +541,7 @@ export function InviteTenant({
               </p>
               <p>
                 <span className="font-medium">Subject:</span> You've been invited to join as a
-                tenant — {selectedProperty.address}
+                tenant - {selectedProperty.address}
               </p>
               <p>
                 <span className="font-medium">Property:</span> {selectedProperty.address}

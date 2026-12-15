@@ -1,8 +1,8 @@
 /**
- * documentService — talks to POST/GET/PATCH/DELETE /api/documents
+ * documentService - talks to POST/GET/PATCH/DELETE /api/documents
  *
  * Documents live in the landlord_documents Firestore collection.
- * propertyId is optional — null = unassigned.
+ * propertyId is optional - null = unassigned.
  */
 import { getResolvedApiBaseUrl } from '../../../config/apiBaseUrl';
 import { getAccessTokenForApiRequest } from '../../../services/msalAccessToken';

@@ -1,17 +1,17 @@
 /**
- * AddTenant — matches the index11.html design system.
+ * AddTenant - matches the index11.html design system.
  *
  * Layout: left stepper sidebar + right form card (same as index11.html screen-grid).
  * Typography: Archivo headings, Nunito Sans body (via CSS classes).
  * Colours: --primary-blue #136C9E, --primary-orange #DC5F12.
  *
  * Flow:
- *   Step 0 — Mode select        (single vs bulk)
- *   Step 1 — Personal details   (name / email / phone)
- *   Step 2 — Tenancy terms      (property / rent / dates)
- *   Step 3 — Additional details (emergency / employment / notes, skippable)
- *   Summary — dossier card for review before final POST
- *   Success — confirmation after confirmed backend write
+ *   Step 0 - Mode select        (single vs bulk)
+ *   Step 1 - Personal details   (name / email / phone)
+ *   Step 2 - Tenancy terms      (property / rent / dates)
+ *   Step 3 - Additional details (emergency / employment / notes, skippable)
+ *   Summary - dossier card for review before final POST
+ *   Success - confirmation after confirmed backend write
  */
 import React, { useState, useEffect } from 'react';
 import {
@@ -65,7 +65,7 @@ function fromISO(s: string): Date | null {
 }
 function fmtDate(s: string): string {
   const d = fromISO(s);
-  if (!d) return '—';
+  if (!d) return '-';
   return d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
 }
 function blank(prefillEmail?: string, preselectedPropertyId?: string): FormData {
@@ -214,7 +214,7 @@ function Shell({ title, sub, view, stepIndex, done, onBack, onNavStep, onClose, 
       <main className="flex-1 flex items-start justify-center px-4 pt-10 pb-16">
         <div className="flex items-start justify-center gap-9 w-full max-w-[1060px]">
 
-          {/* Stepper sidebar — hidden on summary/success */}
+          {/* Stepper sidebar - hidden on summary/success */}
           {view !== 'success' && (
             <aside className="hidden md:block w-[280px] shrink-0 sticky top-[88px]"
               style={{ background:'white', borderRadius:28, boxShadow:'0 20px 45px -12px rgba(19,108,158,0.08),0 4px 16px -2px rgba(0,0,0,0.04)', padding:'24px 16px' }}>
@@ -354,7 +354,7 @@ export function AddTenant({ properties, existingTenants, onSave, onBack, onBulkI
   }
   function handleReview(skip=false) {
     if (skip) {
-      // Skip the summary — go straight to confirm & POST
+      // Skip the summary - go straight to confirm & POST
       setDone(prev => ({...prev, step3: true}));
       setErrors({}); setGE(null);
       // Run the confirm flow directly without showing the review screen
@@ -560,7 +560,7 @@ export function AddTenant({ properties, existingTenants, onSave, onBack, onBulkI
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4 text-[13px]">
               {[
-                ['Assigned Property', property?.address || '—'],
+                ['Assigned Property', property?.address || '-'],
                 ['Agreed Rent', `£${parseFloat(form.rentAmount||'0').toLocaleString('en-GB')} / ${form.paymentFrequency}`],
                 ['Lease Duration', `${fmtDate(form.leaseStart)} – ${fmtDate(form.leaseEnd)}`],
                 ['First Payment Due', fmtDate(form.firstPaymentDate)],
@@ -614,14 +614,14 @@ export function AddTenant({ properties, existingTenants, onSave, onBack, onBulkI
             </div>
           </div>
 
-          {/* Section divider — Tenancy */}
+          {/* Section divider - Tenancy */}
           <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.06em] text-[#475569] border-b border-dashed border-[#e2e8f0] pb-1.5 mb-3 mt-1"
             style={{fontFamily:'Archivo,sans-serif'}}>
             <Home size={14} className="text-[#64748b]"/> Tenancy
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-4 text-[13px] mb-4">
             {[
-              ['Property', property?.address || '—'],
+              ['Property', property?.address || '-'],
               ['Monthly rent', `£${parseFloat(form.rentAmount||'0').toLocaleString('en-GB')}`],
               ['Frequency', freqMap[form.paymentFrequency]||'Monthly'],
               ['First payment', fmtDate(form.firstPaymentDate)],
@@ -703,7 +703,7 @@ export function AddTenant({ properties, existingTenants, onSave, onBack, onBulkI
   return (
     <Shell
       title={ view==='step1' ? "Who is the tenant?" : view==='step2' ? "Tenancy terms" : "Additional details" }
-      sub={ view==='step1' ? "Personal details" : view==='step2' ? "Lease and payment details" : "Optional — skip if unknown" }
+      sub={ view==='step1' ? "Personal details" : view==='step2' ? "Lease and payment details" : "Optional - skip if unknown" }
       view={view} stepIndex={stepIndex} done={done}
       onBack={shellBack} onNavStep={shellNavStep} onClose={onBack} globalError={globalError}
     >

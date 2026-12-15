@@ -5,12 +5,12 @@
  * Uses the shared UK property catalogue for type hierarchy and amenities.
  *
  * Steps:
- *   1 — Property Type (residential cards + subtype chips; commercial/land keep hierarchy)
- *   2 — Property Details (conditional form + letting terms)
- *   3 — Features & Amenities
- *   4 — Photos & Notes
- *   5 — Compliance
- *   6 — Review & Publish
+ *   1 - Property Type (residential cards + subtype chips; commercial/land keep hierarchy)
+ *   2 - Property Details (conditional form + letting terms)
+ *   3 - Features & Amenities
+ *   4 - Photos & Notes
+ *   5 - Compliance
+ *   6 - Review & Publish
  *
  * Design system: Archivo headings, Nunito Sans body, primary #136C9E, accent #DC5F12.
  */
@@ -131,7 +131,7 @@ export interface WizardPropertyData {
   landAccess?: string;
   landUtilities?: string;
   boundaries?: string;
-  /** @deprecated Prefer complianceDocuments — kept for legacy draft sync */
+  /** @deprecated Prefer complianceDocuments - kept for legacy draft sync */
   uploadedDocuments: File[];
   complianceDocuments: WizardComplianceDocuments;
   /** Listing-time deposit commitment (replaces deposit-protection upload) */
@@ -1964,7 +1964,7 @@ export function AddPropertyWizard({
                     <Upload size={32} className="mx-auto mb-3 text-[#94a3b8]" />
                     <p className="text-[14px] font-semibold text-[#334155]"
                       style={{ fontFamily: 'Archivo,sans-serif' }}>Drag & drop or click to upload</p>
-                    <p className="text-[12px] text-[#64748b] mt-1">JPG, PNG, HEIC — max 10MB each</p>
+                    <p className="text-[12px] text-[#64748b] mt-1">JPG, PNG, HEIC - max 10MB each</p>
                   </div>
                   <input ref={fileInputRef} type="file" multiple accept="image/*"
                     className="hidden" onChange={(e) => addImages(e.target.files)} />
@@ -2035,7 +2035,7 @@ export function AddPropertyWizard({
                     value={form.additionalNotes}
                     onChange={(e) => sf('additionalNotes', e.target.value)}
                     rows={4}
-                    placeholder="Internal notes — not shown on the public listing…"
+                    placeholder="Internal notes - not shown on the public listing…"
                     className={`${INP} h-auto py-3 resize-y min-h-[96px]`}
                     style={{ lineHeight: 1.5 }}
                   />
@@ -2107,7 +2107,7 @@ export function AddPropertyWizard({
                           className="text-[16px] font-bold text-[#1e293b] break-words"
                           style={{ fontFamily: 'Archivo,sans-serif', overflowWrap: 'anywhere' }}
                         >
-                          {form.address || '—'}
+                          {form.address || '-'}
                         </p>
                         <p className="text-[13px] text-[#64748b] mt-0.5 break-words">
                           {subtypeLabel(form.propertySubtype || form.propertyType || '')}
@@ -2135,20 +2135,20 @@ export function AddPropertyWizard({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {(detailsForm === 'residential'
                       ? [
-                          { label: 'Bedrooms', value: form.bedrooms || '—' },
-                          { label: 'Bathrooms', value: form.bathrooms || '—' },
-                          { label: 'Sq Ft', value: form.squareFootage || '—' },
+                          { label: 'Bedrooms', value: form.bedrooms || '-' },
+                          { label: 'Bathrooms', value: form.bathrooms || '-' },
+                          { label: 'Sq Ft', value: form.squareFootage || '-' },
                         ]
                       : detailsForm === 'commercial'
                         ? [
-                            { label: 'Floor area', value: form.squareFootage || '—' },
-                            { label: 'Floors', value: form.numberOfFloors || '—' },
-                            { label: 'Use', value: form.propertyUse || '—' },
+                            { label: 'Floor area', value: form.squareFootage || '-' },
+                            { label: 'Floors', value: form.numberOfFloors || '-' },
+                            { label: 'Use', value: form.propertyUse || '-' },
                           ]
                         : [
-                            { label: 'Land area', value: form.landArea || '—' },
-                            { label: 'Planning', value: form.planningStatus || '—' },
-                            { label: 'Access', value: form.landAccess || '—' },
+                            { label: 'Land area', value: form.landArea || '-' },
+                            { label: 'Planning', value: form.planningStatus || '-' },
+                            { label: 'Access', value: form.landAccess || '-' },
                           ]
                     ).map(({ label, value }) => (
                       <div key={label} className="bg-white rounded-[12px] border border-[#e2e8f0] p-3 text-center">

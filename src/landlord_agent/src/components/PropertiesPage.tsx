@@ -106,7 +106,7 @@ function cityFromAddress(address: string): string {
 }
 
 /**
- * PropImg — property cover image with shimmer skeleton, lazy loading,
+ * PropImg - property cover image with shimmer skeleton, lazy loading,
  * blur-up fade-in, and onError fallback. Zero external dependencies.
  */
 function PropImg({ src, alt }: { src: string; alt: string }) {
@@ -117,7 +117,7 @@ function PropImg({ src, alt }: { src: string; alt: string }) {
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {/* Shimmer skeleton — visible until image loads */}
+      {/* Shimmer skeleton - visible until image loads */}
       {!loaded && (
         <div
           aria-hidden="true"
@@ -164,7 +164,7 @@ function timeAgo(date?: Date | string | number | null): string {
 
 function formatLeaseDate(value?: Date | string | number | null): string {
   const d = asDate(value);
-  if (!d) return '—';
+  if (!d) return '-';
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -919,7 +919,7 @@ export function PropertiesPage({
                 type="button"
                 className="ll-props-btn-insights hidden lg:inline-flex"
                 onClick={onEnrichProperties}
-                title="Review and enrich your property listings — add photos, documents and missing details"
+                title="Review and enrich your property listings - add photos, documents and missing details"
               >
                 <span className="ll-props-insights-icon">
                   <Sparkles size={12} />
@@ -1341,7 +1341,7 @@ export function PropertiesPage({
                         </td>
                         <td className="ll-props-rent">£{(property.rent || 0).toLocaleString()}</td>
                         <td className={`ll-props-lease${status === 'expiring' ? ' expiring' : ''}`}>
-                          {tenant ? formatLeaseDate(tenant.leaseEnd) : '—'}
+                          {tenant ? formatLeaseDate(tenant.leaseEnd) : '-'}
                         </td>
                         <td className="right">
                           <div className="ll-props-row-actions">
@@ -1390,7 +1390,7 @@ export function PropertiesPage({
                     fields={[
                       { label: 'Tenant', value: tenant ? tenant.name : 'No tenant' },
                       { label: 'Rent/Month', value: `£${(property.rent || 0).toLocaleString()}` },
-                      { label: 'Lease End', value: tenant ? formatLeaseDate(tenant.leaseEnd) : '—' },
+                      { label: 'Lease End', value: tenant ? formatLeaseDate(tenant.leaseEnd) : '-' },
                       { label: 'Address', value: property.address },
                     ]}
                     actions={[
@@ -1522,7 +1522,7 @@ export function PropertiesPage({
                               : status === 'renovation'
                                 ? 'Property is currently being renovated.'
                                 : status === 'draft'
-                                  ? 'Saved as draft — not live on the market.'
+                                  ? 'Saved as draft - not live on the market.'
                                   : 'No current tenant'}
                           </div>
                         </>

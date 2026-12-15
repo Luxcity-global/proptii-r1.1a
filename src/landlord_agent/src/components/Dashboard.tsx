@@ -276,7 +276,7 @@ function DashboardOverviewHeader({
   onViewMessages?: () => void;
   addLabel?: string;
   showInsights?: boolean;
-  /** H3 empty portfolio — always show Welcome, not Welcome back */
+  /** H3 empty portfolio - always show Welcome, not Welcome back */
   forceFirstVisitGreeting?: boolean;
 }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -292,7 +292,7 @@ function DashboardOverviewHeader({
   const greeting = resolveLandlordGreeting(isFirstVisit, userName);
 
   useEffect(() => {
-    // Don't mark visited while still on the first-time empty portfolio —
+    // Don't mark visited while still on the first-time empty portfolio -
     // keep "Welcome" until they add a property and return to the normal dashboard.
     if (!forceFirstVisitGreeting) markLandlordVisited();
   }, [forceFirstVisitGreeting]);
@@ -1070,7 +1070,7 @@ export function Dashboard({
     );
   }
 
-  // H3 — first-time landlords (no properties) get a single primary CTA + checklist.
+  // H3 - first-time landlords (no properties) get a single primary CTA + checklist.
   if (isFirstTimeLandlord(properties)) {
     return (
       <DashboardGlobalEmpty
@@ -1158,7 +1158,7 @@ export function Dashboard({
                 </div>
                 <h3>{userName}</h3>
                 <div className="profile-email ll-profile-email" title={userProfile?.email || ""}>
-                  {userProfile?.email || "—"}
+                  {userProfile?.email || "-"}
                 </div>
                 <div className="profile-phone ll-profile-phone">
                   {userProfile?.phone || "Phone not provided"}
@@ -1361,7 +1361,7 @@ export function Dashboard({
                       type="button"
                       className="doc-chip ll-doc-chip"
                       onClick={() => onViewDocuments ? onViewDocuments(doc.id) : (doc.property && onManageDocuments(doc.property))}
-                      title={doc.type ? `${doc.name} — ${doc.type}` : doc.name}
+                      title={doc.type ? `${doc.name} - ${doc.type}` : doc.name}
                     >
                       <div className={`doc-chip-icon ll-doc-icon ${docBadgeClass(doc.type)}`}>
                         {docExtLabel(doc.type, doc.name)}
@@ -1404,7 +1404,7 @@ export function Dashboard({
                       >
                         <div>
                           <div className="font-archivo text-base font-bold text-[#14385C]">
-                            £{offer.offerAmount.toLocaleString()} — {prop?.address || "Property Sale"}
+                            £{offer.offerAmount.toLocaleString()} - {prop?.address || "Property Sale"}
                           </div>
                           <div className="text-xs text-slate-600">
                             Buyer: <strong>{buyer?.name || "Verified Buyer"}</strong> ·{" "}
@@ -1415,7 +1415,7 @@ export function Dashboard({
                           <SaleDecisionActions offerId={offer.id} />
                         ) : (
                           <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 self-start sm:self-center">
-                            Accepted — Agent Issuing Sale Agreed Summary
+                            Accepted - Agent Issuing Sale Agreed Summary
                           </span>
                         )}
                       </div>

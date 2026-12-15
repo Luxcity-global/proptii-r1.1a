@@ -382,7 +382,7 @@ export function TenantDetails({ tenant, onBack, onEdit, onMessage, onTenantUpdat
       <ClientDetailsDrawer
         initials="?"
         name="Tenant not found"
-        statusLabel="—"
+        statusLabel="-"
         statusTone="idle"
         subtitle="This record is no longer available"
         tabs={[{ id: 'overview', label: 'Overview' }]}
@@ -424,7 +424,7 @@ export function TenantDetails({ tenant, onBack, onEdit, onMessage, onTenantUpdat
     emergencyContact: tenant.emergencyContact,
     notes: liveTenant?.notes || (tenant as Tenant & { notes?: string }).notes || '',
     maintenanceRequests: [],
-    // Documents are managed via managedDocuments state — this field is for legacy compat only
+    // Documents are managed via managedDocuments state - this field is for legacy compat only
     documents: (tenant as Tenant & { documents?: TenantDocument[] }).documents || []
   };
 
@@ -533,7 +533,7 @@ export function TenantDetails({ tenant, onBack, onEdit, onMessage, onTenantUpdat
       const result = await uploadToFirebaseStorage(documentData.file, storagePath);
 
       if (!result.success || !result.url) {
-        throw new Error(result.error || 'Upload failed — no download URL returned');
+        throw new Error(result.error || 'Upload failed - no download URL returned');
       }
 
       // 2. Build the persisted document object
@@ -593,9 +593,9 @@ export function TenantDetails({ tenant, onBack, onEdit, onMessage, onTenantUpdat
   };
 
   const formatDate = (date: Date | string | null | undefined): string => {
-    if (!date) return '—';
+    if (!date) return '-';
     const d = date instanceof Date ? date : new Date(date as any);
-    if (isNaN(d.getTime())) return '—';
+    if (isNaN(d.getTime())) return '-';
     return d.toLocaleDateString('en-GB', {
       day: 'numeric',
       month: 'short',
@@ -654,13 +654,13 @@ const asDate = (value: unknown): Date | null => {
 
   const formatDateSafe = (value: unknown) => {
     const date = asDate(value);
-    return date ? formatDate(date) : '—';
+    return date ? formatDate(date) : '-';
   };
 
   const termLabel = (start: unknown, end: unknown) => {
     const from = asDate(start);
     const to = asDate(end);
-    if (!from || !to) return '—';
+    if (!from || !to) return '-';
     const months = Math.max(1, Math.round((to.getTime() - from.getTime()) / (30.44 * 86400000)));
     return `${months} Month${months === 1 ? '' : 's'}`;
   };
@@ -751,11 +751,11 @@ const asDate = (value: unknown): Date | null => {
               <div className="ll-cd-grid">
                 <div className="ll-cd-field">
                   <span>Email Address</span>
-                  <strong className="is-mono">{displayTenant.email || '—'}</strong>
+                  <strong className="is-mono">{displayTenant.email || '-'}</strong>
                 </div>
                 <div className="ll-cd-field">
                   <span>Direct Phone (UK)</span>
-                  <strong className="is-mono">{displayTenant.phone || '—'}</strong>
+                  <strong className="is-mono">{displayTenant.phone || '-'}</strong>
                 </div>
               </div>
               <div className="ll-cd-field">
@@ -771,16 +771,16 @@ const asDate = (value: unknown): Date | null => {
                   <div className="ll-cd-grid">
                     <div className="ll-cd-field">
                       <span>Contact Name</span>
-                      <strong>{displayTenant.emergencyContact.name || '—'}</strong>
+                      <strong>{displayTenant.emergencyContact.name || '-'}</strong>
                     </div>
                     <div className="ll-cd-field">
                       <span>Relationship</span>
-                      <strong>{displayTenant.emergencyContact.relationship || '—'}</strong>
+                      <strong>{displayTenant.emergencyContact.relationship || '-'}</strong>
                     </div>
                   </div>
                   <div className="ll-cd-field">
                     <span>Emergency Phone (UK)</span>
-                    <strong className="is-mono">{displayTenant.emergencyContact.phone || '—'}</strong>
+                    <strong className="is-mono">{displayTenant.emergencyContact.phone || '-'}</strong>
                   </div>
                 </>
               ) : (
@@ -804,7 +804,7 @@ const asDate = (value: unknown): Date | null => {
                 <div className="ll-cd-field">
                   <span>Security Deposit Held</span>
                   <strong className="is-green">
-                    {displayTenant.depositAmount ? formatCurrency(displayTenant.depositAmount) : '—'}
+                    {displayTenant.depositAmount ? formatCurrency(displayTenant.depositAmount) : '-'}
                   </strong>
                 </div>
                 <div className="ll-cd-field">
@@ -1011,7 +1011,7 @@ const asDate = (value: unknown): Date | null => {
                 <div className="ll-cd-field">
                   <span>Document Type</span>
                   <strong>
-                    {identityDoc?.name || identityDoc?.type || (referencingStatus === 'complete' ? 'Identity document on file' : '—')}
+                    {identityDoc?.name || identityDoc?.type || (referencingStatus === 'complete' ? 'Identity document on file' : '-')}
                   </strong>
                 </div>
                 <div className="ll-cd-field">
@@ -1032,21 +1032,21 @@ const asDate = (value: unknown): Date | null => {
                   <div className="ll-cd-grid">
                     <div className="ll-cd-field">
                       <span>Verified Employer</span>
-                      <strong>{formData.employment?.companyDetails || '—'}</strong>
+                      <strong>{formData.employment?.companyDetails || '-'}</strong>
                     </div>
                     <div className="ll-cd-field">
                       <span>Position &amp; Role</span>
-                      <strong>{formData.employment?.jobPosition || '—'}</strong>
+                      <strong>{formData.employment?.jobPosition || '-'}</strong>
                     </div>
                   </div>
                   <div className="ll-cd-grid">
                     <div className="ll-cd-field">
                       <span>Verified monthly income</span>
-                      <strong className="is-green">{hasIncome ? formatCurrency(monthlyIncome) : '—'}</strong>
+                      <strong className="is-green">{hasIncome ? formatCurrency(monthlyIncome) : '-'}</strong>
                     </div>
                     <div className="ll-cd-field">
                       <span>Rent-to-income</span>
-                      <strong>{rentToIncome ? `${rentToIncome}%` : '—'}</strong>
+                      <strong>{rentToIncome ? `${rentToIncome}%` : '-'}</strong>
                     </div>
                   </div>
                 </>
@@ -1063,11 +1063,11 @@ const asDate = (value: unknown): Date | null => {
                 <div className="ll-cd-grid">
                   <div className="ll-cd-field">
                     <span>Current address</span>
-                    <strong>{formData.residential.currentAddress || '—'}</strong>
+                    <strong>{formData.residential.currentAddress || '-'}</strong>
                   </div>
                   <div className="ll-cd-field">
                     <span>Previous address</span>
-                    <strong>{formData.residential.previousAddress || '—'}</strong>
+                    <strong>{formData.residential.previousAddress || '-'}</strong>
                   </div>
                 </div>
               ) : (

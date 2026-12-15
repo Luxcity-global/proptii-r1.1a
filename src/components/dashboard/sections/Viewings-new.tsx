@@ -1377,7 +1377,7 @@ const Viewings: React.FC = () => {
                   <h2>No viewings scheduled yet</h2>
                   <p>
                     Once you request a viewing, it appears here. You can book <strong>in-person walkthroughs</strong> or{' '}
-                    <strong>virtual tours</strong> — agents typically confirm within 2–4 hours. Automated SMS and email
+                    <strong>virtual tours</strong> - agents typically confirm within 2–4 hours. Automated SMS and email
                     reminders keep you on track.
                   </p>
                   <div className="tn-vw-steps">
@@ -1531,7 +1531,7 @@ const Viewings: React.FC = () => {
                               {statusLabel(viewing.status)}
                             </span>
                           </td>
-                          <td>{viewing.property.agent?.name || '—'}</td>
+                          <td>{viewing.property.agent?.name || '-'}</td>
                           <td>{renderViewingActions(viewing, activeTab === 'upcoming')}</td>
                         </tr>
                       ))}
@@ -1560,7 +1560,7 @@ const Viewings: React.FC = () => {
                       fields={[
                         { label: 'Date', value: formatDate(viewing.viewingDetails.date) },
                         { label: 'Time', value: formatTime(viewing.viewingDetails.time) },
-                        { label: 'Agent', value: viewing.property.agent?.name || '—' },
+                        { label: 'Agent', value: viewing.property.agent?.name || '-' },
                         { label: 'Type', value: viewing.viewingDetails.type || 'In-Person' },
                       ]}
                       actions={[
@@ -1701,7 +1701,7 @@ const Viewings: React.FC = () => {
                 </p>
               </div>
 
-              {/* New date/time — stored in Firestore on submit (P2-1) */}
+              {/* New date/time - stored in Firestore on submit (P2-1) */}
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div>
                   <label className={`block ${isMobile ? 'text-xs' : 'text-sm'} font-medium text-gray-700 mb-1`}>
@@ -1753,7 +1753,7 @@ const Viewings: React.FC = () => {
                 />
                 <p className={`${isMobile ? 'text-[10px]' : 'text-xs'} text-gray-500 mt-1`}>
                   This message will be sent via email to{' '}
-                  <span className="font-mono tracking-wide">{maskEmail(rescheduleAgentEmail)}</span>
+                  <span className="font-nunito-sans tracking-wide">{maskEmail(rescheduleAgentEmail)}</span>
                 </p>
               </div>
 
@@ -1834,7 +1834,7 @@ const Viewings: React.FC = () => {
                 />
                 <p className={`${isMobile ? 'text-[10px]' : 'text-xs'} text-gray-500 mt-1`}>
                   This message will be sent via email to{' '}
-                  <span className="font-mono tracking-wide">{maskEmail(selectedViewing.property.agent.email)}</span>
+                  <span className="font-nunito-sans tracking-wide">{maskEmail(selectedViewing.property.agent.email)}</span>
                 </p>
               </div>
 

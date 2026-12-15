@@ -117,15 +117,17 @@ function SidebarContent({
         }}
         title="Back to Proptii Home"
       >
-        <img src="/images/Proptii ico.png" alt="Proptii" className="ll-sidebar-brand-icon" />
-        {!collapsed && (
-          <div className="flex flex-col items-start text-left min-w-0">
+        <span className="flex flex-col items-start gap-1.5 min-w-0">
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <img src="/images/Proptii ico.png" alt="Proptii" className="ll-sidebar-brand-icon" />
             <span className="ll-sidebar-brand-title leading-none">proptii</span>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#136C9E] mt-0.5">
+          </span>
+          {!collapsed && (
+            <span className="inline-flex items-center rounded-full bg-[#E8F3F8] px-2 py-0.5 font-archivo text-[10px] font-semibold uppercase tracking-wider text-[#136C9E]">
               Estate Agent
             </span>
-          </div>
-        )}
+          )}
+        </span>
       </button>
 
       <ul className="ll-sidebar-nav">
@@ -277,7 +279,7 @@ export const AgentPortalLayout: React.FC<AgentPortalLayoutProps> = ({
   return (
     <SidebarProvider>
       <div
-        className="flex min-h-[100dvh] w-full overflow-x-clip bg-[#F4F6FB]"
+        className="flex min-h-[100dvh] w-full overflow-x-clip bg-[#F4F6FB] font-nunito-sans"
         style={
           {
             '--sidebar-width': '252px',

@@ -79,7 +79,7 @@ import {
   mergeById,
 } from './data/agentTestPersona';
 
-// Heavy page-level components — lazy loaded to cut initial bundle
+// Heavy page-level components - lazy loaded to cut initial bundle
 const VacancyPrevention = lazy(() => import('./components/VacancyPrevention').then(m => ({ default: m.VacancyPrevention })));
 const ArrearsManagement = lazy(() => import('./components/ArrearsManagement').then(m => ({ default: m.ArrearsManagement })));
 const PortfolioInsights = lazy(() => import('./components/PortfolioInsights').then(m => ({ default: m.PortfolioInsights })));
@@ -357,7 +357,7 @@ export function AppContent() {
   useEffect(() => {
     const state = window.history.state as { proptiiScreen?: Screen; proptiiNavSection?: NavigationScreen } | null;
     // If the current history entry was pushed by us and has a known screen,
-    // let the popstate handler deal with it — don't override.
+    // let the popstate handler deal with it - don't override.
     if (state?.proptiiScreen && state.proptiiScreen !== 'main-app') return;
     const targetScreen = screenFromPathname(location.pathname);
     if (targetScreen) {
@@ -429,7 +429,7 @@ export function AppContent() {
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
   const [clientDetailsTab, setClientDetailsTab] = useState('overview');
   const editingTenantRef = React.useRef<Tenant | null>(null);
-  /** Email typed in TenantSelection — forwarded to AddTenant / InviteTenant as prefill */
+  /** Email typed in TenantSelection - forwarded to AddTenant / InviteTenant as prefill */
   const prefillEmailRef = React.useRef<string | undefined>(undefined);
   const [selectedLandlord, setSelectedLandlord] = useState<any | null>(null);
   const [selectedVacancyAlert, setSelectedVacancyAlert] = useState<VacancyRiskAlert | null>(null);
@@ -446,11 +446,11 @@ export function AppContent() {
   const [isSavingForTenant, setIsSavingForTenant] = useState(false);
   const [previousScreen, setPreviousScreen] = useState<Screen | null>(null);
   const [showTenantPopup, setShowTenantPopup] = useState(false);
-  /** IDs returned from a completed bulk property import — passed to the enrichment queue */
+  /** IDs returned from a completed bulk property import - passed to the enrichment queue */
   const importedPropertyIdsRef = React.useRef<string[]>([]);
   /** Where the enrichment queue was launched from: 'import' (post-CSV) or 'direct' (Properties page button) */
   const enrichmentSourceRef = React.useRef<'import' | 'direct'>('direct');
-  /** Vault documents (no property) — loaded lazily when Documents screen is first opened */
+  /** Vault documents (no property) - loaded lazily when Documents screen is first opened */
   const [unassignedDocuments, setUnassignedDocuments] = React.useState<LandlordDocument[]>([]);
   const unassignedLoadedRef = React.useRef(false);
   /** When true, DocumentsPage will auto-open its upload modal on next mount */
@@ -482,7 +482,7 @@ export function AppContent() {
   }, []);
 
   const getCachedAuthUser = useCallback((): { name?: string; email?: string; phone?: string; isAuthenticated: boolean } | null => {
-    // P1-5: Use shared AuthContext (hostUser) — never read from stale localStorage cache
+    // P1-5: Use shared AuthContext (hostUser) - never read from stale localStorage cache
     if (hostIsAuthenticated && hostUser) {
       return {
         name: hostUser.name || '',
@@ -495,14 +495,14 @@ export function AppContent() {
   }, [hostIsAuthenticated, hostUser]);
 
   const resolveManagerId = useCallback((): string | null => {
-    // P1-5: hostUser is the authoritative source — no localStorage fallbacks
+    // P1-5: hostUser is the authoritative source - no localStorage fallbacks
     if (hostUser?.id) return hostUser.id;
     if (userProfile && (userProfile as any).id) return (userProfile as any).id;
     return null;
   }, [hostUser, userProfile]);
 
   // Tenant list for non-ClientsPage consumers (Dashboard, PropertyDetails, etc.)
-  // ClientsPage has its own useTenants instance — these are intentionally separate.
+  // ClientsPage has its own useTenants instance - these are intentionally separate.
   // appPropertyIds via useMemo so the ref inside useTenants stays stable.
   const appUserId = resolveManagerId();
   const appPropertyIds = React.useMemo(() => properties.map(p => p.id), [properties]);
@@ -568,7 +568,7 @@ export function AppContent() {
     setIsAuthenticated(hostIsAuthenticated);
 
     // Signal authReady so token acquisition in API calls unblocks immediately
-    // when the host app resolves auth — without this the landlord app's API
+    // when the host app resolves auth - without this the landlord app's API
     // calls hang for the full 5 s timeout on every request.
     if (hostIsAuthenticated && !hostIsLoading) {
       import('../../services/authReady').then(({ notifyAuthReady }) => {
@@ -577,7 +577,7 @@ export function AppContent() {
     }
 
     // While host auth is still resolving, do not wipe portfolio state or force
-    // loading off — that caused a skeleton → empty flash on first paint.
+    // loading off - that caused a skeleton → empty flash on first paint.
     if (hostIsLoading) {
       return;
     }
@@ -644,7 +644,7 @@ export function AppContent() {
     const handleMessage = (event: MessageEvent) => {
       const data: any = (event as any).data;
 
-      // AUTH_STATE messages are no longer needed — auth is synced directly
+      // AUTH_STATE messages are no longer needed - auth is synced directly
       // from the shared AuthContext (hostUser). This branch is kept only to
       // avoid breaking any legacy callers that still send the message.
       if (data && data.type === 'AUTH_STATE') {
@@ -873,7 +873,7 @@ export function AppContent() {
   };
 
   // Upload images to Cloud Storage via the v2-backend storage endpoint.
-  // No client-side Firebase SDK fallback — if the backend is unavailable the
+  // No client-side Firebase SDK fallback - if the backend is unavailable the
   // error surfaces immediately rather than bypassing auth/ownership checks.
   const uploadPropertyImages = async (imageFiles: File[]): Promise<PropertyPhoto[]> => {
     if (imageFiles.length === 0) return [];
@@ -983,7 +983,7 @@ export function AppContent() {
           status: 'valid',
         });
       } else if (type === 'epc' && entry.epcRating) {
-        // Rating selected without file yet — still store rating metadata via a placeholder doc only if URL exists elsewhere
+        // Rating selected without file yet - still store rating metadata via a placeholder doc only if URL exists elsewhere
       }
     }
 
@@ -994,7 +994,7 @@ export function AppContent() {
   const createPropertyFromSetupData = (): Property => {
     const { propertyType, propertyDetails, amenities, images, additionalNotes, pendingTenants } = propertySetupData;
 
-    // Convert images to PropertyPhoto format — allow blob: preview URLs so the
+    // Convert images to PropertyPhoto format - allow blob: preview URLs so the
     // preview screen (screen 2) can display the images before they are uploaded.
     const photos: PropertyPhoto[] = images
       .filter((imageUrl) => !!imageUrl)
@@ -1089,7 +1089,7 @@ export function AppContent() {
   // section derived from the URL pathname.
   //
   // navigateToMainApp uses replaceState (not pushState) for sidebar tab switches
-  // so those don't pollute the back stack — only full-screen transitions are
+  // so those don't pollute the back stack - only full-screen transitions are
   // true history entries.
 
   React.useEffect(() => {
@@ -1159,7 +1159,7 @@ export function AppContent() {
   };
 
   /**
-   * Navigate to a main-app section atomically — sets currentScreen + navigationScreen
+   * Navigate to a main-app section atomically - sets currentScreen + navigationScreen
    * and updates the URL. Uses replaceState so sidebar tab switches don't
    * accumulate in the back stack (only full-screen transitions do).
    */
@@ -1179,7 +1179,7 @@ export function AppContent() {
     if (!isEmbeddedInParent()) {
       const path = SCREEN_TO_PATH[section] || '/dashboard';
       const targetUrl = `/landlord${path === '/' ? '' : path}`;
-      // replaceState — sidebar switches don't add to back stack
+      // replaceState - sidebar switches don't add to back stack
       window.history.replaceState(
         { proptiiScreen: 'main-app', proptiiNavSection: section },
         '',
@@ -1296,7 +1296,7 @@ export function AppContent() {
     }
   }, [portfolioRefreshKey, loadUnassignedDocuments]);
 
-  // Helper function to get current user ID — delegates to resolveManagerId
+  // Helper function to get current user ID - delegates to resolveManagerId
   const getCurrentUserId = (): string | null => resolveManagerId();
 
   // Function to process alerts and update state
@@ -1401,7 +1401,7 @@ export function AppContent() {
       }, 3000); // 3 seconds delay
     };
 
-    // Initial alert generation only — no polling interval
+    // Initial alert generation only - no polling interval
     alertService.generateAlerts(currentUserId)
       .then(() => alertService.getActiveAlerts(currentUserId))
       .then(processAlerts)
@@ -1498,7 +1498,7 @@ export function AppContent() {
       }
       unsubscribe();
     };
-  }, [hostUser?.id]); // was [userProfile] — hostUser.id is the stable signal for when auth is ready
+  }, [hostUser?.id]); // was [userProfile] - hostUser.id is the stable signal for when auth is ready
 
   const addProperty = async (property: Omit<Property, 'id' | 'createdAt'>) => {
     // Strip any accidental id/createdAt fields before saving (define outside try-catch for scope)
@@ -1570,13 +1570,13 @@ export function AppContent() {
     };
     setPropertySetupData((prev) => ({ ...prev, ...syncedSetupData }));
 
-    // 1. Upload images — soft-fail: still save the property if storage is flaky
+    // 1. Upload images - soft-fail: still save the property if storage is flaky
     let uploadedPhotos: PropertyPhoto[] = [];
     if (syncedSetupData.imageFiles.length > 0) {
       uploadedPhotos = await uploadPropertyImages(syncedSetupData.imageFiles);
       if (uploadedPhotos.length === 0) {
         console.warn(
-          `Photo upload failed (${syncedSetupData.imageFiles.length} file(s)). Property will be saved without photos — you can add them later.`,
+          `Photo upload failed (${syncedSetupData.imageFiles.length} file(s)). Property will be saved without photos - you can add them later.`,
         );
       }
     }
@@ -1820,7 +1820,7 @@ export function AppContent() {
       status: tenant.status || 'active',
     };
 
-    // POST to backend — throws on failure so success screen is never shown
+    // POST to backend - throws on failure so success screen is never shown
     const id = await tenantService.createTenant(tenantToCreate, currentUserId);
     const savedTenant = { ...tenantToCreate, id } as Tenant;
 
@@ -2111,7 +2111,7 @@ export function AppContent() {
       }
 
       case 'excel': {
-        // Tab-separated CSV with .xlsx extension — opens correctly in Excel without needing a library
+        // Tab-separated CSV with .xlsx extension - opens correctly in Excel without needing a library
         const excelHeaders = 'Address\tType\tBedrooms\tBathrooms\tRent (£/mo)\tStatus\tAmenities\tNotes\tCreated Date\r\n';
         const excelData = propertiesToExport.map(property => {
           const amenities = property.amenities.join('; ');
@@ -2136,8 +2136,8 @@ export function AppContent() {
       case 'pdf': {
         // Build an HTML page and open it in a new tab so the browser's built-in Print → Save as PDF works
         const rows = propertiesToExport.map((property, index) => {
-          const amenities = property.amenities.join(', ') || '—';
-          const notes = property.notes || '—';
+          const amenities = property.amenities.join(', ') || '-';
+          const notes = property.notes || '-';
           const createdDate = property.createdAt instanceof Date ? property.createdAt.toLocaleDateString('en-GB') : new Date(property.createdAt).toLocaleDateString('en-GB');
           const rent = `£${property.rent.toLocaleString()}/mo`;
           return `<tr>
@@ -2153,9 +2153,9 @@ export function AppContent() {
           </tr>`;
         }).join('');
 
-        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Properties Export — ${timestamp}</title>
+        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Properties Export - ${timestamp}</title>
           <style>
-            body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #333; }
+            body { font-family: 'Nunito Sans', sans-serif; font-size: 11px; margin: 20px; color: #333; }
             h2 { color: #136C9E; margin-bottom: 4px; }
             p { color: #666; margin-top: 0; font-size: 10px; }
             table { width: 100%; border-collapse: collapse; margin-top: 12px; }
@@ -2339,7 +2339,7 @@ export function AppContent() {
             onBulkImportProperties={() => navigateToScreen('bulk-import-property')}
             onBulkAssignTenants={() => navigateToScreen('bulk-assign')}
             onEnrichProperties={() => {
-              // Standalone enrichment — show active properties
+              // Standalone enrichment - show active properties
               importedPropertyIdsRef.current = properties.filter(p => !isPropertyArchived(p)).map(p => p.id);
               enrichmentSourceRef.current = 'direct';
               navigateToScreen('property-enrichment-queue');
@@ -2787,8 +2787,8 @@ export function AppContent() {
                   <td>${t.status}</td><td>${t.paymentStatus}</td>
                 </tr>`).join('');
                 const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-                  <title>Tenants Export — ${timestamp}</title>
-                  <style>body{font-family:Arial,sans-serif;font-size:11px;margin:20px}
+                  <title>Tenants Export - ${timestamp}</title>
+                  <style>body{font-family:'Nunito Sans',sans-serif;font-size:11px;margin:20px}
                   h2{color:#136C9E}table{width:100%;border-collapse:collapse;margin-top:12px}
                   th{background:#136C9E;color:white;padding:6px 8px;text-align:left}
                   td{padding:5px 8px;border-bottom:1px solid #e5e7eb}
@@ -3099,13 +3099,13 @@ export function AppContent() {
               setIsEditing(false);
               setEditingPropertyId(null);
               if (properties.length === 0) {
-                // No properties yet — first-time user, go back to onboarding
+                // No properties yet - first-time user, go back to onboarding
                 navigateToScreen('onboarding-options');
               } else if (isEditing && selectedProperty) {
-                // Was editing an existing property — return to that property's detail view
+                // Was editing an existing property - return to that property's detail view
                 navigateToScreen('property-details');
               } else {
-                // Normal add flow — land on the Properties section, not an ambiguous 'main-app'
+                // Normal add flow - land on the Properties section, not an ambiguous 'main-app'
                 navigateToMainApp('properties');
               }
             }}
@@ -3118,7 +3118,7 @@ export function AppContent() {
                 setPreviousScreen('add-tenant-from-wizard');
                 navigateToScreen('add-tenant');
               } catch (err: any) {
-                // Stay on wizard Step 5 — wizard's globalError banner shows the error
+                // Stay on wizard Step 5 - wizard's globalError banner shows the error
                 throw err;
               } finally {
                 setIsSavingForTenant(false);
@@ -3157,13 +3157,13 @@ export function AppContent() {
                 };
                 setPropertySetupData((prev) => ({ ...prev, ...syncedSetupData }));
 
-                // 1. Upload images — soft-fail so publish is not blocked by storage flakiness
+                // 1. Upload images - soft-fail so publish is not blocked by storage flakiness
                 let uploadedPhotos: PropertyPhoto[] = [];
                 if (syncedSetupData.imageFiles.length > 0) {
                   uploadedPhotos = await uploadPropertyImages(syncedSetupData.imageFiles);
                   if (uploadedPhotos.length === 0) {
                     console.warn(
-                      `Photo upload failed (${syncedSetupData.imageFiles.length} file(s)). Publishing without photos — add them later from property details.`,
+                      `Photo upload failed (${syncedSetupData.imageFiles.length} file(s)). Publishing without photos - add them later from property details.`,
                     );
                   }
                 }
@@ -3239,7 +3239,7 @@ export function AppContent() {
                 }
                 newProperty.photos = finalPhotos;
 
-                // 5. Resolve documents — replace compliance types, keep other existing docs
+                // 5. Resolve documents - replace compliance types, keep other existing docs
                 const complianceTypeSet = new Set<string>(COMPLIANCE_KEYS);
                 const preservedOther = (isEditing && selectedProperty?.documents?.length)
                   ? selectedProperty.documents.filter((d) => !complianceTypeSet.has(d.type))
@@ -3302,7 +3302,7 @@ export function AppContent() {
                   const dupe = properties.find(p => normAddr(p.address) === normAddr(newProperty.address));
                   if (dupe) throw new Error(`A property at "${newProperty.address}" already exists. Use Edit to update it.`);
 
-                  // C1 soft gate (UI hint) — server still enforces when flag is on
+                  // C1 soft gate (UI hint) - server still enforces when flag is on
                   if ((preservedStatus || 'vacant') === 'vacant') {
                     try {
                       const flagsRes = await fetch(`${getResolvedApiBaseUrl()}/flags`);
@@ -3334,7 +3334,7 @@ export function AppContent() {
                       }
                     } catch (gateErr: any) {
                       if (String(gateErr?.message || '').includes('Cannot publish yet')) throw gateErr;
-                      // Flag/verification lookup failed — let the API enforce
+                      // Flag/verification lookup failed - let the API enforce
                     }
                   }
 
@@ -3636,7 +3636,7 @@ export function AppContent() {
                   console.warn(`Warning updating property ${propertyId}:`, pErr);
                 }
 
-                // 3. Update local state immediately — ensure status is vacant, tenant is cleared
+                // 3. Update local state immediately - ensure status is vacant, tenant is cleared
                 setProperties(prev =>
                   prev.map(p =>
                     p.id === propertyId
@@ -3755,7 +3755,7 @@ export function AppContent() {
         return null;
 
       case 'edit-property':
-        // Legacy single-page editor — redirect into the Add Property wizard in edit mode
+        // Legacy single-page editor - redirect into the Add Property wizard in edit mode
         if (!selectedProperty) {
           navigateToMainApp('properties');
           return null;
@@ -3832,7 +3832,7 @@ export function AppContent() {
 
       case 'property-preview':
         // Redirect: the new AddPropertyWizard handles preview inline (Step 6).
-        // This case can be reached from sessionStorage restore — send to wizard.
+        // This case can be reached from sessionStorage restore - send to wizard.
         navigateToScreen('property-setup-step1');
         return null;
 
@@ -3889,7 +3889,7 @@ export function AppContent() {
                 }
                 await addTenant({ ...tenant, propertyId: selectedProperty.id });
               } else {
-                // addTenant POSTs to backend — useTenants in ClientsPage re-fetches on navigate
+                // addTenant POSTs to backend - useTenants in ClientsPage re-fetches on navigate
                 await addTenant(tenant);
               }
               prefillEmailRef.current = undefined;
@@ -3921,7 +3921,7 @@ export function AppContent() {
                   additionalNotes: '',
                   pendingTenants: [],
                 });
-                // Note: do NOT call setPreviousScreen(null) here — onBack uses it to navigate
+                // Note: do NOT call setPreviousScreen(null) here - onBack uses it to navigate
               }
             }}
             onBack={() => {
@@ -3942,7 +3942,7 @@ export function AppContent() {
       case 'edit-tenant': {
         const tenantToEdit = editingTenantRef.current || selectedTenant;
         if (!tenantToEdit) {
-          // No tenant to edit — fall back to clients
+          // No tenant to edit - fall back to clients
           navigateToMainApp('clients');
           return null;
         }
@@ -4031,7 +4031,7 @@ export function AppContent() {
             userProfile={userProfile}
             onBack={() => navigateToMainApp('clients')}
             onSaved={(_id) => {
-              // Navigate back to clients — ClientsPage's useLandlords hook will
+              // Navigate back to clients - ClientsPage's useLandlords hook will
               // re-fetch when mounted, so no extra state management needed here.
               navigateToMainApp('clients');
             }}
@@ -4204,7 +4204,7 @@ export function AppContent() {
 // createBrowserRouter (React Router data mode). Data-mode routers assign route.id
 // to every route; a plain <Routes> inside a data router does NOT get route.id set.
 // Any hook that calls useRouteId() internally (including useNavigate in RR v6.4+)
-// throws "Error" with an empty message when route.id is undefined — this is what
+// throws "Error" with an empty message when route.id is undefined - this is what
 // crashed the landlord dashboard with the ErrorBoundary showing "Something went wrong / Error".
 export default function App() {
   const inRouter = useInRouterContext();

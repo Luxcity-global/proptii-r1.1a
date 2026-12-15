@@ -5,7 +5,7 @@ import { setRole, type UserRole } from '../services/roleService';
 import { getAgentPrototypeState } from '../services/agentPrototypeStore';
 
 /**
- * RoleSelect — shown to authenticated users with no role assigned yet.
+ * RoleSelect - shown to authenticated users with no role assigned yet.
  * Once a role is selected, the user is routed to the appropriate dashboard
  * and the page is skipped on subsequent visits (role already resolved).
  *
@@ -48,7 +48,7 @@ const RoleSelect: React.FC = () => {
         ),
       ]);
     } catch {
-      // Non-fatal — persist locally so the role survives this session
+      // Non-fatal - persist locally so the role survives this session
       localStorage.setItem(`proptii_role_${user.id}`, role);
     }
 
@@ -74,7 +74,7 @@ const RoleSelect: React.FC = () => {
   };
 
   // Show spinner while auth is loading or role hasn't resolved yet.
-  // Users with an existing role are handled by the redirect effect above —
+  // Users with an existing role are handled by the redirect effect above -
   // including hasExistingRole here would show a spinner instead of letting
   // the effect redirect, causing a visible flash.
   if (isLoading || (user && !user.roleResolved)) {
@@ -118,7 +118,7 @@ const RoleSelect: React.FC = () => {
               ...(hovered === 'tenant' ? S.tenantCardHover : {}),
               ...(saving ? S.cardDisabled : {}),
             }}
-            aria-label="I'm looking for a home — tenant"
+            aria-label="I'm looking for a home - tenant"
           >
             {/* Badge + CTA row */}
             <div style={S.cardTopRow}>
@@ -189,7 +189,7 @@ const RoleSelect: React.FC = () => {
               ...(hovered === 'landlord' ? S.landlordCardHover : {}),
               ...(saving ? S.cardDisabled : {}),
             }}
-            aria-label="I manage properties — landlord"
+            aria-label="I manage properties - landlord"
           >
             {/* Badge + CTA row */}
             <div style={S.cardTopRow}>
@@ -260,7 +260,7 @@ const RoleSelect: React.FC = () => {
               ...(hovered === 'agent' ? S.agentCardHover : {}),
               ...(saving ? S.cardDisabled : {}),
             }}
-            aria-label="I manage properties for multiple clients — agent"
+            aria-label="I manage properties for multiple clients - agent"
           >
             {/* Badge + CTA row */}
             <div style={S.cardTopRow}>
@@ -355,10 +355,10 @@ const S: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     padding: '24px 16px',
     background: 'url(/images/pti_home_background.png) center/cover no-repeat',
-    fontFamily: 'Archivo, Inter, sans-serif',
+    fontFamily: 'Archivo, sans-serif',
   },
 
-  // Outer container — full screen, no card styling
+  // Outer container - full screen, no card styling
   card: {
     background: 'transparent',
     borderRadius: 0,

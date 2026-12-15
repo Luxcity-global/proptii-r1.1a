@@ -299,7 +299,7 @@ export function CompanyProfileSetup({
                             : <><Upload className="h-4 w-4 mr-2" />Upload Logo</>}
                         </Button>
                         <p className="text-sm text-muted-foreground mt-1">
-                          PNG, JPG, SVG — max 2 MB
+                          PNG, JPG, SVG - max 2 MB
                         </p>
                         {logoError && <p className="text-sm text-destructive mt-1">{logoError}</p>}
                       </div>

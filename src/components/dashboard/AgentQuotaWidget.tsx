@@ -4,7 +4,7 @@ import { usePlan } from '../../hooks/usePlan';
 import type { PlanId } from '../../config/plans';
 
 function formatResetDate(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -12,7 +12,7 @@ function formatResetDate(iso: string | null): string {
   });
 }
 
-/** S4-08 — Fit-check quota for Independent / Agent Pro plans. */
+/** S4-08 - Fit-check quota for Independent / Agent Pro plans. */
 const AgentQuotaWidget: React.FC = () => {
   const {
     plan,

@@ -1,8 +1,8 @@
 /**
- * CommsModal — messaging panel launched from the Referencing page.
+ * CommsModal - messaging panel launched from the Referencing page.
  *
  * Two modes:
- *  - CONNECTED (share.claimedBy is set): uses the real communication API —
+ *  - CONNECTED (share.claimedBy is set): uses the real communication API -
  *    getOrCreateConversation + MessageThread + ComposeBox. Messages are
  *    persisted in Firestore and delivered in real-time via SSE.
  *  - UNCLAIMED (no claimedBy): tenant has not created a Proptii account yet.
@@ -38,7 +38,7 @@ interface CommsModalProps {
   avatarTone: string;
   onClose: () => void;
   onOpenMessages?: () => void;
-  /** Current landlord/agent user ID — needed to create the conversation */
+  /** Current landlord/agent user ID - needed to create the conversation */
   landlordId?: string;
 }
 
@@ -144,7 +144,7 @@ export function CommsModal({
       });
       setInviteSent(true);
     } catch (_e) {
-      setInviteSent(true); // optimistic — show success even if call fails silently
+      setInviteSent(true); // optimistic - show success even if call fails silently
     } finally {
       setInviteSending(false);
     }
@@ -255,7 +255,7 @@ export function CommsModal({
             {/* Email action */}
             {share.tenantEmail && (
               <a
-                href={`mailto:${share.tenantEmail}?subject=${encodeURIComponent(`Referencing — ${share.propertyAddress || 'your application'}`)}`}
+                href={`mailto:${share.tenantEmail}?subject=${encodeURIComponent(`Referencing - ${share.propertyAddress || 'your application'}`)}`}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   width: '100%', padding: '12px 16px', borderRadius: 12,

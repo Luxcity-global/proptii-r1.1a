@@ -10,7 +10,7 @@ import { DateInput } from '../../../components/ui/DateInput';
 interface DocumentUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Called when the user confirms — the parent performs the actual upload */
+  /** Called when the user confirms - the parent performs the actual upload */
   onUpload: (document: {
     name: string;
     type: string;
@@ -100,7 +100,7 @@ export function DocumentUploadModal({ isOpen, onClose, onUpload, isUploading = f
   const prevUploading = React.useRef(isUploading);
   React.useEffect(() => {
     if (prevUploading.current && !isUploading && !uploadError && isOpen) {
-      // Upload just finished successfully — reset and close
+      // Upload just finished successfully - reset and close
       setFormData({ name: '', type: '', expiryDate: '' });
       setSelectedFile(null);
       setLocalError(null);

@@ -11,7 +11,7 @@ function normalizePlanId(plan: string | null): PlanId {
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -41,7 +41,7 @@ function statusLabel(status: string | null, planId: PlanId): string {
   return 'Free';
 }
 
-/** Plan pill in the dashboard header — hover reveals a details popover. */
+/** Plan pill in the dashboard header - hover reveals a details popover. */
 const PlanBadgePopover: React.FC = () => {
   const {
     plan,

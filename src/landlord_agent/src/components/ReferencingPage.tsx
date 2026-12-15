@@ -142,9 +142,9 @@ function formatReceivedAt(value: string): string {
 }
 
 function timeAgo(value?: string | Date | number | null): string {
-  if (!value) return '—';
+  if (!value) return '-';
   const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   const days = Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
@@ -670,7 +670,7 @@ function RequestReferencing({
           )}
           {manualState.success && (
             <p className="ll-ref-msg ok">
-              <CheckCircle2 size={14} /> Request sent — tenant will receive an email with the referencing link.
+              <CheckCircle2 size={14} /> Request sent - tenant will receive an email with the referencing link.
             </p>
           )}
 
@@ -768,7 +768,7 @@ function RequestReferencing({
                         ) : null}
                       </td>
                       <td>{tenant.email}</td>
-                      <td>{tenant.propertyAddress || '—'}</td>
+                      <td>{tenant.propertyAddress || '-'}</td>
                       <td>{timeAgo(tenant.leaseStart)}</td>
                       <td className="right">
                         <div style={{ display: 'inline-flex', gap: 8 }}>
@@ -820,14 +820,14 @@ function RequestReferencing({
                   id={tenant.id}
                   initials={initials(tenant.name)}
                   title={tenant.name}
-                  subtitle={tenant.propertyAddress || '—'}
+                  subtitle={tenant.propertyAddress || '-'}
                   statusBadge={{
                     label: getReferencingStatusLabel(status),
                     variant: status === 'complete' ? 'success' : status === 'in-progress' ? 'warning' : 'neutral',
                   }}
                   fields={[
                     { label: 'Contact', value: tenant.email },
-                    { label: 'Property', value: tenant.propertyAddress || '—' },
+                    { label: 'Property', value: tenant.propertyAddress || '-' },
                     { label: 'Status', value: getReferencingStatusLabel(status) },
                     { label: 'Last Activity', value: timeAgo(tenant.leaseStart) },
                   ]}
@@ -914,8 +914,8 @@ function RequestReferencing({
                   <tr key={request.id}>
                     <td>{request.tenantName || 'Tenant'}</td>
                     <td>{request.tenantEmail}</td>
-                    <td>{request.propertyAddress || '—'}</td>
-                    <td>{request.createdAt ? new Date(request.createdAt).toLocaleDateString('en-GB') : '—'}</td>
+                    <td>{request.propertyAddress || '-'}</td>
+                    <td>{request.createdAt ? new Date(request.createdAt).toLocaleDateString('en-GB') : '-'}</td>
                     <td>
                       <span className="ll-ref-badge idle">{request.status || 'sent'}</span>
                     </td>
@@ -938,7 +938,7 @@ function RequestReferencing({
                 }}
                 fields={[
                   { label: 'Email', value: request.tenantEmail },
-                  { label: 'Sent Date', value: request.createdAt ? new Date(request.createdAt).toLocaleDateString('en-GB') : '—' },
+                  { label: 'Sent Date', value: request.createdAt ? new Date(request.createdAt).toLocaleDateString('en-GB') : '-' },
                 ]}
               />
             ))}

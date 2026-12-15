@@ -21,7 +21,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
   return [
     {
       id: 'll2-contract-sent-1',
-      title: 'Assured Shorthold Tenancy — Maple Court',
+      title: 'Assured Shorthold Tenancy - Maple Court',
       propertyAddress: '12 Maple Court, Unit 4, Manchester, M1 4AB',
       tenantName: 'Aisha Khan',
       tenantEmail: 'aisha.khan@example.com',
@@ -34,7 +34,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-sent-2',
-      title: 'Deposit Protection Certificate — King Street',
+      title: 'Deposit Protection Certificate - King Street',
       propertyAddress: '24 King Street, Bristol, BS1 2NY',
       tenantName: 'Priya Patel',
       tenantEmail: 'priya.patel@example.com',
@@ -47,7 +47,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-sent-3',
-      title: 'Assured Shorthold Tenancy — Harbour View',
+      title: 'Assured Shorthold Tenancy - Harbour View',
       propertyAddress: '3 Harbour View, Liverpool, L1 8JQ',
       tenantName: 'Tom Bradley',
       tenantEmail: 'tom.bradley@example.com',
@@ -60,7 +60,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-unsigned-1',
-      title: 'Assured Shorthold Tenancy — Victoria Road',
+      title: 'Assured Shorthold Tenancy - Victoria Road',
       propertyAddress: '8 Victoria Road, Flat 2, Leeds, LS1 6DW',
       tenantName: 'James Okafor',
       tenantEmail: 'james.okafor@example.com',
@@ -73,7 +73,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-unsigned-2',
-      title: 'Right to Rent Checklist — Queen Street',
+      title: 'Right to Rent Checklist - Queen Street',
       propertyAddress: '19 Queen Street, York, YO1 8QN',
       tenantName: 'Sophie Chen',
       tenantEmail: 'sophie.chen@example.com',
@@ -86,7 +86,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-unsigned-3',
-      title: 'Assured Shorthold Tenancy — Park Lane',
+      title: 'Assured Shorthold Tenancy - Park Lane',
       propertyAddress: '7 Park Lane, Nottingham, NG1 5DU',
       tenantName: 'Emma Collins',
       tenantEmail: 'emma.collins@example.com',
@@ -99,7 +99,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-signed-1',
-      title: 'Assured Shorthold Tenancy — Elm Avenue',
+      title: 'Assured Shorthold Tenancy - Elm Avenue',
       propertyAddress: '45 Elm Avenue, Sheffield, S1 2HE',
       tenantName: 'Daniel Wright',
       tenantEmail: 'daniel.wright@example.com',
@@ -113,7 +113,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-signed-2',
-      title: 'House Share Agreement — Chapel Street',
+      title: 'House Share Agreement - Chapel Street',
       propertyAddress: '2 Chapel Street, Newcastle, NE1 5HH',
       tenantName: 'Marcus Reid',
       tenantEmail: 'marcus.reid@example.com',
@@ -127,7 +127,7 @@ export function getLandlordTwoDummyContracts(): Contract[] {
     },
     {
       id: 'll2-contract-signed-3',
-      title: 'Assured Shorthold Tenancy — King Street',
+      title: 'Assured Shorthold Tenancy - King Street',
       propertyAddress: '24 King Street, Bristol, BS1 2NY',
       tenantName: 'Priya Patel',
       tenantEmail: 'priya.patel@example.com',

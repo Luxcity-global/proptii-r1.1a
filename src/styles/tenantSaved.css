@@ -1,11 +1,11 @@
-/* Tenant saved properties — scoped to .tn-sp. Visual redesign only. */
+/* Tenant saved properties - scoped to .tn-sp. Visual redesign only. */
 
 .tn-sp {
   --tn-orange: #dc5f12;
   --tn-orange-hover: #ba4e0b;
   --tn-blue: #136c9e;
   --tn-border: #e2e8f0;
-  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
   color: #1e293b;
   background: #f8fafc;
   min-height: 100%;
@@ -16,7 +16,7 @@
 .tn-sp h2,
 .tn-sp h3,
 .tn-sp h4 {
-  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Archivo', sans-serif;
 }
 
 .tn-sp-body {

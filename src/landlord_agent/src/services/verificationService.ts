@@ -1,5 +1,5 @@
 /**
- * C1 — landlord account verification + ready-to-publish client helpers.
+ * C1 - landlord account verification + ready-to-publish client helpers.
  * Gate enforcement lives on the backend; these calls are for UI messaging only.
  */
 import { getResolvedApiBaseUrl } from '../../../config/apiBaseUrl';
@@ -101,11 +101,11 @@ export const C1_REQUIRED_LABELS = [
 
 /**
  * Client-side readiness for wizard UI (disable Publish). Server still enforces.
- * Wizard uploads are untyped File[] — property compliance types are treated as
+ * Wizard uploads are untyped File[] - property compliance types are treated as
  * missing unless typed docs are passed in (e.g. edit flow).
  *
  * Deposit protection at listing time is a Yes/No commitment (+ amount), not a
- * document upload — pass depositSatisfied from the wizard commitment form.
+ * document upload - pass depositSatisfied from the wizard commitment form.
  */
 export async function getPublishGateStatus(opts?: {
   propertyDocs?: Array<{ type?: string; epcRating?: string; rating?: string }>;

@@ -178,7 +178,7 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
   const isFreePlan = !plan || plan === 'free' || plan === 'explorer';
 
   const cycleLabel =
-    billingCadence === 'monthly' ? 'Monthly' : billingCadence === 'annual' ? 'Annual' : '—';
+    billingCadence === 'monthly' ? 'Monthly' : billingCadence === 'annual' ? 'Annual' : '-';
 
   const formatDate = (iso: string | null) =>
     iso
@@ -187,7 +187,7 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
           month: 'long',
           year: 'numeric',
         })
-      : '—';
+      : '-';
 
   const nextBillingDate = cancelAtPeriodEnd
     ? `Cancels ${formatDate(currentPeriodEnd)}`
@@ -195,8 +195,8 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
 
   const upgradeDescription =
     userRole === 'agent'
-      ? 'View and manage your Agent plan — fit checks, client management, referencing, and more.'
-      : 'View and manage your Landlord plan — property management, tenant referencing, contracts, and more.';
+      ? 'View and manage your Agent plan - fit checks, client management, referencing, and more.'
+      : 'View and manage your Landlord plan - property management, tenant referencing, contracts, and more.';
 
   const openPortal = async () => {
     setPortalBusy(true);
@@ -266,7 +266,7 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
           >
             <SettingsRow
               title="Display name"
-              description={userProfile?.name || '—'}
+              description={userProfile?.name || '-'}
               onClick={handleEditProfile}
               action={
                 <button
@@ -284,7 +284,7 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
             />
             <SettingsRow
               title="Email address"
-              description={userProfile?.email || '—'}
+              description={userProfile?.email || '-'}
               action={
                 <span
                   className="text-xs px-2 py-1 rounded-md"
@@ -319,7 +319,7 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
               description={
                 loading
                   ? 'Loading…'
-                  : `${planName}${isFreePlan ? ' — free, no billing' : ''}`
+                  : `${planName}${isFreePlan ? ' - free, no billing' : ''}`
               }
               action={
                 <div className="flex items-center gap-2">
@@ -437,7 +437,7 @@ const LandlordAgentSettingsPage: React.FC<LandlordAgentSettingsPageProps> = ({
               />
               <SettingsRow
                 title="Manage billing"
-                description="Full access to your Stripe billing portal — plans, payments, invoices."
+                description="Full access to your Stripe billing portal - plans, payments, invoices."
                 onClick={portalBusy ? undefined : openPortal}
                 action={
                   <button

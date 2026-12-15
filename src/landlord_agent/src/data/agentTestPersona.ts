@@ -260,7 +260,7 @@ export function getAgentDummyTenants(): Tenant[] {
       paymentStatus: 'current',
       paymentFrequency: 'monthly',
       emergencyContact: { name: 'Chloe Reid', relationship: 'Partner', phone: '+44 7700 900554' },
-      notes: 'Move-in scheduled. Referencing not started — send pack before keys are released.',
+      notes: 'Move-in scheduled. Referencing not started - send pack before keys are released.',
     },
     {
       id: 'agent-tn-sophie',
@@ -302,9 +302,9 @@ export function getAgentDummyProperties(): Property[] {
       notes: 'Managed for James Whitaker. Popular with young professionals.',
       photos: coverPhoto('agent-photo-deansgate', PHOTO.deansgate, 'deansgate.jpg'),
       documents: [
-        propertyDoc('agent-doc-deansgate-epc', 'EPC Certificate — Deansgate Apt 3', 'epc', 'valid', 420, 680),
-        propertyDoc('agent-doc-deansgate-gas', 'Gas Safety Certificate — Deansgate', 'gas-cert', 'expiring-soon', 300, 18),
-        propertyDoc('agent-doc-deansgate-ast', 'AST — Aisha Khan', 'tenancy-agreement', 'valid', 210, 155),
+        propertyDoc('agent-doc-deansgate-epc', 'EPC Certificate - Deansgate Apt 3', 'epc', 'valid', 420, 680),
+        propertyDoc('agent-doc-deansgate-gas', 'Gas Safety Certificate - Deansgate', 'gas-cert', 'expiring-soon', 300, 18),
+        propertyDoc('agent-doc-deansgate-ast', 'AST - Aisha Khan', 'tenancy-agreement', 'valid', 210, 155),
         propertyDoc('agent-doc-deansgate-ins', 'Buildings Insurance Schedule 2026', 'insurance', 'valid', 90, 275),
       ],
       createdAt: daysFromNow(-400),
@@ -322,9 +322,9 @@ export function getAgentDummyProperties(): Property[] {
       notes: 'Managed for James Whitaker. Lease ending soon.',
       photos: coverPhoto('agent-photo-wilmslow', PHOTO.wilmslow, 'wilmslow.jpg'),
       documents: [
-        propertyDoc('agent-doc-wilmslow-epc', 'EPC Certificate — Wilmslow Road', 'epc', 'valid', 500, 200),
-        propertyDoc('agent-doc-wilmslow-gas', 'Gas Safety Certificate — Wilmslow', 'gas-cert', 'expired', 400, -12),
-        propertyDoc('agent-doc-wilmslow-ast', 'AST — Tom Bradley', 'tenancy-agreement', 'expiring-soon', 400, 18),
+        propertyDoc('agent-doc-wilmslow-epc', 'EPC Certificate - Wilmslow Road', 'epc', 'valid', 500, 200),
+        propertyDoc('agent-doc-wilmslow-gas', 'Gas Safety Certificate - Wilmslow', 'gas-cert', 'expired', 400, -12),
+        propertyDoc('agent-doc-wilmslow-ast', 'AST - Tom Bradley', 'tenancy-agreement', 'expiring-soon', 400, 18),
         propertyDoc('agent-doc-wilmslow-other', 'Inventory Check-in Report', 'other', 'valid', 400, null),
       ],
       createdAt: daysFromNow(-520),
@@ -342,8 +342,8 @@ export function getAgentDummyProperties(): Property[] {
       notes: 'Managed for James Whitaker. Ready to let.',
       photos: coverPhoto('agent-photo-king', PHOTO.king, 'king-street.jpg'),
       documents: [
-        propertyDoc('agent-doc-king-epc', 'EPC Certificate — King Street', 'epc', 'valid', 120, 800),
-        propertyDoc('agent-doc-king-gas', 'Gas Safety Certificate — King Street', 'gas-cert', 'valid', 40, 320),
+        propertyDoc('agent-doc-king-epc', 'EPC Certificate - King Street', 'epc', 'valid', 120, 800),
+        propertyDoc('agent-doc-king-gas', 'Gas Safety Certificate - King Street', 'gas-cert', 'valid', 40, 320),
         propertyDoc('agent-doc-king-ins', 'Landlord Insurance Policy', 'insurance', 'valid', 60, 300),
       ],
       createdAt: daysFromNow(-180),
@@ -360,9 +360,9 @@ export function getAgentDummyProperties(): Property[] {
       notes: 'Managed for Nora Ellis.',
       photos: coverPhoto('agent-photo-chorlton', PHOTO.chorlton, 'chorlton.jpg'),
       documents: [
-        propertyDoc('agent-doc-chorlton-epc', 'EPC Certificate — Chorlton Green', 'epc', 'valid', 260, 500),
-        propertyDoc('agent-doc-chorlton-gas', 'Gas Safety Certificate — Chorlton', 'gas-cert', 'valid', 80, 280),
-        propertyDoc('agent-doc-chorlton-ast', 'AST — Priya Patel', 'tenancy-agreement', 'valid', 90, 275),
+        propertyDoc('agent-doc-chorlton-epc', 'EPC Certificate - Chorlton Green', 'epc', 'valid', 260, 500),
+        propertyDoc('agent-doc-chorlton-gas', 'Gas Safety Certificate - Chorlton', 'gas-cert', 'valid', 80, 280),
+        propertyDoc('agent-doc-chorlton-ast', 'AST - Priya Patel', 'tenancy-agreement', 'valid', 90, 275),
       ],
       createdAt: daysFromNow(-260),
       tenantId: 'agent-tn-priya',
@@ -379,8 +379,8 @@ export function getAgentDummyProperties(): Property[] {
       notes: 'Managed for Nora Ellis. Incoming tenant pending move-in.',
       photos: coverPhoto('agent-photo-quay', PHOTO.quay, 'quay-street.jpg'),
       documents: [
-        propertyDoc('agent-doc-quay-epc', 'EPC Certificate — Quay Street', 'epc', 'expiring-soon', 330, 25),
-        propertyDoc('agent-doc-quay-gas', 'Gas Safety Certificate — Quay Street', 'gas-cert', 'valid', 50, 310),
+        propertyDoc('agent-doc-quay-epc', 'EPC Certificate - Quay Street', 'epc', 'expiring-soon', 330, 25),
+        propertyDoc('agent-doc-quay-gas', 'Gas Safety Certificate - Quay Street', 'gas-cert', 'valid', 50, 310),
         propertyDoc('agent-doc-quay-other', 'How-to-Rent Guide (latest)', 'other', 'valid', 20, null),
       ],
       createdAt: daysFromNow(-95),
@@ -398,8 +398,8 @@ export function getAgentDummyProperties(): Property[] {
       notes: 'Managed for David Okonkwo.',
       photos: coverPhoto('agent-photo-northern', PHOTO.northern, 'northern-quarter.jpg'),
       documents: [
-        propertyDoc('agent-doc-northern-epc', 'EPC Certificate — Stevenson Square', 'epc', 'valid', 140, 600),
-        propertyDoc('agent-doc-northern-ast', 'AST — Sophie Chen', 'tenancy-agreement', 'valid', 60, 70),
+        propertyDoc('agent-doc-northern-epc', 'EPC Certificate - Stevenson Square', 'epc', 'valid', 140, 600),
+        propertyDoc('agent-doc-northern-ast', 'AST - Sophie Chen', 'tenancy-agreement', 'valid', 60, 70),
         propertyDoc('agent-doc-northern-ins', 'Contents Insurance Certificate', 'insurance', 'expired', 400, -20),
       ],
       createdAt: daysFromNow(-140),
@@ -589,7 +589,7 @@ export function getAgentDummyContracts(): Contract[] {
   return [
     {
       id: 'agent-ct-sent-1',
-      title: 'Assured Shorthold Tenancy — Deansgate',
+      title: 'Assured Shorthold Tenancy - Deansgate',
       propertyAddress: '14 Deansgate, Apt 3, Manchester, M3 1AZ',
       tenantName: 'Aisha Khan',
       tenantEmail: 'aisha.khan@example.com',
@@ -602,7 +602,7 @@ export function getAgentDummyContracts(): Contract[] {
     },
     {
       id: 'agent-ct-sent-2',
-      title: 'Deposit Protection Certificate — Chorlton Green',
+      title: 'Deposit Protection Certificate - Chorlton Green',
       propertyAddress: '41 Chorlton Green, Manchester, M21 9HS',
       tenantName: 'Priya Patel',
       tenantEmail: 'priya.patel@example.com',
@@ -615,7 +615,7 @@ export function getAgentDummyContracts(): Contract[] {
     },
     {
       id: 'agent-ct-unsigned-1',
-      title: 'Assured Shorthold Tenancy — Quay Street',
+      title: 'Assured Shorthold Tenancy - Quay Street',
       propertyAddress: '6 Quay Street, Salford, M3 5FZ',
       tenantName: 'Marcus Reid',
       tenantEmail: 'marcus.reid@example.com',
@@ -628,7 +628,7 @@ export function getAgentDummyContracts(): Contract[] {
     },
     {
       id: 'agent-ct-unsigned-2',
-      title: 'Right to Rent Checklist — Wilmslow Road',
+      title: 'Right to Rent Checklist - Wilmslow Road',
       propertyAddress: '22 Wilmslow Road, Didsbury, Manchester, M20 2RN',
       tenantName: 'Tom Bradley',
       tenantEmail: 'tom.bradley@example.com',
@@ -641,7 +641,7 @@ export function getAgentDummyContracts(): Contract[] {
     },
     {
       id: 'agent-ct-signed-1',
-      title: 'Assured Shorthold Tenancy — Stevenson Square',
+      title: 'Assured Shorthold Tenancy - Stevenson Square',
       propertyAddress: '19 Stevenson Square, Northern Quarter, Manchester, M1 1FB',
       tenantName: 'Sophie Chen',
       tenantEmail: 'sophie.chen@example.com',
@@ -655,7 +655,7 @@ export function getAgentDummyContracts(): Contract[] {
     },
     {
       id: 'agent-ct-signed-2',
-      title: 'Assured Shorthold Tenancy — Wilmslow Road',
+      title: 'Assured Shorthold Tenancy - Wilmslow Road',
       propertyAddress: '22 Wilmslow Road, Didsbury, Manchester, M20 2RN',
       tenantName: 'Tom Bradley',
       tenantEmail: 'tom.bradley@example.com',

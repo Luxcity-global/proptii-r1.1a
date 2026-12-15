@@ -89,7 +89,7 @@ export function PhotoManagement({ property, onBack, onPhotoAdd, updateProperty }
       const timestamp = Date.now();
       let downloadUrl = '';
 
-      // Upload through the v2-backend storage endpoint — no client-side Firebase SDK fallback.
+      // Upload through the v2-backend storage endpoint - no client-side Firebase SDK fallback.
       try {
         const apiBase = getResolvedApiBaseUrl();
         const formData = new FormData();

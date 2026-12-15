@@ -1,9 +1,9 @@
 /**
- * PropertyDetails — redesigned with the ll-props design system.
+ * PropertyDetails - redesigned with the ll-props design system.
  *
  * Layout: sticky header → hero photo strip → two-column body
  *   Left (2/3): tab panel (Overview · Documents · Photos)
- *   Right (1/3): sticky sidebar — Quick Actions, Tenant card, Compliance, Summary
+ *   Right (1/3): sticky sidebar - Quick Actions, Tenant card, Compliance, Summary
  *
  * Photos tab is fully self-contained:
  *   - Drag-and-drop / file-picker upload direct to backend storage
@@ -109,7 +109,7 @@ import {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function fmtType(type?: string | null): string {
-  if (!type) return "—";
+  if (!type) return "-";
   return subtypeLabel(type);
 }
 
@@ -150,7 +150,7 @@ function toDate(v: any): Date | null {
 
 function fmt(v: any): string {
   const d = toDate(v);
-  if (!d) return "—";
+  if (!d) return "-";
   return d.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
@@ -205,7 +205,7 @@ function isPublishedListing(property: Property): boolean {
 
 /**
  * After first publish, keep the on/off toggle instead of reverting to Publish CTA.
- * Never show the toggle while property compliance is incomplete — those listings
+ * Never show the toggle while property compliance is incomplete - those listings
  * stay on the Not published / Manage Compliance path (listingEverPublished alone
  * is not enough; that flag can be sticky from earlier publishes).
  */
@@ -623,7 +623,7 @@ export function PropertyDetails({
     setDepositSaving(true);
     setDepositError(null);
     try {
-      // Avoid sending null for optional enums — Nest ValidationPipe rejects unknown/invalid values.
+      // Avoid sending null for optional enums - Nest ValidationPipe rejects unknown/invalid values.
       const clean: Record<string, unknown> = { ...patch };
       if (clean.depositProtectedBy == null) delete clean.depositProtectedBy;
       await Promise.resolve(updateProperty(property.id, clean as Partial<Property>));
@@ -1143,13 +1143,13 @@ export function PropertyDetails({
                           <Bath size={14} className="text-[#94a3b8] shrink-0" />
                           {typeof (property as any).bathrooms === "number"
                             ? `${(property as any).bathrooms} bathroom${(property as any).bathrooms !== 1 ? "s" : ""}`
-                            : "—"}
+                            : "-"}
                         </li>
                         <li className="flex items-center gap-2.5 text-[13px] text-[#475569]">
                           <Maximize2 size={14} className="text-[#94a3b8] shrink-0" />
                           {typeof (property as any).squareFootage === "number"
                             ? `${(property as any).squareFootage} sq ft`
-                            : "—"}
+                            : "-"}
                         </li>
                         <li className="flex items-center gap-2.5 text-[13px] text-[#475569]">
                           <PoundSterling size={14} className="text-[#94a3b8] shrink-0" />
@@ -1237,7 +1237,7 @@ export function PropertyDetails({
               </div>
             )}
 
-            {/* ── Documents tab — Add Property compliance layout ─────────── */}
+            {/* ── Documents tab - Add Property compliance layout ─────────── */}
             {activeTab === "documents" && (
               <div className="space-y-4">
                 {complianceUploadError && (
@@ -1355,7 +1355,7 @@ export function PropertyDetails({
                   })}
                 </div>
 
-                {/* Deposit commitment — same layout as Add Property Step 5 */}
+                {/* Deposit commitment - same layout as Add Property Step 5 */}
                 <div className="rounded-[18px] border border-[#e2e8f0] bg-white px-4 py-5 sm:px-5 space-y-4 relative z-10">
                   <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748b] flex items-center gap-2.5 m-0">
                     Deposit
@@ -1567,8 +1567,8 @@ export function PropertyDetails({
                               <p className="text-[11.5px] text-[#64748b]">{DOC_TYPE_LABELS[doc.type] ?? doc.type}</p>
                             </div>
                             <div className="text-right text-[11.5px] text-[#94a3b8] shrink-0">
-                              <p>Issued {dates.docs[doc.id]?.issue ?? "—"}</p>
-                              {doc.expiryDate && <p>Expires {dates.docs[doc.id]?.expiry ?? "—"}</p>}
+                              <p>Issued {dates.docs[doc.id]?.issue ?? "-"}</p>
+                              {doc.expiryDate && <p>Expires {dates.docs[doc.id]?.expiry ?? "-"}</p>}
                             </div>
                           </li>
                         ))}
@@ -1611,7 +1611,7 @@ export function PropertyDetails({
                         <p className="text-[14px] font-semibold text-[#334155]" style={{ fontFamily: "Archivo,sans-serif" }}>
                           Drag & drop or click to upload
                         </p>
-                        <p className="text-[12px] text-[#64748b] mt-1">JPG, PNG, HEIC — max 10 MB each</p>
+                        <p className="text-[12px] text-[#64748b] mt-1">JPG, PNG, HEIC - max 10 MB each</p>
                       </>
                     )}
                   </div>
@@ -1811,7 +1811,7 @@ export function PropertyDetails({
               </SCard>
             )}
 
-            {/* Listing publish / search visibility — directly under Quick Actions */}
+            {/* Listing publish / search visibility - directly under Quick Actions */}
             {!isPropertyArchived(property) && (
               <SCard className="p-4">
                 {!usesVisibilityToggle(property) ? (
@@ -2044,7 +2044,7 @@ export function PropertyDetails({
                       £{(property.tenant.rentAmount ?? 0).toLocaleString()} / month
                     </div>
                   )}
-                  {dates.leaseEnd !== "—" && (
+                  {dates.leaseEnd !== "-" && (
                     <div className="flex items-center gap-2 text-[12.5px] text-[#475569]">
                       <Calendar size={13} className="text-[#94a3b8] shrink-0" />
                       Lease until {dates.leaseEnd}
@@ -2057,7 +2057,7 @@ export function PropertyDetails({
                         <p className="text-[12px] font-bold text-red-700">
                           £{(property.tenant as any).overdueAmount.toLocaleString()} overdue
                         </p>
-                        {dates.lastPaid !== "—" && (
+                        {dates.lastPaid !== "-" && (
                           <p className="text-[11px] text-red-500">Last paid {dates.lastPaid}</p>
                         )}
                       </div>
@@ -2202,7 +2202,7 @@ export function PropertyDetails({
               </SCard>
             )}
 
-            {/* Compliance Status — shown here when not already embedded in Not published */}
+            {/* Compliance Status - shown here when not already embedded in Not published */}
             {(usesVisibilityToggle(property) ||
               getPropertyComplianceGaps(property).length === 0) && (
             <SCard className="p-4">
@@ -2230,8 +2230,8 @@ export function PropertyDetails({
                 {[
                   ["Type", fmtType(property.type)],
                   ["Bedrooms", String(property.bedrooms)],
-                  ["Bathrooms", typeof (property as any).bathrooms === "number" ? String((property as any).bathrooms) : "—"],
-                  ["Square footage", typeof (property as any).squareFootage === "number" ? `${(property as any).squareFootage} sq ft` : "—"],
+                  ["Bathrooms", typeof (property as any).bathrooms === "number" ? String((property as any).bathrooms) : "-"],
+                  ["Square footage", typeof (property as any).squareFootage === "number" ? `${(property as any).squareFootage} sq ft` : "-"],
                   ["Monthly rent", `£${(property.rent ?? 0).toLocaleString()}`],
                   ["Search", isShownInPropertySearch(property) ? "Live in search" : "Hidden"],
                   ["Photos", String(validPhotos.length)],
@@ -2308,7 +2308,7 @@ export function PropertyDetails({
                 <p className="text-[11px] uppercase font-bold tracking-wider text-[#94a3b8] mb-1" style={{ fontFamily: "Archivo,sans-serif" }}>
                   Issued
                 </p>
-                <p className="text-[13.5px] text-[#334155]">{dates.docs[selectedDoc.id]?.issue ?? "—"}</p>
+                <p className="text-[13.5px] text-[#334155]">{dates.docs[selectedDoc.id]?.issue ?? "-"}</p>
               </div>
               {/* Expiry date (if present) */}
               {selectedDoc.expiryDate && (
@@ -2316,11 +2316,11 @@ export function PropertyDetails({
                   <p className="text-[11px] uppercase font-bold tracking-wider text-[#94a3b8] mb-1" style={{ fontFamily: "Archivo,sans-serif" }}>
                     Expires
                   </p>
-                  <p className="text-[13.5px] text-[#334155]">{dates.docs[selectedDoc.id]?.expiry ?? "—"}</p>
+                  <p className="text-[13.5px] text-[#334155]">{dates.docs[selectedDoc.id]?.expiry ?? "-"}</p>
                 </div>
               )}
             </div>
-            {/* Footer — download */}
+            {/* Footer - download */}
             <div className="px-5 py-4" style={{ borderTop: "1px solid #f1f5f9" }}>
               <button
                 type="button"

@@ -233,7 +233,7 @@ class PaymentScheduleService {
   }
 
   async unmarkPeriodPaid(periodId: string): Promise<void> {
-    // Check if the period has already ended — if so it should be overdue, not pending
+    // Check if the period has already ended - if so it should be overdue, not pending
     try {
       const response = await apiService.get(`/payments/${periodId}`);
       const period = response.period || response;

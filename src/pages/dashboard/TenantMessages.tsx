@@ -1,5 +1,5 @@
 /**
- * TenantMessages — tenant inbox at /dashboard/messages.
+ * TenantMessages - tenant inbox at /dashboard/messages.
  * Requirements: 10.1–10.6
  */
 
@@ -138,7 +138,7 @@ const TenantMessages: React.FC = () => {
         const isUnclaimed = pending.conversation?.landlordId === 'UNCLAIMED';
         setActiveTab(isUnclaimed ? 'external' : 'inbox');
       }
-    }).catch(() => { /* silent — poller will retry */ });
+    }).catch(() => { /* silent - poller will retry */ });
   }, [refreshConversations, setActiveConversationId]);
 
   useEffect(() => {

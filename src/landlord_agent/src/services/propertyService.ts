@@ -85,7 +85,7 @@ async function ensureOwnerRole(role: 'landlord' | 'agent', userId: string): Prom
 }
 
 // ---------------------------------------------------------------------------
-// Shape helpers — map API response to the internal Property type
+// Shape helpers - map API response to the internal Property type
 // ---------------------------------------------------------------------------
 
 /**
@@ -389,7 +389,7 @@ class PropertyService {
         return { total: propertiesData.length, succeeded, failed, results };
     }
 
-    // Stub — used by DocumentManagement component; images live in Firebase Storage, only URL stored
+    // Stub - used by DocumentManagement component; images live in Firebase Storage, only URL stored
     async addDocumentToProperty(propertyId: string, document: Omit<PropertyDocument, 'id'>): Promise<void> {
         const existing = await this.getProperty(propertyId);
         if (!existing) throw new Error('Property not found');

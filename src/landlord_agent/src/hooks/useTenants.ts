@@ -1,9 +1,9 @@
 /**
- * useTenants — single source of truth for the authenticated landlord's tenant list.
+ * useTenants - single source of truth for the authenticated landlord's tenant list.
  *
  * Design rules:
  *  - Fetches once on mount (when userId is ready) and on explicit `invalidate()` calls.
- *  - No polling interval — data is refreshed only after a write operation.
+ *  - No polling interval - data is refreshed only after a write operation.
  *  - Owned property IDs are passed in so the backend can widen the query (tenants
  *    matched by propertyId even if stored under a different userId).
  */
@@ -18,7 +18,7 @@ import type { Tenant } from '../App';
 interface UseTenantsOptions {
   /** Firebase UID (or email) of the authenticated landlord/agent. */
   userId: string | null;
-  /** IDs of properties owned by this user — broadens the Firestore query. */
+  /** IDs of properties owned by this user - broadens the Firestore query. */
   propertyIds?: string[];
 }
 

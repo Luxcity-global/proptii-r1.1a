@@ -23,7 +23,7 @@ function formatLeasePrice(price: string): string {
   const amount = parseLeaseAmount(price);
   if (amount > 0) return `£${amount.toLocaleString()}`;
   const raw = String(price || '').trim();
-  return raw || '—';
+  return raw || '-';
 }
 
 function timeAgo(iso?: string): string {
@@ -838,7 +838,7 @@ const SavedProperties: React.FC = () => {
                 </div>
                 <div className="tn-insights-card">
                   <span>Average rent</span>
-                  <p>{insights.avgRent ? `£${insights.avgRent.toLocaleString()}` : '—'}</p>
+                  <p>{insights.avgRent ? `£${insights.avgRent.toLocaleString()}` : '-'}</p>
                   <em>Per month</em>
                 </div>
               </div>

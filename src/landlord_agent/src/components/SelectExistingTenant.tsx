@@ -1,7 +1,7 @@
 /**
- * SelectExistingTenant — reassign a past tenant to a new property.
+ * SelectExistingTenant - reassign a past tenant to a new property.
  *
- * The old version queried the Azure AD B2C user directory — an internal
+ * The old version queried the Azure AD B2C user directory - an internal
  * auth system that has nothing to do with a landlord's tenant portfolio.
  * The real use case is: "James was my tenant before, I want to add him to
  * my new property."
@@ -119,7 +119,7 @@ export function SelectExistingTenant({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [elsewhereWarning, setElsewhereWarning] = useState<{ name: string; address: string } | null>(null);
 
-  // Client-side filtered list — only tenants who are NOT currently occupying a property
+  // Client-side filtered list - only tenants who are NOT currently occupying a property
   // (status ended, or a different property, or no property).
   const eligibleTenants = useMemo(
     () =>
@@ -216,7 +216,7 @@ export function SelectExistingTenant({
         firstPaymentDate: fromISODate(lease.firstPaymentDate) ?? new Date(),
         leaseStart: fromISODate(lease.leaseStart) ?? new Date(),
         leaseEnd: fromISODate(lease.leaseEnd) ?? new Date(),
-        // Landlord is actively reassigning — status is active, not pending
+        // Landlord is actively reassigning - status is active, not pending
         status: 'active',
         referencingStatus: selectedTenant.referencingStatus || 'not-started',
         paymentStatus: 'current',

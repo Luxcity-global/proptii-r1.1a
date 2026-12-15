@@ -1,5 +1,5 @@
 /**
- * Step 5 of AddPropertyWizard — UK property compliance checklist + deposit commitment.
+ * Step 5 of AddPropertyWizard - UK property compliance checklist + deposit commitment.
  */
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -371,7 +371,7 @@ export function PropertyComplianceStep({
         })}
       </div>
 
-      {/* Deposit commitment — replaces deposit-protection document upload at listing time */}
+      {/* Deposit commitment - replaces deposit-protection document upload at listing time */}
       <div className="pt-2 space-y-4">
         <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748b] flex items-center gap-2.5 m-0">
           Deposit

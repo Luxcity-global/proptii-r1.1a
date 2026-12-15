@@ -576,7 +576,7 @@ const TenantReferencing: React.FC = () => {
       <div className="tn-ref-shared-head">
         <div>
           <h2>Shared Access Management</h2>
-          <p>{shares.length} active share{shares.length === 1 ? '' : 's'} — manage access below</p>
+          <p>{shares.length} active share{shares.length === 1 ? '' : 's'} - manage access below</p>
         </div>
         <button
           type="button"

@@ -66,7 +66,7 @@ describe('DocumentsPage without properties', () => {
     fireEvent.click(uploadBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/Upload Document — Details/i)).toBeInTheDocument();
+    expect(screen.getByText(/Upload Document - Details/i)).toBeInTheDocument();
     expect(screen.getByText(/Don't assign to a property yet \(Save to Vault\)/i)).toBeInTheDocument();
     expect(screen.getByText(/No properties added yet. This document will be saved to your vault/i)).toBeInTheDocument();
   });

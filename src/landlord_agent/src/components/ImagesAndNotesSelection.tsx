@@ -136,7 +136,7 @@ export function ImagesAndNotesSelection({ uploadedImages: propUploadedImages, im
           analysis[currentCount + index] = "Landscape photos display better in listings.";
         }
         if (isDark) {
-          analysis[currentCount + index] = "Try uploading brighter images — well-lit photos attract more tenants.";
+          analysis[currentCount + index] = "Try uploading brighter images - well-lit photos attract more tenants.";
         }
         
         setImageAnalysis(prev => ({...prev, ...analysis}));
@@ -168,7 +168,7 @@ export function ImagesAndNotesSelection({ uploadedImages: propUploadedImages, im
       
       return brightness / (data.length / 4) / 255;
     } catch {
-      // Cross-origin images throw a SecurityError on getImageData — return neutral brightness
+      // Cross-origin images throw a SecurityError on getImageData - return neutral brightness
       return 0.5;
     }
   };

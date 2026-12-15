@@ -14,7 +14,7 @@ export function useLandlordBillingStatus(
   isAuthenticated: boolean,
   options: LandlordBillingOptions = {},
 ) {
-  // email and role are not used in the refresh callback — complimentary access
+  // email and role are not used in the refresh callback - complimentary access
   // is now determined server-side by getBillingStatus (see FEAT-004).
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { email: _email, role: _role } = options;

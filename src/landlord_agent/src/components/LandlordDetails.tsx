@@ -35,7 +35,7 @@ export function LandlordDetails({ landlord, onBack, onEdit, onDeleteLandlord }: 
       <ClientDetailsDrawer
         initials="?"
         name="Landlord not found"
-        statusLabel="—"
+        statusLabel="-"
         statusTone="idle"
         subtitle="This record is no longer available"
         tabs={[{ id: 'overview', label: 'Overview' }]}
@@ -107,11 +107,11 @@ export function LandlordDetails({ landlord, onBack, onEdit, onDeleteLandlord }: 
             <div className="ll-cd-grid">
               <div className="ll-cd-field">
                 <span>Email Address</span>
-                <strong className="is-mono">{landlord.email || '—'}</strong>
+                <strong className="is-mono">{landlord.email || '-'}</strong>
               </div>
               <div className="ll-cd-field">
                 <span>Direct Phone (UK)</span>
-                <strong className="is-mono">{landlord.phone || '—'}</strong>
+                <strong className="is-mono">{landlord.phone || '-'}</strong>
               </div>
             </div>
             {extra.company && (
@@ -127,11 +127,11 @@ export function LandlordDetails({ landlord, onBack, onEdit, onDeleteLandlord }: 
             <div className="ll-cd-grid">
               <div className="ll-cd-field">
                 <span>Inception Date</span>
-                <strong>{landlord.joinDate || '—'}</strong>
+                <strong>{landlord.joinDate || '-'}</strong>
               </div>
               <div className="ll-cd-field">
                 <span>Last active</span>
-                <strong>{landlord.lastActive || '—'}</strong>
+                <strong>{landlord.lastActive || '-'}</strong>
               </div>
             </div>
             <div className="ll-cd-grid">
@@ -143,7 +143,7 @@ export function LandlordDetails({ landlord, onBack, onEdit, onDeleteLandlord }: 
               </div>
               <div className="ll-cd-field">
                 <span>Portfolio value</span>
-                <strong>{landlord.totalValue || '—'}</strong>
+                <strong>{landlord.totalValue || '-'}</strong>
               </div>
             </div>
           </section>
@@ -166,7 +166,7 @@ export function LandlordDetails({ landlord, onBack, onEdit, onDeleteLandlord }: 
           <div className="ll-cd-navy-metrics">
             <div>
               <span>Start Date</span>
-              <strong>{landlord.joinDate || '—'}</strong>
+              <strong>{landlord.joinDate || '-'}</strong>
             </div>
             <div>
               <span>Managed units</span>

@@ -19,7 +19,7 @@ function normalizePlanId(plan: string | null | undefined): PlanId {
 
 /**
  * In-page lock ad shown when a user opens a dashboard section their plan does not include.
- * Pricing is only opened from the upgrade link — not from the sidebar.
+ * Pricing is only opened from the upgrade link - not from the sidebar.
  */
 const PlanUpgradeWall: React.FC<Props> = ({
   featureName,

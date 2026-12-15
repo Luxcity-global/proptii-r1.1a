@@ -2,7 +2,7 @@ export type ComplianceExpiryStatus = 'valid' | 'expiring-soon' | 'expired';
 
 export interface ComplianceExpiryResult {
   status: ComplianceExpiryStatus;
-  plainLabel: 'Up to Date' | 'Expiring Soon' | 'Expired — Needs Renewal';
+  plainLabel: 'Up to Date' | 'Expiring Soon' | 'Expired - Needs Renewal';
   daysRemaining: number | null;
 }
 
@@ -41,7 +41,7 @@ export function compareExpiryUtc(
   if (daysRemaining < 0) {
     return {
       status: 'expired',
-      plainLabel: 'Expired — Needs Renewal',
+      plainLabel: 'Expired - Needs Renewal',
       daysRemaining,
     };
   }

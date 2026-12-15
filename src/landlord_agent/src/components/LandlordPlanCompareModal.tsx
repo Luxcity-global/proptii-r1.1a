@@ -296,13 +296,13 @@ const LandlordPlanCompareModal: React.FC<Props> = ({
           openInParentApp(result.checkoutUrl);
           return;
         }
-        // In-place upgrade succeeded — show success screen
+        // In-place upgrade succeeded - show success screen
         setUpgradeSucceeded(plan.name);
         onUpgradeSuccess?.();
         return;
       }
 
-      // No active sub — free users get trial flow, not immediate payment
+      // No active sub - free users get trial flow, not immediate payment
       try { await setPendingPlan(plan.id, cycle); } catch { /* best-effort */ }
       setPricingFlow('trial');
       openInParentApp(`/signup/welcome?plan=${plan.id}&cycle=${cycle}`);
@@ -467,7 +467,7 @@ const LandlordPlanCompareModal: React.FC<Props> = ({
             }}
           >
             You are on a free trial. Upgrading now will switch your trial to the new
-            plan — no charge until your trial ends.
+            plan - no charge until your trial ends.
           </p>
         )}
 

@@ -164,7 +164,7 @@ const DashboardSettings: React.FC = () => {
   const isFreePlan = !plan || plan === 'free' || plan === 'explorer';
 
   const cycleLabel =
-    billingCadence === 'monthly' ? 'Monthly' : billingCadence === 'annual' ? 'Annual' : '—';
+    billingCadence === 'monthly' ? 'Monthly' : billingCadence === 'annual' ? 'Annual' : '-';
 
   const formatDate = (iso: string | null) =>
     iso
@@ -173,7 +173,7 @@ const DashboardSettings: React.FC = () => {
           month: 'long',
           year: 'numeric',
         })
-      : '—';
+      : '-';
 
   const nextBillingDate = cancelAtPeriodEnd
     ? `Cancels ${formatDate(currentPeriodEnd)}`
@@ -219,7 +219,7 @@ const DashboardSettings: React.FC = () => {
       >
         <SettingsRow
           title="Display name"
-          description={user?.name || user?.givenName || '—'}
+          description={user?.name || user?.givenName || '-'}
           onClick={() => setShowEditProfileModal(true)}
           action={
             <button
@@ -234,7 +234,7 @@ const DashboardSettings: React.FC = () => {
         />
         <SettingsRow
           title="Email address"
-          description={user?.email || '—'}
+          description={user?.email || '-'}
           action={
             <span className="text-xs px-2 py-1 rounded-md" style={{ background: '#f3f4f6', color: '#6b7280' }}>
               Managed by provider
@@ -269,7 +269,7 @@ const DashboardSettings: React.FC = () => {
           description={
             loading
               ? 'Loading…'
-              : `${planName}${isFreePlan ? ' — free, no billing' : ''}`
+              : `${planName}${isFreePlan ? ' - free, no billing' : ''}`
           }
           action={
             <div className="flex items-center gap-2">
@@ -379,7 +379,7 @@ const DashboardSettings: React.FC = () => {
           />
           <SettingsRow
             title="Manage billing"
-            description="Full access to your Stripe billing portal — plans, payments, invoices."
+            description="Full access to your Stripe billing portal - plans, payments, invoices."
             onClick={portalBusy ? undefined : openPortal}
             action={
               <button

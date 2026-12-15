@@ -1,4 +1,4 @@
-/* Landlord clients page — scoped to .ll-cl and Tailwind utilities from Agent clients.html */
+/* Landlord clients page - scoped to .ll-cl and Tailwind utilities from Agent clients.html */
 
 @keyframes shimmer {
   0% { background-position: -200% 0; }
@@ -61,7 +61,7 @@
   --ll-blue: #136c9e;
   --ll-blue-hover: #0f567e;
   --ll-border: #e2e8f0;
-  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
   background: var(--ll-bg);
   color: var(--ll-text);
   min-height: 100%;
@@ -73,7 +73,7 @@
 .ll-cl h2,
 .ll-cl h3,
 .ll-cl .ll-cl-heading {
-  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Archivo', sans-serif;
   font-weight: 600;
 }
 
@@ -571,7 +571,7 @@
 .ll-cl-tenancy-row .lbl {
   width: 24px;
   color: #94a3b8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'Nunito Sans', sans-serif;
   flex-shrink: 0;
   font-size: 11px;
 }

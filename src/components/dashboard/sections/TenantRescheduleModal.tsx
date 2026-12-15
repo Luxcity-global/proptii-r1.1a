@@ -195,7 +195,7 @@ const TenantRescheduleModal: React.FC<TenantRescheduleModalProps> = ({ viewing, 
             />
             <p className={`${isMobile ? 'text-[10px]' : 'text-xs'} text-gray-500 mt-1`}>
               This message will be sent via email to{' '}
-              <span className="font-mono tracking-wide">{maskEmail(agentEmail)}</span>
+              <span className="font-nunito-sans tracking-wide">{maskEmail(agentEmail)}</span>
             </p>
           </div>
 

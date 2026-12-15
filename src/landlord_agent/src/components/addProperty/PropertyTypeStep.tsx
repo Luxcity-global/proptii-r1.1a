@@ -1,5 +1,5 @@
 /**
- * Step 1 — Property Type (simplified residential cards + inline subtype panel).
+ * Step 1 - Property Type (simplified residential cards + inline subtype panel).
  */
 import type { CSSProperties } from 'react';
 import {

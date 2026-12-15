@@ -1,10 +1,10 @@
 /**
- * PropertySetupStep1 — redirect shim.
+ * PropertySetupStep1 - redirect shim.
  *
  * The add-property wizard is now fully handled by AddPropertyWizard.tsx.
  * This component used to be a hub/landing screen with separate section-jump
  * buttons (Section 1: Type, Section 2: Details, etc.) that mapped to individual
- * full-page screens. Those screens no longer exist — AddPropertyWizard handles
+ * full-page screens. Those screens no longer exist - AddPropertyWizard handles
  * all steps in one place.
  *
  * App.tsx still maps the 'property-setup-step1' screen case to AddPropertyWizard
@@ -26,7 +26,7 @@ interface PropertySetupStep1Props {
 }
 
 export function PropertySetupStep1({ onNext }: PropertySetupStep1Props) {
-  // Auto-advance immediately — this component should never render visibly.
+  // Auto-advance immediately - this component should never render visibly.
   useEffect(() => {
     onNext();
   // eslint-disable-next-line react-hooks/exhaustive-deps

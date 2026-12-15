@@ -363,7 +363,7 @@ export const AddAgentClientModal: React.FC<AddAgentClientModalProps> = ({
                     </div>
                     <div>
                       <label className={lbl}>Spreadsheet rows</label>
-                      <textarea rows={6} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-2xl border border-[#e2e8f0] p-4 text-sm font-mono text-[#1e293b]" />
+                      <textarea rows={6} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-2xl border border-[#e2e8f0] p-4 text-sm font-nunito-sans text-[#1e293b]" />
                     </div>
                   </div>
                 )}

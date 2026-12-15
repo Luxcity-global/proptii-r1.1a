@@ -43,7 +43,7 @@ vi.mock('../Dashboard', async () => {
     };
 });
 
-// MessagingContext mock — we control unreadCount per test
+// MessagingContext mock - we control unreadCount per test
 let mockUnreadCount = 0;
 vi.mock('../../../../contexts/MessagingContext', () => ({
     useMessagingContext: () => ({ unreadCount: mockUnreadCount }),
@@ -105,7 +105,7 @@ describe('getUnreadBadgeLabel', () => {
 // DashboardSidebar badge rendering tests
 // ---------------------------------------------------------------------------
 
-describe('DashboardSidebar — unread badge', () => {
+describe('DashboardSidebar - unread badge', () => {
     it('does not render a badge when unreadCount is 0', () => {
         renderSidebar(0);
         expect(screen.queryByTestId('unread-badge')).toBeNull();

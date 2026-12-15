@@ -7,7 +7,7 @@ describe('compareExpiryUtc', () => {
   it('marks past UTC dates as expired', () => {
     const result = compareExpiryUtc('2026-11-26', 30, ref);
     expect(result.status).toBe('expired');
-    expect(result.plainLabel).toBe('Expired — Needs Renewal');
+    expect(result.plainLabel).toBe('Expired - Needs Renewal');
     expect(result.daysRemaining).toBe(-13);
   });
 

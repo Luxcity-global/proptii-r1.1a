@@ -1,5 +1,5 @@
 /**
- * Step 3 — Features & Amenities (checkbox chips, type-filtered, show more).
+ * Step 3 - Features & Amenities (checkbox chips, type-filtered, show more).
  */
 import { useMemo, useState } from 'react';
 import {
@@ -374,7 +374,7 @@ export function PropertyAmenitiesStep({
   const wizardAmenityIds = new Set(WIZARD_FEATURE_ITEMS.map((i) => i.amenityId));
   const orphanIds = amenities.filter((id) => {
     if (wizardAmenityIds.has(id)) return false;
-    // option extras + letting terms may appear — hide pure option extras that belong to selected parents
+    // option extras + letting terms may appear - hide pure option extras that belong to selected parents
     const parent = WIZARD_FEATURE_ITEMS.find((i) =>
       i.options?.some((o) => o.amenityIds?.includes(id)),
     );

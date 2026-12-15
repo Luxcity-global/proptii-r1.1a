@@ -1,5 +1,5 @@
 /**
- * BulkPropertyImport — exact match to drive-download-20261002T082209Z-1-001/index.html design
+ * BulkPropertyImport - exact match to drive-download-20261002T082209Z-1-001/index.html design
  *
  * Same structure as BulkTenantImport: .stepper-card sidebar + .form-card-wide main card
  * Colors: --primary-blue #136C9E, --primary-orange #DC5F12
@@ -118,7 +118,7 @@ export function BulkPropertyImport({ existingProperties, userProfile, userId, us
         const headers = res.meta.fields || [];
         const missing = REQUIRED_COLS.filter(c => !headers.includes(c));
         if (missing.length) { setParseError(`Missing columns: ${missing.join(', ')}`); return; }
-        if (res.data.length > MAX_ROWS) { setParseError(`Max ${MAX_ROWS} rows — file has ${res.data.length}.`); return; }
+        if (res.data.length > MAX_ROWS) { setParseError(`Max ${MAX_ROWS} rows - file has ${res.data.length}.`); return; }
         if (res.data.length === 0) { setParseError('File is empty.'); return; }
 
         const normAddr = (s: string) =>
@@ -195,11 +195,11 @@ export function BulkPropertyImport({ existingProperties, userProfile, userId, us
     for (let i = 0; i < updated.length; i++) {
       const row = updated[i];
       if (row._errors?.length) {
-        updated[i] = { ...row, _status: 'error', _resultMessage: 'Skipped — validation errors' };
+        updated[i] = { ...row, _status: 'error', _resultMessage: 'Skipped - validation errors' };
         continue;
       }
       if (row._isDuplicate) {
-        updated[i] = { ...row, _status: 'error', _resultMessage: `Skipped — already exists: ${row._duplicateOf || 'existing property'}` };
+        updated[i] = { ...row, _status: 'error', _resultMessage: `Skipped - already exists: ${row._duplicateOf || 'existing property'}` };
         continue;
       }
       try {
@@ -453,7 +453,7 @@ export function BulkPropertyImport({ existingProperties, userProfile, userId, us
                                   {row._isDuplicate && (
                                     <p style={{ fontSize: 12, color: '#b45309', display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 8px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 10px' }}>
                                       <AlertTriangle size={12} />
-                                      Already exists: <strong>{row._duplicateOf}</strong> — this row will be skipped. Change the address to force-import as a new property.
+                                      Already exists: <strong>{row._duplicateOf}</strong> - this row will be skipped. Change the address to force-import as a new property.
                                     </p>
                                   )}
                                   {row._errors!.map((e, i) => (
@@ -514,7 +514,7 @@ export function BulkPropertyImport({ existingProperties, userProfile, userId, us
                   {succeeded} Propert{succeeded !== 1 ? 'ies' : 'y'} Successfully Imported!
                 </h2>
                 <p style={{ fontSize: 13.5, color: '#64748b', marginTop: 4, marginBottom: 0 }}>
-                  {failed > 0 && <><strong style={{ color: '#dc2626' }}>{failed} failed</strong> — </>}all records have been processed.
+                  {failed > 0 && <><strong style={{ color: '#dc2626' }}>{failed} failed</strong> - </>}all records have been processed.
                 </p>
 
                 {/* .dossier-box */}
@@ -551,7 +551,7 @@ export function BulkPropertyImport({ existingProperties, userProfile, userId, us
                   <div style={{ display: 'flex', gap: 14 }}>
                     <button type="button" onClick={onComplete}
                       style={{ flex: 1, height: 50, background: onEnrich && succeeded > 0 ? '#fff' : PRIMARY_BLUE, color: onEnrich && succeeded > 0 ? PRIMARY_BLUE : '#fff', border: `1.5px solid ${PRIMARY_BLUE}`, borderRadius: 14, fontFamily: FONT_HEADING, fontSize: 15, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: onEnrich && succeeded > 0 ? 'none' : '0 4px 14px rgba(19,108,158,0.28)' }}>
-                      {onEnrich && succeeded > 0 ? 'Skip — View Properties' : 'View Properties'}
+                      {onEnrich && succeeded > 0 ? 'Skip - View Properties' : 'View Properties'}
                     </button>
                     {failed > 0 && (
                       <button type="button" onClick={downloadErrorReport}

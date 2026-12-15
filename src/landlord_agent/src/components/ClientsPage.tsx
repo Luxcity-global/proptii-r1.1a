@@ -100,7 +100,7 @@ function asDate(value?: Date | string | number | null): Date | null {
 
 function formatDate(value?: Date | string | number | null): string {
   const d = asDate(value);
-  if (!d) return '—';
+  if (!d) return '-';
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -111,8 +111,8 @@ function formatCurrency(amount: number): string {
 function propertyParts(address: string): { property: string; unit: string } {
   const parts = (address || '').split(',').map((p) => p.trim()).filter(Boolean);
   return {
-    property: parts[0] || address || '—',
-    unit: parts.slice(1).join(', ') || '—',
+    property: parts[0] || address || '-',
+    unit: parts.slice(1).join(', ') || '-',
   };
 }
 
@@ -344,11 +344,11 @@ export function ClientsPage({
     const set = new Set<string>();
     activeProperties.forEach((p) => {
       const name = propertyParts(p.address || '').property;
-      if (name && name !== '—') set.add(name);
+      if (name && name !== '-') set.add(name);
     });
     (tenants || []).forEach((t) => {
       const name = propertyParts(t.propertyAddress || '').property;
-      if (name && name !== '—') set.add(name);
+      if (name && name !== '-') set.add(name);
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [activeProperties, tenants]);
@@ -882,7 +882,7 @@ export function ClientsPage({
                   {invitations.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50 transition-colors">
                       <td className="py-3 px-4 font-semibold text-slate-800">{inv.email}</td>
-                      <td className="py-3 px-4 text-slate-600">{inv.propertyAddress || '—'}</td>
+                      <td className="py-3 px-4 text-slate-600">{inv.propertyAddress || '-'}</td>
                       <td className="py-3 px-4 capitalize">{(inv.inviteType || '').replace('-', ' ')}</td>
                       <td className="py-3 px-4 text-slate-500">{formatDate(inv.sentAt)}</td>
                       <td className="py-3 px-4">
@@ -1073,7 +1073,7 @@ export function ClientsPage({
                           <div className="bg-white p-2.5 rounded-xl border border-slate-200/60">
                             <div className="text-[10px] text-slate-400 font-bold uppercase font-heading">Phone</div>
                             <div className="font-semibold text-slate-700 text-xs mt-0.5 truncate">
-                              {tenant.phone || '—'}
+                              {tenant.phone || '-'}
                             </div>
                           </div>
                           <div className="bg-white p-2.5 rounded-xl border border-slate-200/60">
@@ -1433,7 +1433,7 @@ export function ClientsPage({
                         })()}
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        {propertyParts(activeDrawerTenant.propertyAddress).property} — {propertyParts(activeDrawerTenant.propertyAddress).unit}
+                        {propertyParts(activeDrawerTenant.propertyAddress).property} - {propertyParts(activeDrawerTenant.propertyAddress).unit}
                       </p>
                     </div>
                   </div>
@@ -1513,11 +1513,11 @@ export function ClientsPage({
                       <div className="grid grid-cols-2 gap-4 text-xs mb-3">
                         <div>
                           <span className="text-slate-400 block mb-0.5">Email Address</span>
-                          <span className="font-bold text-slate-800 font-mono">{activeDrawerTenant.email || '—'}</span>
+                          <span className="font-bold text-slate-800 font-nunito-sans">{activeDrawerTenant.email || '-'}</span>
                         </div>
                         <div>
                           <span className="text-slate-400 block mb-0.5">Direct Phone</span>
-                          <span className="font-bold text-slate-800 font-mono">{activeDrawerTenant.phone || '—'}</span>
+                          <span className="font-bold text-slate-800 font-nunito-sans">{activeDrawerTenant.phone || '-'}</span>
                         </div>
                       </div>
                       <div>
@@ -1561,16 +1561,16 @@ export function ClientsPage({
                           <span className="text-slate-400 block mb-0.5">Relationship</span>
                           <span className="font-bold text-slate-800">
                             {activeDrawerTenant.emergencyContact?.relationship ||
-                              (activeDrawerTenant.guarantorName ? 'Guarantor' : '—')}
+                              (activeDrawerTenant.guarantorName ? 'Guarantor' : '-')}
                           </span>
                         </div>
                       </div>
                       <div className="text-xs">
                         <span className="text-slate-400 block mb-0.5">Emergency Phone</span>
-                        <span className="font-bold text-slate-800 font-mono">
+                        <span className="font-bold text-slate-800 font-nunito-sans">
                           {activeDrawerTenant.emergencyContact?.phone ||
                             activeDrawerTenant.guarantorPhone ||
-                            '—'}
+                            '-'}
                         </span>
                       </div>
                     </div>
@@ -1673,7 +1673,7 @@ export function ClientsPage({
                           <tbody className="divide-y divide-slate-100 font-medium">
                             {drawerPayments.map((p, idx) => (
                               <tr key={p.id || idx} className="hover:bg-slate-50 transition-colors">
-                                <td className="py-3.5 px-4 font-mono font-bold text-slate-800">
+                                <td className="py-3.5 px-4 font-nunito-sans font-bold text-slate-800">
                                   INV-{asDate(p.dueDate)?.getFullYear() || 2026}-{String((asDate(p.dueDate)?.getMonth() || 0) + 1).padStart(2, '0')}
                                 </td>
                                 <td className="py-3.5 px-4 text-slate-500">{formatDate(p.dueDate)}</td>
@@ -1728,7 +1728,7 @@ export function ClientsPage({
                             </div>
                             <div>
                               <span className="text-slate-400 block mb-0.5">Submitted Date</span>
-                              <span className="font-bold text-slate-800 font-mono">
+                              <span className="font-bold text-slate-800 font-nunito-sans">
                                 {formatDate(drawerReferencingDoc.submittedAt)}
                               </span>
                             </div>

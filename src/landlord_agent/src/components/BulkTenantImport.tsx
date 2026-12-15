@@ -1,5 +1,5 @@
 /**
- * BulkTenantImport — exact match to drive-download-20261002T082209Z-1-001/index.html
+ * BulkTenantImport - exact match to drive-download-20261002T082209Z-1-001/index.html
  *
  * VIEW B from the template: left sidebar (stepper-card) + right wide form-card
  * Exact CSS classes: .stepper-card, .form-card.form-card-wide, .csv-dropzone,
@@ -40,9 +40,9 @@ export interface BulkTenantRow {
   employer?: string;
   annualIncome?: string;
   notes?: string;
-  /** Resolved at parse time — ID of matched existing property */
+  /** Resolved at parse time - ID of matched existing property */
   _matchedPropertyId?: string;
-  /** Resolved at parse time — display address of matched property */
+  /** Resolved at parse time - display address of matched property */
   _matchedPropertyDisplay?: string;
   /** Set at parse time if this email already exists in the landlord's tenant list */
   _isDuplicate?: boolean;
@@ -86,7 +86,7 @@ function validateRow(row: BulkTenantRow): string[] {
 }
 
 /**
- * Fuzzy address match — normalise both strings (lowercase, strip punctuation,
+ * Fuzzy address match - normalise both strings (lowercase, strip punctuation,
  * collapse whitespace) then check:
  *   1. Exact normalised match
  *   2. One contains the other (handles truncated CSV addresses)
@@ -104,7 +104,7 @@ function fuzzyMatchProperty(csvAddr: string, properties: Property[]): Property |
   let match = properties.find(p => normaliseAddr(p.address) === norm);
   if (match) return match;
 
-  // 2. Contains — csv address is a prefix/substring of stored address or vice versa
+  // 2. Contains - csv address is a prefix/substring of stored address or vice versa
   match = properties.find(p => {
     const pa = normaliseAddr(p.address);
     return pa.includes(norm) || norm.includes(pa);
@@ -132,7 +132,7 @@ function normaliseDateField(value: string): string {
 }
 
 function fmtDate(s?: string): string {
-  if (!s) return '—';
+  if (!s) return '-';
   const iso = parseDmyToIso(s);
   const d = iso ? new Date(`${iso}T12:00:00`) : new Date(NaN);
   return isNaN(d.getTime()) ? s : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -195,7 +195,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
         const headers = res.meta.fields || [];
         const missing = REQUIRED_COLS.filter(c => !headers.includes(c));
         if (missing.length) { setParseError(`Missing columns: ${missing.join(', ')}`); return; }
-        if (res.data.length > MAX_ROWS) { setParseError(`Max ${MAX_ROWS} rows — file has ${res.data.length}.`); return; }
+        if (res.data.length > MAX_ROWS) { setParseError(`Max ${MAX_ROWS} rows - file has ${res.data.length}.`); return; }
         if (res.data.length === 0) { setParseError('File is empty.'); return; }
 
         const parsed: BulkTenantRow[] = res.data.map((raw, i) => {
@@ -228,7 +228,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
               row._matchedPropertyDisplay = matched.address;
             }
           }
-          // Duplicate check — flag rows whose email already exists in the tenant list
+          // Duplicate check - flag rows whose email already exists in the tenant list
           if (existingTenants?.length) {
             const normEmail = row.email.toLowerCase().trim();
             const dupe = existingTenants.find(
@@ -285,11 +285,11 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
     for (let i = 0; i < updated.length; i++) {
       const row = updated[i];
       if (row._errors?.length) {
-        updated[i] = { ...row, _status: 'error', _resultMessage: 'Skipped — validation errors' };
+        updated[i] = { ...row, _status: 'error', _resultMessage: 'Skipped - validation errors' };
         continue;
       }
       if (row._isDuplicate) {
-        updated[i] = { ...row, _status: 'error', _resultMessage: `Skipped — duplicate of ${row._duplicateOf || 'existing tenant'}` };
+        updated[i] = { ...row, _status: 'error', _resultMessage: `Skipped - duplicate of ${row._duplicateOf || 'existing tenant'}` };
         continue;
       }
       try {
@@ -372,7 +372,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f7fafc', backgroundImage: "url('/assets/bg-mesh.png')", backgroundSize: 'cover', backgroundAttachment: 'fixed', fontFamily: FONT_BODY }}>
 
-      {/* Navbar — exact match to .top-navbar */}
+      {/* Navbar - exact match to .top-navbar */}
       <header style={{ height: 68, padding: '0 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backdropFilter: 'blur(12px)', background: 'rgba(255,255,255,0.72)', borderBottom: '1px solid rgba(226,232,240,0.65)', position: 'sticky', top: 0, zIndex: 50 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <button type="button" onClick={onBack} style={{ width: 36, height: 36, borderRadius: '50%', border: '1px solid #e2e8f0', background: '#fff', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
@@ -392,11 +392,11 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
         </div>
       </header>
 
-      {/* Body — .main-wrapper */}
+      {/* Body - .main-wrapper */}
       <main style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '40px 24px 60px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 36, width: '100%', maxWidth: 1060 }}>
 
-          {/* LEFT SIDEBAR — .stepper-card */}
+          {/* LEFT SIDEBAR - .stepper-card */}
           <aside style={{ width: 300, background: '#fff', borderRadius: CARD_RADIUS, boxShadow: CARD_SHADOW, padding: '24px 20px', flexShrink: 0, position: 'sticky', top: 100 }}>
             <div style={{ padding: '4px 12px 16px', borderBottom: '1px solid #f1f5f9', marginBottom: 16 }}>
               <div style={{ fontFamily: FONT_HEADING, fontSize: 15, fontWeight: 700, color: '#1e293b' }}>Bulk Import</div>
@@ -442,7 +442,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
             </div>
           </aside>
 
-          {/* RIGHT CARD — .form-card.form-card-wide */}
+          {/* RIGHT CARD - .form-card.form-card-wide */}
           <section style={{ flex: 1, minWidth: 0, background: '#fff', borderRadius: CARD_RADIUS, boxShadow: CARD_SHADOW, padding: '40px 42px 44px' }}>
 
             {/* ── UPLOAD step ──────────────────────────────────── */}
@@ -496,7 +496,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 16, padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 8 }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 13.5, color: '#1e293b', fontFamily: FONT_HEADING }}>Property field is optional</div>
-                    <div style={{ fontSize: 12, color: '#64748b' }}>Leave propertyAddress blank — use Bulk Assign from the Properties page after import.</div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>Leave propertyAddress blank - use Bulk Assign from the Properties page after import.</div>
                   </div>
                 </div>
               </div>
@@ -550,7 +550,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                                   <div>
                                     {hasErr
                                       ? <input value={row.name} onChange={e => editRow(idx, 'name', e.target.value)} style={{ ...inputStyle, height: 34, width: 160, fontSize: 12, borderColor: '#fca5a5' }} />
-                                      : <div style={{ fontWeight: 700, color: '#1e293b' }}>{row.name || '—'}</div>}
+                                      : <div style={{ fontWeight: 700, color: '#1e293b' }}>{row.name || '-'}</div>}
                                   </div>
                                 </div>
                               </td>
@@ -613,7 +613,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                                   {row._isDuplicate && (
                                     <p style={{ fontSize: 12, color: '#b45309', display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 8px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 10px' }}>
                                       <AlertTriangle size={12} />
-                                      Already exists as: <strong>{row._duplicateOf}</strong> — this row will be skipped. Remove the row or change the email to force-import.
+                                      Already exists as: <strong>{row._duplicateOf}</strong> - this row will be skipped. Remove the row or change the email to force-import.
                                     </p>
                                   )}
                                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
@@ -626,7 +626,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                                       <DateInput value={row.leaseEnd} onChange={e => editRow(idx, 'leaseEnd', e.target.value)} style={{ ...inputStyle, height: 36, fontSize: 12 } as React.CSSProperties} />
                                     </div>
                                   </div>
-                                  {/* Property assignment — show for ALL rows (not just errors) */}
+                                  {/* Property assignment - show for ALL rows (not just errors) */}
                                   <div style={{ marginTop: 10 }}>
                                     <label style={{ fontSize: 11, fontWeight: 600, color: '#475569', display: 'block', marginBottom: 4 }}>
                                       Assign to Property
@@ -643,7 +643,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                                         borderColor: row._matchedPropertyId ? '#86efac' : '#e2e8f0',
                                         background: row._matchedPropertyId ? '#f0fdf4' : '#fff' }}
                                     >
-                                      <option value="">— No property (assign later) —</option>
+                                      <option value="">- No property (assign later) -</option>
                                       {properties.map(p => (
                                         <option key={p.id} value={p.id}>
                                           {p.address}{p.status === 'vacant' ? ' · Vacant' : p.status === 'occupied' ? ' · Occupied' : ''}
@@ -657,7 +657,7 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                                     )}
                                     {!row._matchedPropertyId && row.propertyAddress?.trim() && (
                                       <p style={{ fontSize: 11, color: '#b45309', marginTop: 3 }}>
-                                        "{row.propertyAddress}" wasn't matched — select a property above or leave blank
+                                        "{row.propertyAddress}" wasn't matched - select a property above or leave blank
                                       </p>
                                     )}
                                   </div>
@@ -708,10 +708,10 @@ export function BulkTenantImport({ properties, existingTenants, userProfile, use
                   {succeeded} Tenant{succeeded !== 1 ? 's' : ''} Successfully Imported!
                 </h2>
                 <p style={{ fontSize: 13.5, color: '#64748b', marginTop: 4, marginBottom: 0 }}>
-                  {failed > 0 && <><strong style={{ color: '#dc2626' }}>{failed} failed</strong> — </>}all records have been processed.
+                  {failed > 0 && <><strong style={{ color: '#dc2626' }}>{failed} failed</strong> - </>}all records have been processed.
                 </p>
 
-                {/* .dossier-box — stats */}
+                {/* .dossier-box - stats */}
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 18, padding: 20, textAlign: 'left', margin: '24px 0' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, textAlign: 'center', paddingBottom: 16, borderBottom: '1px solid #e2e8f0', marginBottom: 16 }}>
                     <div>

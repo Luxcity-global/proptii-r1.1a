@@ -57,7 +57,7 @@ class AlertService {
     if (filters?.severity) query.append('severity', filters.severity);
 
     const response = await apiService.get(`/alerts?${query.toString()}`);
-    // The backend returns { alerts: [...] } — unwrap the envelope before mapping.
+    // The backend returns { alerts: [...] } - unwrap the envelope before mapping.
     const raw = (response as any).alerts ?? (response as any).data?.alerts ?? response;
     const list: any[] = Array.isArray(raw) ? raw : [];
     return list.map((a: any) => ({

@@ -26,6 +26,17 @@ import type { AgentNavScreen } from './AgentPortalLayout';
 const LETTINGS_STAGE_COLORS = ['#7DD3FC', '#0284C7', '#136C9E', '#1D4ED8', '#0F766E', '#15803D'];
 const SALES_STAGE_COLORS = ['#A5B4FC', '#6366F1', '#4338CA', '#1E3A8A', '#C2410C', '#127A56'];
 
+function stageInk(hex: string) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const red = (value >> 16) & 255;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  const lightness = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+  if (lightness < 0.55) return hex;
+  const darker = [red, green, blue].map((channel) => Math.round(channel * 0.42).toString(16).padStart(2, '0')).join('');
+  return `#${darker}`;
+}
+
 function StageChips({
   stages,
   colors,
@@ -52,12 +63,15 @@ function StageChips({
   return (
     <div className="flex flex-wrap gap-2">
       {active.map((item) => (
-        <div key={item.stage.id} className="min-w-[76px] flex-1 rounded-lg bg-white border border-[#E2E8F0] overflow-hidden">
-          <div className="h-1" style={{ backgroundColor: item.color }} />
-          <div className="px-2.5 py-2">
-            <div className="font-archivo text-base font-bold text-[#1E293B] leading-none">{item.count}</div>
-            <div className="mt-1 text-[11px] font-medium text-[#475569] leading-tight">{item.stage.shortLabel}</div>
+        <div
+          key={item.stage.id}
+          className="min-w-[92px] flex-1 rounded-[14px] px-3 py-2.5"
+          style={{ backgroundColor: `color-mix(in srgb, ${item.color} 18%, white)` }}
+        >
+          <div className="font-archivo text-[22px] font-bold leading-none tracking-tight" style={{ color: stageInk(item.color) }}>
+            {item.count}
           </div>
+          <div className="mt-1.5 font-archivo text-[12px] font-semibold text-[#1E293B] leading-tight">{item.stage.shortLabel}</div>
         </div>
       ))}
     </div>

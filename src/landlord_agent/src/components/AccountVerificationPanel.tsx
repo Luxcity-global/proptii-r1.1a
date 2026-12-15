@@ -1,5 +1,5 @@
 /**
- * C1 — minimal "Verify your account" panel for landlord-level photo ID + proof of address.
+ * C1 - minimal "Verify your account" panel for landlord-level photo ID + proof of address.
  * Full checklist UX is owned by UI/UX; this ships a functional upload path only.
  */
 import React, { useEffect, useState } from 'react';

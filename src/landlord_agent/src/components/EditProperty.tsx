@@ -1,5 +1,5 @@
 /**
- * EditProperty — single-page form with collapsible numbered sections.
+ * EditProperty - single-page form with collapsible numbered sections.
  *
  * Uses the shared UK property catalogue for types and amenities.
  * Description is the public listing copy; notes remain internal.
@@ -661,7 +661,7 @@ export function EditProperty({ property, userProfile, onSave, onBack }: EditProp
                     <FileText className="w-3.5 h-3.5" /> Internal notes
                   </p>
                   <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={3}
-                    placeholder="Internal notes — not shown on the public listing…"
+                    placeholder="Internal notes - not shown on the public listing…"
                     className={`${F} min-h-[80px] resize-y`} />
                 </div>
               </div>

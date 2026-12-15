@@ -69,7 +69,7 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   hasNotification?: boolean;
-  /** Numeric badge count — shown as a red pill instead of the plain dot */
+  /** Numeric badge count - shown as a red pill instead of the plain dot */
   unreadBadge?: number;
 };
 

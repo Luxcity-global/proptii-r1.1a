@@ -2,7 +2,7 @@
  * DocumentManagement
  *
  * Two modes:
- *  - Property mode  (property != null): existing behaviour — saves to property.documents[]
+ *  - Property mode  (property != null): existing behaviour - saves to property.documents[]
  *  - Vault mode     (property == null): saves to landlord_documents collection via documentService;
  *                   shows an optional "Assign to property" picker after each upload.
  *
@@ -63,7 +63,7 @@ interface SelectedDocumentForm {
 
 interface DocumentManagementProps {
   property: Property | null;
-  /** Available properties — used for the "assign to property" picker in vault mode */
+  /** Available properties - used for the "assign to property" picker in vault mode */
   availableProperties?: Property[];
   userId?: string;
   onBack: () => void;
@@ -85,7 +85,7 @@ const DOCUMENT_TYPES = [
   { value: 'other',               label: 'Other Document' },
 ];
 
-/** C1 verification docs must use private documents/{uid}/… — never properties/ (public read). */
+/** C1 verification docs must use private documents/{uid}/… - never properties/ (public read). */
 const C1_PRIVATE_DOC_TYPES = new Set(['epc', 'gas-cert', 'eicr', 'deposit-protection']);
 
 function computeStatus(expiryDate?: Date | null): PropertyDocument['status'] {
@@ -107,7 +107,7 @@ function safeDate(v: any): Date | null {
 
 function formatDate(v: any): string {
   const d = safeDate(v);
-  if (!d) return '—';
+  if (!d) return '-';
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -151,7 +151,7 @@ export function DocumentManagement({
       .catch(err => console.error('[DocumentManagement] vault load error:', err))
       .finally(() => setLoadingVault(false));
   }, []);
-  /** After upload in vault mode — pick a property to assign all uploaded docs to */
+  /** After upload in vault mode - pick a property to assign all uploaded docs to */
   const [assignModalDocs,     setAssignModalDocs]      = useState<LandlordDocument[]>([]);
   const [assignModalDoc,      setAssignModalDoc]       = useState<LandlordDocument | null>(null);
   const [assignPropertyId,    setAssignPropertyId]     = useState('');
@@ -244,7 +244,7 @@ export function DocumentManagement({
         const status = computeStatus(expiryDate ?? null);
 
         if (isVaultMode) {
-          // 2a. Save to landlord_documents collection — no property yet
+          // 2a. Save to landlord_documents collection - no property yet
           const doc = await documentService.createDocument({
             name: form.name,
             type: form.type,
@@ -257,7 +257,7 @@ export function DocumentManagement({
           setVaultDocs(prev => [doc, ...prev]);
           onVaultDocumentAdded?.(doc);
         } else {
-          // 2b. Property mode — save to property.documents[]
+          // 2b. Property mode - save to property.documents[]
           const newDoc: Omit<PropertyDocument, 'id'> = {
             name: form.name,
             type: form.type as PropertyDocument['type'],
@@ -368,7 +368,7 @@ export function DocumentManagement({
               </Button>
               <div>
                 <h1 className="mb-0.5">
-                  {isVaultMode ? 'Document Vault — Unassigned' : 'Document Management'}
+                  {isVaultMode ? 'Document Vault - Unassigned' : 'Document Management'}
                 </h1>
                 <p className="text-muted-foreground text-sm">
                   {isVaultMode
@@ -549,7 +549,7 @@ export function DocumentManagement({
               </>
             ) : (
               <>
-                <p className="text-sm text-muted-foreground mb-4">No properties yet — the document is saved in the vault. Add a property first to assign it.</p>
+                <p className="text-sm text-muted-foreground mb-4">No properties yet - the document is saved in the vault. Add a property first to assign it.</p>
                 <Button variant="outline" className="w-full" onClick={() => setAssignModalDoc(null)}>OK, keep in vault</Button>
               </>
             )}
@@ -634,7 +634,7 @@ export function DocumentManagement({
             <p className="text-muted-foreground mb-6 text-sm">
               {docCount === 0
                 ? isVaultMode
-                  ? 'Upload compliance certificates or other documents here — assign them to a property at any time.'
+                  ? 'Upload compliance certificates or other documents here - assign them to a property at any time.'
                   : 'Upload compliance documents to track their status and never miss renewals.'
                 : 'Try adjusting your search or filters.'}
             </p>
@@ -675,7 +675,7 @@ export function DocumentManagement({
                         ? <Badge className="bg-orange-100 text-orange-800 border-orange-200">Expiring Soon</Badge>
                         : <Badge className="bg-red-100 text-red-800 border-red-200">Expired</Badge>}
 
-                      {/* Vault doc — show assign button */}
+                      {/* Vault doc - show assign button */}
                       {isVaultMode && isLandlordDoc && availableProperties.length > 0 && (
                         <Button variant="outline" size="sm" className="gap-1 text-xs"
                           onClick={() => { setAssignModalDoc(doc as LandlordDocument); setAssignPropertyId(''); }}>

@@ -4,8 +4,8 @@
    ========================================================================== */
 
 :root {
-  --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --font-heading: 'Archivo', sans-serif;
   --bg-app: #f4f6fb;
   --bg-sidebar: #ffffff;
   --bg-card: #ffffff;
@@ -1875,7 +1875,7 @@
   transform: translateY(-1px);
 }
 
-/* H3 — first-time landlord onboarding empty state */
+/* H3 - first-time landlord onboarding empty state */
 .ll-onboarding-shell {
   display: flex;
   align-items: center;

@@ -56,7 +56,7 @@ import { DateInput } from '../../../components/ui/DateInput';
 
 interface DocumentsPageProps {
   properties: Property[];
-  /** Unassigned vault documents (no property) — passed from App.tsx */
+  /** Unassigned vault documents (no property) - passed from App.tsx */
   unassignedDocuments?: LandlordDocument[];
   onViewProperty: (property: Property) => void;
   onManageDocuments?: (property: Property) => void;
@@ -73,7 +73,7 @@ interface DocumentsPageProps {
   openUploadOnMount?: boolean;
   /** When set, auto-opens the inspection drawer for this document ID on first render */
   openDocumentId?: string;
-  /** Called after the upload modal or inspection drawer has been opened — lets parent reset the trigger flags */
+  /** Called after the upload modal or inspection drawer has been opened - lets parent reset the trigger flags */
   onUploadModalOpened?: () => void;
   onDeleteDocuments?: (documentIds: string[]) => void;
   onArchiveDocuments?: (documentIds: string[]) => void;
@@ -171,9 +171,9 @@ function statusBannerCopy(status: PropertyDocument['status']): string {
     case 'valid':
       return 'Verified & Sealed';
     case 'expiring-soon':
-      return 'Expiring Soon — Review Required';
+      return 'Expiring Soon - Review Required';
     case 'expired':
-      return 'Expired — Action Required';
+      return 'Expired - Action Required';
     default:
       return String(status);
   }
@@ -979,7 +979,7 @@ export function DocumentsPage({
                         </button>
                       )}
                     </td>
-                    <td>{document.tenantName || '—'}</td>
+                    <td>{document.tenantName || '-'}</td>
                     <td>{formatDocumentType(document.type)}</td>
                     <td>
                       <div className="ll-docs-date">
@@ -1116,9 +1116,9 @@ export function DocumentsPage({
                             : ` (${daysUntilExpiry}d)`
                           : ''
                       }`
-                    : '—',
+                    : '-',
                 },
-                { label: 'Tenant', value: document.tenantName || '—' },
+                { label: 'Tenant', value: document.tenantName || '-' },
               ]}
               actions={
                 <div className="flex items-center gap-2 w-full pt-1">
@@ -1164,7 +1164,7 @@ export function DocumentsPage({
               <div className="space-y-2 text-xs text-slate-600 pt-1">
                 <div className="flex justify-between py-1 border-b border-slate-100">
                   <span className="text-slate-400">File ID / Code</span>
-                  <span className="font-mono text-slate-700">{ocrCodeForDocument(document)}</span>
+                  <span className="font-nunito-sans text-slate-700">{ocrCodeForDocument(document)}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-100">
                   <span className="text-slate-400">Verification</span>
@@ -1531,7 +1531,7 @@ export function DocumentsPage({
                         </div>
                       </div>
                     </td>
-                    <td>{property.tenant?.name || '—'}</td>
+                    <td>{property.tenant?.name || '-'}</td>
                     <td>
                       <div style={{ fontWeight: 700 }}>£{property.rent.toLocaleString()}/mo</div>
                       <div style={{ fontSize: 11, color: '#64748b', textTransform: 'capitalize' }}>
@@ -2067,7 +2067,7 @@ export function DocumentsPage({
             <div>
               <h3>Upload Document</h3>
               <p>
-                Upload compliance certificates or documents. Property is optional — leave blank to save to your vault.
+                Upload compliance certificates or documents. Property is optional - leave blank to save to your vault.
               </p>
             </div>
           </div>
@@ -2375,7 +2375,7 @@ export function DocumentsPage({
             <div className="ll-docs-attach-head">
               <div>
                 <h3 id="ll-docs-attach-title">
-                  {attachStep === 1 ? 'Upload Document — Details' : 'Upload Document — Select File'}
+                  {attachStep === 1 ? 'Upload Document - Details' : 'Upload Document - Select File'}
                 </h3>
                 <p>
                   {attachStep === 1

@@ -12,7 +12,7 @@ class TenantService {
         userId: ownerUserId,
         status: (tenantData as any).status || 'active',
       };
-      // apiService.post() returns ApiResponse<BackendPayload> — the actual backend
+      // apiService.post() returns ApiResponse<BackendPayload> - the actual backend
       // response is nested under .data, so we must unwrap it here.
       const response = await apiService.post('/tenants', payload);
       const data = (response as any).data ?? response; // unwrap ApiResponse envelope
@@ -49,7 +49,7 @@ class TenantService {
 
   async getTenants(ownerUserId?: string, ownedPropertyIds?: Set<string>): Promise<Tenant[]> {
     try {
-      // Build query params — pass userId so backend can use it as a fallback
+      // Build query params - pass userId so backend can use it as a fallback
       // alongside the JWT uid for users whose tenants were stored with email as userId
       const params = new URLSearchParams();
       if (ownerUserId) params.append('userId', ownerUserId);

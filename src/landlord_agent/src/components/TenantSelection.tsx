@@ -1,5 +1,5 @@
 /**
- * TenantSelection — entry point for adding a tenant.
+ * TenantSelection - entry point for adding a tenant.
  *
  * On mount: shows a popup modal (matching index.html .modal-overlay design) asking
  * Single Tenant or Multiple (CSV). Choosing Single dismisses the modal and shows
@@ -40,7 +40,7 @@ export function TenantSelection({
   onBulkImport,
   onBack,
 }: TenantSelectionProps) {
-  // Modal state — open by default on mount if bulk import is available
+  // Modal state - open by default on mount if bulk import is available
   const [modalOpen, setModalOpen]         = useState(!!onBulkImport);
   const [modalSelected, setModalSelected] = useState<'single' | 'multiple'>('single');
 
@@ -97,7 +97,7 @@ export function TenantSelection({
 
   return (
     <>
-      {/* ── Mode Selection Modal — exact .modal-overlay / .mode-option-card design ── */}
+      {/* ── Mode Selection Modal - exact .modal-overlay / .mode-option-card design ── */}
       {modalOpen && (
         <div
           onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}
@@ -312,7 +312,7 @@ export function TenantSelection({
               </div>
             )}
 
-            {/* New email — two paths */}
+            {/* New email - two paths */}
             {showActions && !existingMatch && (
               <div className="space-y-4">
                 <div className="rounded-2xl border-2 border-gray-200 bg-white p-5 space-y-3 hover:border-[#136C9E] transition-colors">

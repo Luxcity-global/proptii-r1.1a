@@ -176,8 +176,8 @@ function avatarTone(name: string): (typeof AVATAR_TONES)[number] {
 function propertyParts(address: string): { property: string; unit: string } {
   const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
   return {
-    property: parts[0] || address || '—',
-    unit: parts.slice(1).join(', ') || '—',
+    property: parts[0] || address || '-',
+    unit: parts.slice(1).join(', ') || '-',
   };
 }
 
@@ -221,7 +221,7 @@ function formatPeriod(contract: Contract): string {
     const end = contract.expiryDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     return `${sent} – ${end}`;
   }
-  return sent || '—';
+  return sent || '-';
 }
 
 export function ContractsPage({
@@ -321,11 +321,11 @@ export function ContractsPage({
     const set = new Set<string>();
     contracts.forEach((c) => {
       const name = propertyParts(c.propertyAddress).property;
-      if (name && name !== '—') set.add(name);
+      if (name && name !== '-') set.add(name);
     });
     (properties || []).filter((p) => !isPropertyArchived(p)).forEach((p) => {
       const name = propertyParts(p.address || '').property;
-      if (name && name !== '—') set.add(name);
+      if (name && name !== '-') set.add(name);
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [contracts, properties]);

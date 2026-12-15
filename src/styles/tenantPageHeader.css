@@ -41,7 +41,7 @@
 
 .tn-ph h1 {
   margin: 0;
-  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Archivo', sans-serif;
   font-size: 24px;
   font-weight: 700;
   color: #0f172a;
@@ -64,7 +64,7 @@
   color: #64748b;
   font-size: 14px;
   font-weight: 400;
-  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
 }
 
 .tn-ph-crumb {
@@ -151,7 +151,7 @@
   border-radius: 12px;
   background: #dc5f12;
   color: #fff;
-  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Nunito Sans', sans-serif;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;

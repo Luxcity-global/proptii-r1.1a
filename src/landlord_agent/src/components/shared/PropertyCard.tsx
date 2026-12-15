@@ -99,7 +99,7 @@ export function PropertyCard({
 
           return effectiveSrc ? (
             <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-              {/* Shimmer skeleton — shown until image loads */}
+              {/* Shimmer skeleton - shown until image loads */}
               {!imgLoaded && (
                 <div
                   aria-hidden="true"

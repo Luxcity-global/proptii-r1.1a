@@ -18,7 +18,7 @@ export interface LandlordRecord {
 
 class LandlordService {
   async createLandlord(landlord: Omit<LandlordRecord, 'id' | 'createdAt'>): Promise<string> {
-    // apiService.post() wraps the backend response in { success, data } — unwrap it
+    // apiService.post() wraps the backend response in { success, data } - unwrap it
     const response = await apiService.post('/clients/landlords', landlord);
     const data = (response as any).data ?? response;
     const id = data.id ?? data._id;
@@ -32,7 +32,7 @@ class LandlordService {
   async getLandlords(): Promise<LandlordRecord[]> {
     try {
       const response = await apiService.get('/clients/landlords');
-      // Backend returns { users: [...] } — unwrap ApiResponse envelope then users array
+      // Backend returns { users: [...] } - unwrap ApiResponse envelope then users array
       const payload = (response as any).data ?? response;
       const list: any[] = payload.users || payload || [];
       return list.map((d: any) => ({
@@ -47,7 +47,7 @@ class LandlordService {
   async getLandlord(id: string): Promise<LandlordRecord | null> {
     try {
       const response = await apiService.get(`/clients/landlords/${id}`);
-      // Backend returns { success, user } — unwrap ApiResponse envelope then user object
+      // Backend returns { success, user } - unwrap ApiResponse envelope then user object
       const payload = (response as any).data ?? response;
       const record = payload.user ?? payload;
       if (!record || !record.id) return null;

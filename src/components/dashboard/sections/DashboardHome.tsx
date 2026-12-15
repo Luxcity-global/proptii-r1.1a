@@ -52,7 +52,7 @@ function formatLeasePrice(price: string): string {
   const amount = parseLeaseAmount(price);
   if (amount > 0) return `£${amount.toLocaleString()}`;
   const raw = String(price || '').trim();
-  return raw || '—';
+  return raw || '-';
 }
 
 function timeAgo(iso?: string): string {
@@ -542,7 +542,7 @@ const DashboardHome: React.FC = () => {
                               key={pillar.key}
                               type="button"
                               className={`tn-dash-ref-pill ${state}`}
-                              title={isReferencingStepOptional(pillar.step) ? 'Optional — does not affect your completion score' : undefined}
+                              title={isReferencingStepOptional(pillar.step) ? 'Optional - does not affect your completion score' : undefined}
                               onClick={() => openReferencingModal(pillar.step)}
                             >
                               <span>

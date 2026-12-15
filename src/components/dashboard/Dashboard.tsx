@@ -220,7 +220,7 @@ const DashboardInner: React.FC = () => {
   useEffect(() => {
     const handleFirebaseSyncFailure = () => {
       toast.error(
-        'Session sync issue — some features may not save correctly. Please refresh the page.',
+        'Session sync issue - some features may not save correctly. Please refresh the page.',
         { duration: 8000, id: 'firebase-sync-failed' }
       );
     };
@@ -301,7 +301,7 @@ const DashboardInner: React.FC = () => {
       className="flex min-h-screen w-full"
       style={{
         backgroundColor: '#F7F7F7',
-        fontFamily: 'Archivo, sans-serif'
+        fontFamily: 'Nunito Sans, sans-serif'
       }}
     >
       {/* Pattern 1: Mobile Header Top Bar (Avatar Hub) */}
@@ -464,7 +464,7 @@ const DashboardInner: React.FC = () => {
         </>
       )}
 
-      {/* Main content — sidebar spacer already offsets layout; no extra marginLeft */}
+      {/* Main content - sidebar spacer already offsets layout; no extra marginLeft */}
       <main
         className={`flex-1 min-w-0${location.pathname.startsWith('/dashboard/messages') ? ' tn-viewport-height' : ''}`}
         style={{

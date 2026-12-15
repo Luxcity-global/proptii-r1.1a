@@ -1,5 +1,5 @@
 /**
- * BulkAssignTable — assign multiple tenants to multiple properties
+ * BulkAssignTable - assign multiple tenants to multiple properties
  *
  * Accessed from PropertiesPage "Assign Tenants" button.
  * Design: same system as BulkTenantImport (Archivo / Nunito Sans, #136C9E / #DC5F12)
@@ -52,7 +52,7 @@ function toISO(d: Date) {
 }
 
 function fmtDate(s?: string) {
-  if (!s) return '—';
+  if (!s) return '-';
   const d = new Date(s);
   if (isNaN(d.getTime())) return s;
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -241,7 +241,7 @@ export function BulkAssignTable({ tenants, properties, onBack, onComplete }: Bul
               {unassignedTenants.length > 0 && assignments.length === 0 && (
                 <div className="mb-6 p-4 rounded-[16px] bg-[#f0f9ff] border border-[#bae6fd]">
                   <p className="text-[13px] font-semibold text-[#0369a1] mb-3" style={{ fontFamily: 'Archivo,sans-serif' }}>
-                    {unassignedTenants.length} unassigned tenant{unassignedTenants.length > 1 ? 's' : ''} — add them all at once:
+                    {unassignedTenants.length} unassigned tenant{unassignedTenants.length > 1 ? 's' : ''} - add them all at once:
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {unassignedTenants.slice(0, 8).map(t => (
@@ -445,13 +445,13 @@ export function BulkAssignTable({ tenants, properties, onBack, onComplete }: Bul
                             <div className="flex items-center gap-2">
                               <span className="w-7 h-7 rounded-full bg-[#136C9E] text-white text-[10px] flex items-center justify-center font-bold shrink-0">{initials(t?.name || '')}</span>
                               <div>
-                                <p className="font-semibold text-[#1e293b]">{t?.name || '—'}</p>
+                                <p className="font-semibold text-[#1e293b]">{t?.name || '-'}</p>
                                 <p className="text-[11px] text-[#64748b]">{t?.email}</p>
                               </div>
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-[#1e293b] max-w-[180px] truncate">{p?.address?.split(',')[0] || '—'}</p>
+                            <p className="font-semibold text-[#1e293b] max-w-[180px] truncate">{p?.address?.split(',')[0] || '-'}</p>
                             <p className="text-[11px] text-[#64748b]">{p?.type} · {p?.bedrooms} bed</p>
                           </td>
                           <td className="px-4 py-3">
@@ -539,7 +539,7 @@ export function BulkAssignTable({ tenants, properties, onBack, onComplete }: Bul
                 <button type="button" onClick={onComplete}
                   className="flex-1 h-[48px] rounded-[14px] font-semibold text-white flex items-center justify-center gap-2"
                   style={{ background: '#136C9E', fontFamily: 'Archivo,sans-serif', fontSize: 15, boxShadow: '0 4px 14px rgba(19,108,158,0.28)' }}>
-                  <CheckCircle size={17} /> Done — View Properties
+                  <CheckCircle size={17} /> Done - View Properties
                 </button>
               </div>
             </div>

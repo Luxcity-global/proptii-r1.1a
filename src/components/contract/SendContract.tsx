@@ -730,7 +730,7 @@ const SendContract: React.FC<SendContractProps> = ({
               {receipt.reference && (
                 <div className="flex justify-between gap-3">
                   <span className="text-slate-400">Reference:</span>
-                  <span className="font-mono font-bold text-slate-800 truncate">{receipt.reference}</span>
+                  <span className="font-nunito-sans font-bold text-slate-800 truncate">{receipt.reference}</span>
                 </div>
               )}
               <div className="flex justify-between gap-3">

@@ -54,9 +54,9 @@ export function VacancyPrevention({ alert, onBack, onInitiatePreMarketing }: Vac
   });
 
   const safeDate = (d: Date | string | undefined | null) => {
-    if (!d) return '—';
+    if (!d) return '-';
     const dt = d instanceof Date ? d : new Date(d);
-    return isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString('en-GB');
+    return isNaN(dt.getTime()) ? '-' : dt.toLocaleDateString('en-GB');
   };
 
   const getRiskColor = (score: number) => {
@@ -297,7 +297,7 @@ export function VacancyPrevention({ alert, onBack, onInitiatePreMarketing }: Vac
                   <span className="font-medium">
                     {alert.recommendations?.optimalRentPrice
                       ? `£${alert.recommendations.optimalRentPrice.toLocaleString()}/month`
-                      : '—'}
+                      : '-'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

@@ -4,7 +4,7 @@
  * Firebase Storage URLs (firebasestorage.googleapis.com) and Azure Blob Storage
  * URLs cannot be fetched cross-origin with CORS because the browser sends an
  * Origin header that the storage bucket may not allow. We detect those URLs and
- * open them directly in a new tab instead — the browser will offer a Save dialog
+ * open them directly in a new tab instead - the browser will offer a Save dialog
  * for PDFs if the server returns Content-Disposition: attachment, or will render
  * the file inline otherwise. For same-origin or plain blob/data URLs we use the
  * programmatic anchor download path.
@@ -22,7 +22,7 @@ export async function downloadPropertyDocument(url: string, filename: string): P
 
   const trimmed = url.trim();
 
-  // data: / blob: — always local, use anchor directly
+  // data: / blob: - always local, use anchor directly
   if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
     const a = document.createElement('a');
     a.href = trimmed;
@@ -34,7 +34,7 @@ export async function downloadPropertyDocument(url: string, filename: string): P
     return;
   }
 
-  // Cloud storage URLs — CORS blocks fetch, open in new tab for browser to handle
+  // Cloud storage URLs - CORS blocks fetch, open in new tab for browser to handle
   const isCloudStorage =
     trimmed.includes('firebasestorage.googleapis.com') ||
     trimmed.includes('storage.googleapis.com') ||
@@ -48,7 +48,7 @@ export async function downloadPropertyDocument(url: string, filename: string): P
     return;
   }
 
-  // Same-origin or CORS-enabled URLs — fetch as blob for a real download
+  // Same-origin or CORS-enabled URLs - fetch as blob for a real download
   try {
     const res = await fetch(trimmed, { mode: 'cors', credentials: 'omit' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

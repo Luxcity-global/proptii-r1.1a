@@ -1,11 +1,11 @@
 /**
- * PropertyEnrichmentQueue — shown after bulk property import
+ * PropertyEnrichmentQueue - shown after bulk property import
  *
  * Displays each successfully imported property with a completion ring
  * showing which data is present vs missing, plus quick-action buttons
  * to enrich each property (Add Photos, Upload Docs, Edit Details).
  *
- * Design: same system — Archivo/Nunito Sans, #136C9E / #DC5F12
+ * Design: same system - Archivo/Nunito Sans, #136C9E / #DC5F12
  */
 import React, { useState } from 'react';
 import {
@@ -150,7 +150,7 @@ function PropertyCard({
           <button
             type="button"
             onClick={onAddPhotos}
-            title={hasPhotos ? 'Manage photos' : 'Add photos — missing!'}
+            title={hasPhotos ? 'Manage photos' : 'Add photos - missing!'}
             className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
             style={{
               background: hasPhotos ? '#f0fdf4' : '#fff3ed',
@@ -162,7 +162,7 @@ function PropertyCard({
           <button
             type="button"
             onClick={onUploadDocs}
-            title={hasDocs ? 'Manage documents' : 'Upload documents — missing!'}
+            title={hasDocs ? 'Manage documents' : 'Upload documents - missing!'}
             className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
             style={{
               background: hasDocs ? '#f0fdf4' : '#fff1f2',
@@ -196,7 +196,7 @@ function PropertyCard({
         <div className="px-4 pb-4 pt-1 border-t border-[#f1f5f9]">
           {missing.length === 0 ? (
             <p className="text-[12px] text-[#15803d] flex items-center gap-1.5 font-semibold">
-              <CheckCircle size={13} /> All fields complete — great job!
+              <CheckCircle size={13} /> All fields complete - great job!
             </p>
           ) : (
             <>
@@ -287,7 +287,7 @@ export function PropertyEnrichmentQueue({
           className="h-9 px-5 rounded-[12px] font-semibold text-[13px] text-white transition-all hover:-translate-y-px"
           style={{ background: '#136C9E', fontFamily: 'Archivo,sans-serif', boxShadow: '0 3px 10px rgba(19,108,158,0.25)' }}
         >
-          Done — View Properties
+          Done - View Properties
         </button>
       </header>
 
@@ -403,7 +403,7 @@ export function PropertyEnrichmentQueue({
               className="h-[50px] px-10 rounded-[16px] font-semibold text-white flex items-center gap-2 transition-all hover:-translate-y-px"
               style={{ background: '#136C9E', fontFamily: 'Archivo,sans-serif', fontSize: 15, boxShadow: '0 4px 14px rgba(19,108,158,0.28)' }}
             >
-              <CheckCircle size={18} /> I'm done enriching — go to Properties
+              <CheckCircle size={18} /> I'm done enriching - go to Properties
             </button>
           </div>
         </div>

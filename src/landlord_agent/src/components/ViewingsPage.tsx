@@ -2536,7 +2536,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
                             className="text-xs text-gray-600 leading-snug line-clamp-2 break-words"
                             title={viewing.notes || viewing.agentNotes || undefined}
                           >
-                            {viewing.notes || viewing.agentNotes || '—'}
+                            {viewing.notes || viewing.agentNotes || '-'}
                           </p>
                         </div>
                       </div>
@@ -2612,7 +2612,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
                           <div>
                             <span className="text-muted-foreground">Notes:</span>
                             <p className="text-xs text-gray-500 mt-0.5 break-words">
-                              {viewing.notes || viewing.agentNotes || '—'}
+                              {viewing.notes || viewing.agentNotes || '-'}
                             </p>
                           </div>
                         </div>
@@ -2878,7 +2878,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
                   </option>
                   {activeProperties.map((property) => (
                     <option key={property.id} value={property.id}>
-                      {propertyStreet(property.address)} — {property.address} (£
+                      {propertyStreet(property.address)} - {property.address} (£
                       {property.rent.toLocaleString()}/mo)
                     </option>
                   ))}

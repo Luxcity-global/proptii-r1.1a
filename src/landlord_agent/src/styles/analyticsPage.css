@@ -6,8 +6,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400..900;1,400..900&family=Nunito+Sans:ital,opsz,wght@0,6..12,300..800;1,6..12,300..800&display=swap');
 
 :root {
-  --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --font-heading: 'Archivo', sans-serif;
   --primary-orange: #DC5F12;
   --primary-orange-hover: #ba4e0b;
   --primary-orange-light: #fff7ed;

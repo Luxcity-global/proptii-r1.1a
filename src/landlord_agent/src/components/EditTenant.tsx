@@ -1,10 +1,10 @@
 /**
- * EditTenant — single-page form with collapsible numbered sections.
+ * EditTenant - single-page form with collapsible numbered sections.
  *
  * Same visual design as AddTenant. Three sections:
- *   1  Personal details  — name, email, phone
- *   2  Tenancy terms     — property, rent, dates, status dropdowns
- *   3  Additional details — emergency contact, employment, notes
+ *   1  Personal details  - name, email, phone
+ *   2  Tenancy terms     - property, rent, dates, status dropdowns
+ *   3  Additional details - emergency contact, employment, notes
  *
  * All fields pre-populated from the existing tenant record.
  * Sections 1+2 open by default; section 3 open too (since data already exists).
@@ -175,7 +175,7 @@ export function EditTenant({ tenant, properties, userProfile, onSave, onBack }: 
   const [isLoading, setIsLoading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [moveWarning, setMoveWarning] = useState(false);
-  // All three open by default in edit mode — data is already present
+  // All three open by default in edit mode - data is already present
   const [open, setOpen] = useState<[boolean, boolean, boolean]>([true, true, true]);
 
   function toggle(i: 0 | 1 | 2) {
@@ -469,7 +469,7 @@ export function EditTenant({ tenant, properties, userProfile, onSave, onBack }: 
                   </Field>
                 </div>
 
-                {/* Status row — edit mode only */}
+                {/* Status row - edit mode only */}
                 <div className="pt-2 border-t border-gray-100">
                   <p className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5 mb-3">
                     <Settings className="w-3.5 h-3.5" /> Tenancy status

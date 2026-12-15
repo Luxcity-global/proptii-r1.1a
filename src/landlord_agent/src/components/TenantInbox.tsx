@@ -1,5 +1,5 @@
 /**
- * LandlordMessages — landlord inbox at /landlord/messages.
+ * LandlordMessages - landlord inbox at /landlord/messages.
  * Requirements: 11.1–11.6
  */
 
@@ -305,7 +305,7 @@ export const TenantInbox: React.FC<TenantInboxProps> = ({
                 Add Tenant
               </button>
             ) : null}
-            {/* New Message — primary orange CTA */}
+            {/* New Message - primary orange CTA */}
             <button type="button" className="ll-msg-btn-add" onClick={handleOpenCompose}
               title="Start a new conversation">
               <Edit size={15} strokeWidth={2.5} />
@@ -535,7 +535,7 @@ export const TenantInbox: React.FC<TenantInboxProps> = ({
               </button>
             </div>
 
-            {/* Tenant picker — searchable custom dropdown */}
+            {/* Tenant picker - searchable custom dropdown */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Select Tenant *

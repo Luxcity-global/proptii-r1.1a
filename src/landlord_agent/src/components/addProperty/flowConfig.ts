@@ -1,7 +1,7 @@
 /**
  * Landlord Add Property wizard presentation config.
  * Maps the simplified UI (mockup) onto existing catalogue subtype / amenity IDs.
- * Does not replace the shared property catalogue — only drives wizard UX.
+ * Does not replace the shared property catalogue - only drives wizard UX.
  */
 
 export type WizardKind = 'house' | 'bungalow' | 'flat' | 'studio' | 'room';
@@ -26,7 +26,7 @@ export interface WizardTypeCard {
   /** Catalogue type-group id when selecting this card */
   typeGroupId: string;
   subtypes: WizardSubtypeChip[];
-  /** Studio has no chips — auto-select this subtype */
+  /** Studio has no chips - auto-select this subtype */
   autoSubtypeId?: string;
 }
 

@@ -282,20 +282,27 @@ export const OfferBoard: React.FC<{
   onSearch: (value: string) => void;
   layout: 'grid' | 'list';
   onLayout: (layout: 'grid' | 'list') => void;
-}> = ({ items, filter, onFilter, search, onSearch, layout, onLayout }) => (
+}> = ({ items, filter, onFilter, search, onSearch, layout, onLayout }) => {
+  const [track, setTrack] = React.useState<'all' | 'sales' | 'lettings'>('all');
+  const visible = track === 'all' ? items : items.filter((item) => item.track === track);
+  const salesCount = items.filter((item) => item.track === 'sales').length;
+  const lettingsCount = items.filter((item) => item.track === 'lettings').length;
+
+  return (
   <div className="space-y-4 font-nunito-sans">
-    <div className="bg-white rounded-2xl border border-[#E6EBF2] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div className="inline-flex p-1 bg-[#F1F5F9] rounded-xl">
+    <div className="bg-white rounded-2xl border border-[#E6EBF2] p-3 flex flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="inline-flex flex-wrap p-1 bg-[#F1F5F9] rounded-xl">
         {([
-          ['all', 'All offers'],
-          ['progress', 'In progress'],
-          ['completed', 'Completed'],
+          ['all', `All (${items.length})`],
+          ['sales', `Sales (${salesCount})`],
+          ['lettings', `Lettings (${lettingsCount})`],
         ] as const).map(([id, label]) => (
           <button
             key={id}
             type="button"
-            onClick={() => onFilter(id)}
-            className={`h-9 px-3.5 rounded-lg text-sm font-archivo font-semibold ${filter === id ? 'bg-[#136C9E] text-white' : 'text-[#475569]'}`}
+            onClick={() => setTrack(id)}
+            className={`h-9 px-3.5 rounded-lg text-sm font-archivo font-semibold ${track === id ? 'bg-[#136C9E] text-white' : 'text-[#475569]'}`}
           >
             {label}
           </button>
@@ -321,13 +328,30 @@ export const OfferBoard: React.FC<{
         </div>
       </div>
     </div>
-    {items.length === 0 ? (
+    </div>
+    <div className="flex flex-wrap items-center gap-2">
+      {([
+        ['all', 'All offers'],
+        ['progress', 'In progress'],
+        ['completed', 'Completed'],
+      ] as const).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onFilter(id)}
+          className={`h-8 px-4 rounded-full border-[1.5px] border-[#DC5F12] font-archivo text-xs text-[#DC5F12] ${filter === id ? 'bg-[#FFF4EC] font-bold' : 'bg-white font-semibold hover:bg-[#FFF4EC]'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+    {visible.length === 0 ? (
       <div className="bg-white rounded-2xl border border-dashed border-[#CBD5E1] p-10 text-center text-sm text-[#64748B]">
         Nothing in this view yet.
       </div>
     ) : (
       <div className="space-y-6">
-        {trackSections(items).map((section) => (
+        {trackSections(visible).map((section) => (
           <section key={section.title} className="space-y-3">
             <h2 className="font-archivo text-sm font-bold text-[#1E293B] m-0">{section.title}</h2>
             {layout === 'list' ? (
@@ -342,4 +366,5 @@ export const OfferBoard: React.FC<{
       </div>
     )}
   </div>
-);
+  );
+};

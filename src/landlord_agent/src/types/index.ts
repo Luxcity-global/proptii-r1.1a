@@ -109,15 +109,15 @@ export interface Property {
   rent: number;
   status: 'vacant' | 'occupied' | 'under-renovation' | 'draft' | 'archived';
   /**
-   * C2 — whether this listing appears in tenant property search.
+   * C2 - whether this listing appears in tenant property search.
    * Orthogonal to occupancy status. New properties default to private.
    */
   listingVisibility?: 'private' | 'public';
-  /** Sticky after first publish — keeps visibility toggle when later hidden from search. */
+  /** Sticky after first publish - keeps visibility toggle when later hidden from search. */
   listingEverPublished?: boolean;
   /** H4 normalised address key */
   addressMatchKey?: string;
-  /** H4 — publish held while ownership claim is reviewed */
+  /** H4 - publish held while ownership claim is reviewed */
   claimInReview?: boolean;
   claimCaseId?: string;
   amenities: string[];
