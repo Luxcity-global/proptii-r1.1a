@@ -23,6 +23,47 @@ import {
 } from '../../services/agentPrototypeStore';
 import type { AgentNavScreen } from './AgentPortalLayout';
 
+const LETTINGS_STAGE_COLORS = ['#7DD3FC', '#0284C7', '#136C9E', '#1D4ED8', '#0F766E', '#15803D'];
+const SALES_STAGE_COLORS = ['#A5B4FC', '#6366F1', '#4338CA', '#1E3A8A', '#C2410C', '#127A56'];
+
+function StageChips({
+  stages,
+  colors,
+  deals,
+  emptyLabel,
+}: {
+  stages: { id: string; shortLabel: string }[];
+  colors: string[];
+  deals: { stage: string }[];
+  emptyLabel: string;
+}) {
+  const active = stages
+    .map((stage, idx) => ({
+      stage,
+      color: colors[idx],
+      count: deals.filter((deal) => deal.stage === stage.id).length,
+    }))
+    .filter((item) => item.count > 0);
+
+  if (active.length === 0) {
+    return <span className="text-xs text-[#94A3B8]">{emptyLabel}</span>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {active.map((item) => (
+        <div key={item.stage.id} className="min-w-[76px] flex-1 rounded-lg bg-white border border-[#E2E8F0] overflow-hidden">
+          <div className="h-1" style={{ backgroundColor: item.color }} />
+          <div className="px-2.5 py-2">
+            <div className="font-archivo text-base font-bold text-[#1E293B] leading-none">{item.count}</div>
+            <div className="mt-1 text-[11px] font-medium text-[#475569] leading-tight">{item.stage.shortLabel}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 interface AgentDashboardViewProps {
   onNavigate: (screen: AgentNavScreen) => void;
   onOpenOnboarding: () => void;
@@ -86,6 +127,13 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
   const occLen = c * occPct;
   const vacLen = c * vacPct;
   const saleLen = c * salePct;
+  const ringPoint = (arcLength: number) => {
+    const angle = arcLength / r;
+    return { cx: 100 + r * Math.cos(angle), cy: 100 + r * Math.sin(angle) };
+  };
+  const occupiedCap = ringPoint(0);
+  const vacantCap = ringPoint(occLen);
+  const saleCap = ringPoint(occLen + vacLen);
 
   let donutTooltip = `Occupied Rentals: ${occupiedRentals} (${Math.round(occPct * 100)}%)`;
   if (hoveredDonutSegment === 'vacant') {
@@ -113,7 +161,6 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
         title={agencyProfile.name}
         accent={`· ${agencyProfile.branchCity}`}
         badge={trackLabel}
-        subtitle="Track multi-owner rentals and property sales together without losing sight of compliance or client handoffs."
         secondaryAction={{
           label: 'Open Pipeline',
           icon: <Kanban className="w-4 h-4" />,
@@ -128,7 +175,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
 
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
 
-      {/* High-Level 3 Stat Cards — Matching Landlord & Tenant Dashboard Gradient Cards */}
+      {/* High-Level 3 Stat Cards, matching Landlord and Tenant Dashboard gradient cards */}
       <section className="top-stat-grid ll-top-stat-grid" style={{ marginBottom: 0 }}>
         {/* Card 1: Agency Profile Summary */}
         <div className="stat-card-gradient card-profile ll-card-profile">
@@ -327,7 +374,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                 aria-label={`Portfolio mix across ${totalProps} homes`}
                 onMouseLeave={() => setHoveredDonutSegment(null)}
               >
-                <div className={`donut-tooltip-badge${hoveredDonutSegment ? ' visible' : ''}`}>
+                <div className={`donut-tooltip-badge${hoveredDonutSegment ? ' visible' : ''}${hoveredDonutSegment === 'sale' ? ' is-sale' : ''}`}>
                   {donutTooltip}
                 </div>
                 <svg
@@ -342,6 +389,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                     r={r}
                     className={`donut-green-arc${hoveredDonutSegment === 'occupied' ? ' active-highlight' : ''}`}
                     strokeDasharray={`${occLen} ${c}`}
+                    style={{ strokeLinecap: 'butt' }}
                     onMouseEnter={() => setHoveredDonutSegment('occupied')}
                   />
                   <circle
@@ -351,6 +399,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                     className={`donut-white-arc${hoveredDonutSegment === 'vacant' ? ' active-highlight' : ''}`}
                     strokeDasharray={`${vacLen} ${c}`}
                     strokeDashoffset={-occLen}
+                    style={{ strokeLinecap: 'butt' }}
                     onMouseEnter={() => setHoveredDonutSegment('vacant')}
                   />
                   {saleLen > 0 && (
@@ -359,11 +408,38 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                       cy="100"
                       r={r}
                       fill="none"
-                      stroke="#DC5F12"
+                      stroke="#127A56"
                       strokeWidth="38"
                       strokeDasharray={`${saleLen} ${c}`}
                       strokeDashoffset={-(occLen + vacLen)}
                       strokeLinecap="butt"
+                      onMouseEnter={() => setHoveredDonutSegment('sale')}
+                    />
+                  )}
+                  {occLen > 0 && (
+                    <circle
+                      cx={occupiedCap.cx}
+                      cy={occupiedCap.cy}
+                      r="19"
+                      fill="#084F38"
+                      onMouseEnter={() => setHoveredDonutSegment('occupied')}
+                    />
+                  )}
+                  {vacLen > 0 && (
+                    <circle
+                      cx={vacantCap.cx}
+                      cy={vacantCap.cy}
+                      r="19"
+                      fill="#f2fbf7"
+                      onMouseEnter={() => setHoveredDonutSegment('vacant')}
+                    />
+                  )}
+                  {saleLen > 0 && (
+                    <circle
+                      cx={saleCap.cx}
+                      cy={saleCap.cy}
+                      r="19"
+                      fill="#127A56"
                       onMouseEnter={() => setHoveredDonutSegment('sale')}
                     />
                   )}
@@ -396,7 +472,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                 onMouseEnter={() => setHoveredDonutSegment('sale')}
                 onMouseLeave={() => setHoveredDonutSegment(null)}
               >
-                <span className="legend-box ll-legend-box" style={{ backgroundColor: '#DC5F12' }} />
+                <span className="legend-box ll-legend-box" style={{ backgroundColor: '#127A56' }} />
                 <span>For Sale - {saleCount}</span>
               </div>
             </div>
@@ -414,9 +490,6 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               </h2>
               <InfoButton tipKey="lettings_pipeline_stages" />
             </div>
-            <p className="text-xs sm:text-sm text-[#64748B]">
-              Live snapshot of every rental tenancy progression and property sale in flight.
-            </p>
           </div>
           <button
             type="button"
@@ -449,51 +522,26 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               </span>
             </div>
 
-            <div className="h-2.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden flex mb-3">
-              {LETTINGS_PIPELINE_STAGES.map((stage, idx) => {
-                const count = lettingsDeals.filter((d) => d.stage === stage.id).length;
-                if (count === 0 || lettingsDeals.length === 0) return null;
-                const shades = ['#93C5FD', '#60A5FA', '#3B82F6', '#2563EB', '#1D4ED8', '#136C9E'];
-                return (
-                  <div
-                    key={stage.id}
-                    style={{
-                      width: `${(count / lettingsDeals.length) * 100}%`,
-                      backgroundColor: shades[idx % shades.length],
-                    }}
-                    title={`${stage.shortLabel}: ${count}`}
-                  />
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569]">
-              {LETTINGS_PIPELINE_STAGES.filter((s) => lettingsDeals.some((d) => d.stage === s.id)).map((stage) => {
-                const count = lettingsDeals.filter((d) => d.stage === stage.id).length;
-                return (
-                  <span key={stage.id} className="inline-flex items-center gap-1 font-medium">
-                    <strong className="font-archivo text-[#1E293B]">{count}</strong> {stage.shortLabel}
-                  </span>
-                );
-              })}
-              {lettingsDeals.length === 0 && (
-                <span className="text-[#94A3B8]">No active lettings deals</span>
-              )}
-            </div>
+            <StageChips
+              stages={LETTINGS_PIPELINE_STAGES}
+              colors={LETTINGS_STAGE_COLORS}
+              deals={lettingsDeals}
+              emptyLabel="No active lettings deals"
+            />
           </button>
 
           {/* Sales Track */}
           <button
             type="button"
             onClick={() => onNavigate('pipeline')}
-            className="w-full text-left rounded-xl bg-orange-50/40 border border-orange-200/70 hover:border-[#DC5F12] p-4 transition-colors"
+            className="w-full text-left rounded-xl bg-[#F4F7FB] border border-[#D6E2EE] hover:border-[#0C3A5E] p-4 transition-colors"
           >
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <span className="font-archivo text-sm font-bold text-[#DC5F12]">
+                <span className="font-archivo text-sm font-bold text-[#0C3A5E]">
                   Sales Pipeline
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-[#DC5F12]">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E6EEF5] text-[#0C3A5E]">
                   {salesDeals.length} active
                 </span>
               </div>
@@ -502,37 +550,12 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               </span>
             </div>
 
-            <div className="h-2.5 w-full rounded-full bg-orange-100 overflow-hidden flex mb-3">
-              {SALES_PIPELINE_STAGES.map((stage, idx) => {
-                const count = salesDeals.filter((d) => d.stage === stage.id).length;
-                if (count === 0 || salesDeals.length === 0) return null;
-                const shades = ['#FDBA74', '#FB923C', '#F97316', '#EA580C', '#DC5F12', '#C2410C'];
-                return (
-                  <div
-                    key={stage.id}
-                    style={{
-                      width: `${(count / salesDeals.length) * 100}%`,
-                      backgroundColor: shades[idx % shades.length],
-                    }}
-                    title={`${stage.shortLabel}: ${count}`}
-                  />
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569]">
-              {SALES_PIPELINE_STAGES.filter((s) => salesDeals.some((d) => d.stage === s.id)).map((stage) => {
-                const count = salesDeals.filter((d) => d.stage === stage.id).length;
-                return (
-                  <span key={stage.id} className="inline-flex items-center gap-1 font-medium">
-                    <strong className="font-archivo text-[#1E293B]">{count}</strong> {stage.shortLabel}
-                  </span>
-                );
-              })}
-              {salesDeals.length === 0 && (
-                <span className="text-[#94A3B8]">No active sales deals</span>
-              )}
-            </div>
+            <StageChips
+              stages={SALES_PIPELINE_STAGES}
+              colors={SALES_STAGE_COLORS}
+              deals={salesDeals}
+              emptyLabel="No active sales deals"
+            />
           </button>
         </div>
       </section>
@@ -540,12 +563,9 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
       {/* Today's Action Queue + Legal & Safety Readiness */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
-          <h2 className="font-archivo text-base font-bold text-[#1E293B] mb-1">
+          <h2 className="font-archivo text-base font-bold text-[#1E293B] mb-4">
             Today’s Action Queue
           </h2>
-          <p className="text-xs text-[#64748B] mb-4">
-            Items waiting on your branch or another Proptii portal.
-          </p>
           <div className="space-y-2.5">
             <button
               type="button"
@@ -578,7 +598,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                     {pendingFunds.length} Buyer ID &amp; Proof of Funds check{pendingFunds.length === 1 ? '' : 's'} open
                   </div>
                   <div className="text-xs text-[#64748B] truncate">
-                    Verify funds before submitting offers to the Seller Portal
+                    Verify funds here, then send the offer to the landlord or seller
                   </div>
                 </div>
               </div>
@@ -608,7 +628,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
 
         {/* Legal & Safety Readiness */}
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="font-archivo text-base font-bold text-[#1E293B]">
               Legal &amp; Safety Readiness
             </h2>
@@ -620,9 +640,6 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
               Open Files →
             </button>
           </div>
-          <p className="text-xs text-[#64748B] mb-4">
-            UTC-verified expiry checks across Annual Gas Safety Checks and Electrical Safety Reports.
-          </p>
 
           <div className="space-y-2.5">
             {safetyAssessments.slice(0, 4).map(({ property, health }) => {

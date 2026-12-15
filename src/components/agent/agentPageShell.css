@@ -1,0 +1,16 @@
+/* Agent pages that reuse landlord page CSS.
+   Match AgentPageHeader: full-bleed header, content inset 16 / 24 / 32px, width 1440. */
+
+.ll-props.agent-page-shell,
+.ll-vw.agent-page-shell,
+.ll-ct.agent-page-shell {
+  padding: 0;
+  background: transparent;
+  min-height: 0;
+}
+
+.ll-props.agent-page-shell .ll-props-body,
+.ll-vw.agent-page-shell .ll-vw-body,
+.ll-ct.agent-page-shell .ll-ct-body {
+  padding-top: 0;
+}

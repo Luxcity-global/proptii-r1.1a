@@ -14,6 +14,8 @@ import {
   renewPropertySafetyCertificate,
   resetAgentPrototypeStore,
   respondToSaleOfferAsSeller,
+  submitApplicantOffer,
+  postOfferThreadMessage,
 } from '../agentPrototypeStore';
 
 describe('agentPrototypeStore', () => {
@@ -162,5 +164,60 @@ describe('agentPrototypeStore', () => {
     });
     expect(afterSummary.properties.find((p) => p.id === 'prop-victoria-8')?.saleStatus).toBe('Sale Agreed');
     expect(afterSummary.contracts.some((c) => c.templateType === 'Sale Agreed Summary' && c.propertyId === 'prop-victoria-8')).toBe(true);
+  });
+
+  it('files an applicant sale offer and keeps a landlord counter', () => {
+    const filed = submitApplicantOffer({
+      propertyId: 'prop-king-street-22',
+      amount: 410000,
+      applicantName: 'Sarah Jones',
+      applicantEmail: 'sarah@test.proptii.co',
+    });
+    expect(filed.filed).toBe(true);
+    const offer = filed.state.saleOffers.find((item) => item.offerAmount === 410000);
+    expect(offer?.origin).toBe('applicant');
+    expect(offer?.sellerDecision).toBe('not_sent');
+    const countered = respondToSaleOfferAsSeller(offer!.id, 'declined', 425000);
+    expect(countered.saleOffers.find((item) => item.id === offer!.id)?.counterAmount).toBe(425000);
+    expect(countered.offerUpdates[0].text).toContain('425,000');
+  });
+
+  it('keeps applicant and landlord messages on separate offer threads', () => {
+    const state = getAgentPrototypeState();
+    const offer = state.saleOffers[0];
+    const address = '8 Victoria Square, Chorlton';
+    postOfferThreadMessage({
+      offerId: offer.id,
+      offerKind: 'sale',
+      channel: 'applicant',
+      senderRole: 'applicant',
+      senderName: 'Sarah Jones',
+      text: 'Can you check this with the seller?',
+      propertyAddress: address,
+    });
+    const blocked = postOfferThreadMessage({
+      offerId: offer.id,
+      offerKind: 'sale',
+      channel: 'landlord',
+      senderRole: 'applicant',
+      senderName: 'Sarah Jones',
+      text: 'Hello landlord',
+      propertyAddress: address,
+    });
+    expect(blocked.offerThreads.find((thread) => thread.channel === 'landlord')).toBeUndefined();
+    const fromLandlord = postOfferThreadMessage({
+      offerId: offer.id,
+      offerKind: 'sale',
+      channel: 'landlord',
+      senderRole: 'landlord',
+      senderName: 'John Smith',
+      text: 'Please ask for a little more.',
+      propertyAddress: address,
+    });
+    const applicantThread = fromLandlord.offerThreads.find((thread) => thread.channel === 'applicant');
+    const landlordThread = fromLandlord.offerThreads.find((thread) => thread.channel === 'landlord');
+    expect(applicantThread?.messages).toHaveLength(1);
+    expect(landlordThread?.messages.map((message) => message.text)).toEqual(['Please ask for a little more.']);
+    expect(applicantThread?.messages.some((message) => message.text.includes('landlord'))).toBe(false);
   });
 });

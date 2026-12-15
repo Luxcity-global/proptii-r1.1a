@@ -11,7 +11,7 @@ interface LandlordAgentHeroProps {
   /** Pill rendered above the headline (guest audience toggle). */
   audienceToggle?: ReactNode;
   typingText: string;
-  /** Signed-in landlord or agent — primary CTA becomes "Go to dashboard". */
+  /** Signed-in landlord or agent. Primary CTA becomes "Go to dashboard". */
   isSignedIn: boolean;
   isAgent: boolean;
   firstName?: string;
@@ -100,11 +100,11 @@ export const LandlordAgentHero = ({
 
         <p className="text-base sm:text-xl md:text-2xl mb-8 md:mb-10 max-w-3xl mx-auto font-light px-4 text-white/90 leading-relaxed">
           {isAgent
-            ? 'Manage multi-owner Rentals and Property Sales in one clear workspace — with 5-Part Tenant Verification Passports, Buyer ID & Proof of Funds Checks, and a live Lettings & Sales Pipeline.'
+            ? 'Manage multi-owner Rentals and Property Sales in one clear workspace, with 5-Part Tenant Verification Passports, Buyer ID & Proof of Funds Checks, and a live Lettings & Sales Pipeline.'
             : 'Advertise properties to verified tenants, approve buyer offers from your agent, manage viewing requests, and sign Standard Rental Agreements in one place.'}
         </p>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 max-w-md sm:max-w-none mx-auto">
+        <div className={`flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mx-auto ${isAgent ? '' : 'max-w-md sm:max-w-none'}`}>
           <Link
             to={primaryTarget}
             className="inline-flex items-center justify-center gap-2 min-h-[48px] px-8 py-3.5 rounded-full font-bold text-base md:text-lg text-white bg-gradient-to-r from-[#DC5F12] to-[#F47A1A] shadow-lg shadow-orange-900/30 hover:shadow-xl hover:-translate-y-0.5 transition-all"
@@ -114,23 +114,25 @@ export const LandlordAgentHero = ({
               ? (isAgent ? 'Open Agent Portal' : 'Go to Landlord Portal')
               : (isAgent ? 'Set up Agency Portal' : 'Get started')}
           </Link>
-          <button
-            type="button"
-            onClick={() => setSearchOpen((open) => !open)}
-            aria-expanded={searchOpen}
-            aria-controls="landlord-hero-search"
-            className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-8 py-3.5 rounded-full font-bold text-base md:text-lg border-2 transition-all ${
-              searchOpen
-                ? 'bg-white text-[#14385C] border-white'
-                : 'text-white border-white/80 bg-white/5 backdrop-blur-sm hover:bg-white/15 hover:border-white'
-            }`}
-          >
-            {searchOpen ? <ChevronUp className="w-5 h-5" aria-hidden /> : <Search className="w-5 h-5" aria-hidden />}
-            {searchOpen ? 'Hide search' : 'Search properties'}
-          </button>
+          {!isAgent && (
+            <button
+              type="button"
+              onClick={() => setSearchOpen((open) => !open)}
+              aria-expanded={searchOpen}
+              aria-controls="landlord-hero-search"
+              className={`inline-flex items-center justify-center gap-2 min-h-[48px] px-8 py-3.5 rounded-full font-bold text-base md:text-lg border-2 transition-all ${
+                searchOpen
+                  ? 'bg-white text-[#14385C] border-white'
+                  : 'text-white border-white/80 bg-white/5 backdrop-blur-sm hover:bg-white/15 hover:border-white'
+              }`}
+            >
+              {searchOpen ? <ChevronUp className="w-5 h-5" aria-hidden /> : <Search className="w-5 h-5" aria-hidden />}
+              {searchOpen ? 'Hide search' : 'Search properties'}
+            </button>
+          )}
         </div>
 
-        {!isSignedIn && !searchOpen && (
+        {!isSignedIn && (isAgent || !searchOpen) && (
           <p className="mt-5 text-sm text-white/75">
             {isAgent
               ? 'Built for dual-track Lettings & Sales branches · Plain-English workflows'
@@ -138,7 +140,7 @@ export const LandlordAgentHero = ({
           </p>
         )}
 
-        {searchOpen && (
+        {!isAgent && searchOpen && (
           <div id="landlord-hero-search" ref={searchContainerRef} className="relative z-10 mt-8 max-w-3xl mx-auto px-4 md:px-0">
             <SearchInput value={initialQuery} initialSearchType={initialSearchType} simplified />
           </div>

@@ -112,7 +112,7 @@ function statusLabel(status: string): string {
 const Viewings: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const { savedProperties } = useSavedProperties();
-  const { state: agentState, confirmResidentNotice } = useAgentPrototypeStore();
+  const { state: agentState, confirmResidentNotice, submitApplicantOffer } = useAgentPrototypeStore();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ViewingsTab>('upcoming');
@@ -160,6 +160,10 @@ const Viewings: React.FC = () => {
   const [rescheduleAgentEmail, setRescheduleAgentEmail] = useState('');
   const [cancelMessage, setCancelMessage] = useState('');
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [offerViewing, setOfferViewing] = useState<ViewingBooking | null>(null);
+  const [offerAmount, setOfferAmount] = useState('');
+  const [offerSentNote, setOfferSentNote] = useState<string | null>(null);
+  const [sentOfferIds, setSentOfferIds] = useState<string[]>([]);
 
   // State for pre-filling the booking modal from search results navigation
   const [prefilledPropertyData, setPrefilledPropertyData] = useState<any>(null);
@@ -527,14 +531,53 @@ const Viewings: React.FC = () => {
     };
   }, [user?.id]);
 
+  const visiblePast = useMemo(() => {
+    if (pastViewings.some((viewing) => viewing.status === 'completed')) return pastViewings;
+    const property = agentState.properties.find((item) => item.id === 'prop-park-lane-45');
+    const demo: ViewingBooking = {
+      id: 'tenant-completed-park-lane',
+      userId: user?.id || 'tenant-test-001',
+      propertyId: property?.id || 'prop-park-lane-45',
+      property: {
+        street: '45 Park Lane',
+        town: 'Manchester',
+        city: 'Manchester',
+        postcode: property?.postcode || 'M2 4PL',
+        agent: {
+          id: 'agent-test-001',
+          name: 'Olivia Bennett',
+          email: 'agent@test.proptii.co',
+          phone: '+44 161 496 0123',
+          company: agentState.agencyProfile.name,
+        },
+      },
+      viewingDetails: {
+        date: new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10),
+        time: '14:30',
+        preference: 'In-Person Viewing',
+        userDetails: {
+          fullName: user?.name || 'Sarah Jones',
+          email: user?.email || 'tenant@test.proptii.co',
+          phoneNumber: '',
+        },
+      },
+      status: 'completed',
+      createdAt: '',
+      updatedAt: '',
+    };
+    return [demo, ...pastViewings];
+  }, [pastViewings, agentState.properties, agentState.agencyProfile.name, user?.id, user?.name, user?.email]);
+
   const pendingCount = isAuthenticated ? upcomingViewings.filter((v) => v.status === 'pending').length : 0;
   const confirmedCount = isAuthenticated ? upcomingViewings.filter((v) => v.status === 'confirmed').length : 0;
   const summaryUpcomingCount = isAuthenticated ? upcomingViewings.length : 0;
-  const summaryCompletedCount = isAuthenticated ? viewingStats.completed : 0;
+  const summaryCompletedCount = isAuthenticated
+    ? Math.max(viewingStats.completed, visiblePast.filter((viewing) => viewing.status === 'completed').length)
+    : 0;
   const summaryRescheduledCount = isAuthenticated ? viewingStats.rescheduled : 0;
   const summaryTotalCount = isAuthenticated ? viewingStats.total : 0;
   const recommendedSaved = savedProperties.slice(0, 3);
-  const hasAnyViewings = upcomingViewings.length > 0 || pastViewings.length > 0;
+  const hasAnyViewings = upcomingViewings.length > 0 || visiblePast.length > 0;
 
   const { filteredUpcoming, filteredPast } = useMemo(() => {
     const run = (list: ViewingBooking[]) => {
@@ -551,13 +594,13 @@ const Viewings: React.FC = () => {
       });
       return next;
     };
-    return { filteredUpcoming: run(upcomingViewings), filteredPast: run(pastViewings) };
-  }, [upcomingViewings, pastViewings, searchQuery, statusFilter, sortOrder]);
+    return { filteredUpcoming: run(upcomingViewings), filteredPast: run(visiblePast) };
+  }, [upcomingViewings, visiblePast, searchQuery, statusFilter, sortOrder]);
 
   const weekDays = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const allDatedViewings = useMemo(
-    () => [...upcomingViewings, ...pastViewings].filter((v) => viewingYmd(v)),
-    [upcomingViewings, pastViewings]
+    () => [...upcomingViewings, ...visiblePast].filter((v) => viewingYmd(v)),
+    [upcomingViewings, visiblePast]
   );
   const weekViewings = useMemo(() => {
     const keys = new Set(weekDays.map(ymd));
@@ -1011,6 +1054,43 @@ const Viewings: React.FC = () => {
     return `${h} ${suffix}`;
   };
 
+  const suggestedOffer = (viewing: ViewingBooking) => {
+    const match = agentState.properties.find(
+      (property) => property.id === viewing.propertyId || property.address.startsWith(viewing.property.street),
+    );
+    return match?.canonicalPrice || 1850;
+  };
+
+  const openOfferModal = (viewing: ViewingBooking) => {
+    setOfferSentNote(null);
+    setOfferAmount(String(suggestedOffer(viewing)));
+    setOfferViewing(viewing);
+  };
+
+  const submitOffer = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!offerViewing) return;
+    const amount = Math.max(0, Number(offerAmount) || 0);
+    const agent = offerViewing.property.agent;
+    const agentName = agent?.name || 'your agent';
+    const company = agent?.company || agentState.agencyProfile.name;
+    const property = agentState.properties.find(
+      (item) => item.id === offerViewing.propertyId || item.address.toLowerCase().startsWith(offerViewing.property.street.toLowerCase()),
+    );
+    if (!property) {
+      setOfferSentNote(`${offerViewing.property.street} is not on the agent book, so this offer was not filed.`);
+      return;
+    }
+    const result = submitApplicantOffer({
+      propertyId: property.id,
+      amount,
+      applicantName: user?.name || offerViewing.viewingDetails.userDetails.fullName || 'Applicant',
+      applicantEmail: user?.email || offerViewing.viewingDetails.userDetails.email || '',
+    });
+    setSentOfferIds((current) => (current.includes(offerViewing.id) ? current : [...current, offerViewing.id]));
+    setOfferSentNote(result.summary || `£${amount.toLocaleString()} offer sent to ${agentName}${company ? ` at ${company}` : ''}.`);
+  };
+
   const renderViewingActions = (viewing: ViewingBooking, upcoming: boolean) => (
     <div className="tn-vw-actions">
       {upcoming ? (
@@ -1020,6 +1100,20 @@ const Viewings: React.FC = () => {
           </button>
           <button type="button" className="tn-vw-act-red" onClick={() => handleCancel(viewing.id)}>
             Cancel
+          </button>
+        </>
+      ) : viewing.status === 'completed' ? (
+        <>
+          <button
+            type="button"
+            className="tn-vw-act-orange"
+            onClick={() => openOfferModal(viewing)}
+            disabled={sentOfferIds.includes(viewing.id)}
+          >
+            {sentOfferIds.includes(viewing.id) ? 'Offer sent' : 'Send offer'}
+          </button>
+          <button type="button" className="tn-vw-act-ghost" onClick={() => handleViewProperty(viewing.id)}>
+            View Property
           </button>
         </>
       ) : (
@@ -1498,6 +1592,55 @@ const Viewings: React.FC = () => {
         )}
       </div>
 
+
+      {offerViewing && (
+        <div className="tn-modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm offer" onClick={() => setOfferViewing(null)}>
+          <form className="tn-modal" onClick={(event) => event.stopPropagation()} onSubmit={submitOffer}>
+            <div className="tn-modal-head">
+              <div>
+                <h3>Confirm your offer</h3>
+                <p>{offerViewing.property.street}{offerViewing.property.town ? `, ${offerViewing.property.town}` : ''}</p>
+              </div>
+              <button type="button" className="tn-modal-x" aria-label="Close" onClick={() => setOfferViewing(null)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="tn-modal-body">
+              {offerSentNote ? (
+                <p style={{ margin: 0, color: '#047857', fontWeight: 700 }}>{offerSentNote}</p>
+              ) : (
+                <>
+                  <label className="tn-modal-label">
+                    Offer amount (£)
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={offerAmount}
+                      onChange={(event) => setOfferAmount(event.target.value)}
+                    />
+                  </label>
+                  <p style={{ margin: 0, color: '#475569', lineHeight: 1.5 }}>
+                    This offer will be sent to <strong>{offerViewing.property.agent?.name || 'Olivia Bennett'}</strong>
+                    {offerViewing.property.agent?.company ? ` at ${offerViewing.property.agent.company}` : ''}.
+                    {offerViewing.property.agent?.email ? ` ${offerViewing.property.agent.email}` : ''}
+                  </p>
+                </>
+              )}
+            </div>
+            <div className="tn-modal-foot">
+              <button type="button" className="tn-modal-cancel" onClick={() => setOfferViewing(null)}>
+                {offerSentNote ? 'Close' : 'Cancel'}
+              </button>
+              {!offerSentNote && (
+                <button type="submit" className="tn-modal-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Send size={14} /> Send offer
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      )}
 
       <RequestViewingModal
         open={isBookViewingOpen}

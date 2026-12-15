@@ -10,7 +10,7 @@ interface AgentReferencingViewProps {
 
 export const AgentReferencingView: React.FC<AgentReferencingViewProps> = ({ onNavigate }) => {
   const { state, verifyBuyerFundsCheck } = useAgentPrototypeStore();
-  const [tab, setTab] = useState<'passports' | 'buyer_funds'>('buyer_funds');
+  const [tab, setTab] = useState<'passports' | 'buyer_funds'>('passports');
   const [toast, setToast] = useState<string | null>(null);
 
   const propertyMap = useMemo(
@@ -21,9 +21,9 @@ export const AgentReferencingView: React.FC<AgentReferencingViewProps> = ({ onNa
   return (
     <div className="w-full">
       <AgentPageHeader
-        title="Checks &"
-        accent="Shared Passports"
-        subtitle="Review 5-Part Tenant Verification Passports and verify Buyer ID & Proof of Funds Checks."
+        title="Referencing"
+        accent="Passports & Funds"
+        handoff="Tenant passports come from the tenant Referencing page. Buyer checks stay with your branch until the offer goes to the landlord or seller."
         tipKey="buyer_id_proof_of_funds"
         secondaryAction={{
           label: 'View Pipeline',
@@ -48,16 +48,6 @@ export const AgentReferencingView: React.FC<AgentReferencingViewProps> = ({ onNa
         <div className="inline-flex flex-wrap bg-white rounded-2xl border border-[#E2E8F0] p-1.5 gap-1.5 shadow-sm">
           <button
             type="button"
-            onClick={() => setTab('buyer_funds')}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-archivo font-semibold inline-flex items-center gap-2 ${
-              tab === 'buyer_funds' ? 'bg-[#DC5F12] text-white' : 'text-[#475569] hover:bg-slate-100'
-            }`}
-          >
-            <Handshake className="w-4 h-4" />
-            Buyer ID &amp; Funds Checks ({state.buyerFundsChecks.length})
-          </button>
-          <button
-            type="button"
             onClick={() => setTab('passports')}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-archivo font-semibold inline-flex items-center gap-2 ${
               tab === 'passports' ? 'bg-[#136C9E] text-white' : 'text-[#475569] hover:bg-slate-100'
@@ -65,6 +55,16 @@ export const AgentReferencingView: React.FC<AgentReferencingViewProps> = ({ onNa
           >
             <ShieldCheck className="w-4 h-4" />
             Shared Tenant Passports ({state.passportInvites.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('buyer_funds')}
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-archivo font-semibold inline-flex items-center gap-2 ${
+              tab === 'buyer_funds' ? 'bg-[#0C3A5E] text-white' : 'text-[#475569] hover:bg-slate-100'
+            }`}
+          >
+            <Handshake className="w-4 h-4" />
+            Buyer ID &amp; Funds Checks ({state.buyerFundsChecks.length})
           </button>
         </div>
 

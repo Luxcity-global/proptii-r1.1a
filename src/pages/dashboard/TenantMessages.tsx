@@ -14,6 +14,7 @@ import AttachmentPill from '../../components/messaging/AttachmentPill';
 import TenantPageHeader from '../../components/dashboard/ui/TenantPageHeader';
 import ProptiiSearchModal from '../../components/dashboard/ui/ProptiiSearchModal';
 import { useAgentPrototypeStore } from '../../services/agentPrototypeStore';
+import { ApplicantOfferUpdates } from '../../components/offers/roleHandoffs';
 import type { Conversation, Message } from '../../types/messaging';
 import '../../styles/tenantMessages.css';
 import '../../styles/tenantModals.css';
@@ -306,6 +307,7 @@ const TenantMessages: React.FC = () => {
       />
 
       <div className="tn-msg-body">
+        <ApplicantOfferUpdates />
         {unconfirmedNotices.length > 0 && (
           <div
             style={{

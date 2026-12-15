@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useContext } from "react";
+import { SaleDecisionActions } from "../../../components/offers/roleHandoffs";
 import {
   Plus,
   Building2,
@@ -746,7 +747,7 @@ export function Dashboard({
   const authContext = useContext(AuthContext);
   const authUser = authContext?.user;
   const [avatarImgError, setAvatarImgError] = useState(false);
-  const { state: agentState, respondToSaleOfferAsSeller } = useAgentPrototypeStore();
+  const { state: agentState } = useAgentPrototypeStore();
   const sellerOffers = useMemo(
     () =>
       agentState.saleOffers.filter(
@@ -1411,22 +1412,7 @@ export function Dashboard({
                           </div>
                         </div>
                         {offer.sellerDecision === "waiting_seller" ? (
-                          <div className="flex flex-wrap items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => respondToSaleOfferAsSeller(offer.id, "declined")}
-                              className="min-h-[40px] px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                            >
-                              Request Higher Offer
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => respondToSaleOfferAsSeller(offer.id, "accepted")}
-                              className="min-h-[40px] px-4 rounded-xl bg-[#DC5F12] hover:bg-[#BA4E0B] text-white text-xs font-semibold"
-                            >
-                              Accept Offer
-                            </button>
-                          </div>
+                          <SaleDecisionActions offerId={offer.id} />
                         ) : (
                           <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 self-start sm:self-center">
                             Accepted — Agent Issuing Sale Agreed Summary

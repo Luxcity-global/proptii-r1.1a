@@ -737,9 +737,13 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.donut-tooltip-badge.is-sale {
+  background: #127A56;
+}
+
 .donut-green-arc {
   fill: none;
-  stroke: #165c40;
+  stroke: #084F38;
   stroke-width: 38;
   stroke-linecap: round;
   cursor: pointer;
@@ -749,7 +753,7 @@
 
 .donut-green-arc:hover,
 .donut-green-arc.active-highlight {
-  stroke: #0e4830;
+  stroke: #053528;
   stroke-width: 42;
   filter: drop-shadow(0 4px 10px rgba(10, 50, 35, 0.5));
 }
@@ -830,7 +834,7 @@
 
 .legend-box.occupied,
 .ll-legend-box.occupied {
-  background: #165c40;
+  background: #084F38;
 }
 
 .legend-box.vacant,

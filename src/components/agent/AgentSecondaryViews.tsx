@@ -6,13 +6,18 @@ import {
   Download,
   FileSignature,
   FolderOpen,
+  Home,
   MessageSquare,
+  Pencil,
   RotateCcw,
   Send,
   ShieldCheck,
+  TrendingUp,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
+import '../../landlord_agent/src/styles/analyticsPage.css';
 import { AgentPageHeader } from './AgentPageHeader';
 import {
   getPropertySafetyHealth,
@@ -33,7 +38,7 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
   onNavigate,
   onOpenOnboarding,
 }) => {
-  const { state, renewPropertySafetyCertificate, sendAgentMessage, resetDemoData } =
+  const { state, renewPropertySafetyCertificate, sendAgentMessage, resetDemoData, saveAgencyProfile } =
     useAgentPrototypeStore();
 
   // Files state
@@ -56,6 +61,11 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
     () => state.messageThreads[0]?.id || '',
   );
   const [draftMsg, setDraftMsg] = useState('');
+  const [analyticsTab, setAnalyticsTab] = useState<'Overview' | 'Lettings' | 'Sales' | 'Occupancy'>('Overview');
+  const [editingFees, setEditingFees] = useState(false);
+  const [rentFee, setRentFee] = useState('');
+  const [singleFee, setSingleFee] = useState('');
+  const [multiFee, setMultiFee] = useState('');
 
   const threadsForTab = useMemo(
     () => state.messageThreads.filter((t) => t.category === msgTab),
@@ -85,9 +95,8 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
     return (
       <div className="w-full">
         <AgentPageHeader
-          title="Property &"
-          accent="Agency Files"
-          subtitle="UTC-accurate certificate expiry monitoring, Agency Legal Certificates, and auto-filed signed agreements."
+          title="Files"
+          handoff="Certificate dates on this page are what block a Standard Rental Agreement under Contracts."
           secondaryAction={{
             label: 'Check Contracts Gate',
             onClick: () => onNavigate('contracts'),
@@ -312,7 +321,7 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
     const handleExport = () => {
       if (!activeThread) return;
       const lines = [
-        `Proptii Estate Agent Thread Export — ${activeThread.contactName} (${activeThread.contactRole})`,
+        `Proptii Estate Agent Thread Export: ${activeThread.contactName} (${activeThread.contactRole})`,
         `Property: ${activeThread.propertyRef}`,
         '------------------------------------------------------------',
         ...activeThread.messages.map(
@@ -338,9 +347,8 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
     return (
       <div className="w-full">
         <AgentPageHeader
-          title="Messages &"
-          accent="External Contacts"
-          subtitle="Unified inbox parity with Tenant Portal: communicate with Lawyers & Trades, Tenants & Buyers, and Landlords & Sellers."
+          title="Messages"
+          handoff="A reply here appears in the other person's Messages."
           secondaryAction={
             activeThread
               ? {
@@ -466,96 +474,103 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
       .filter((p) => p.listingKind === 'sale')
       .reduce((s, p) => s + p.canonicalPrice, 0);
 
-    return (
-      <div className="w-full">
-        <AgentPageHeader
-          title="Agency"
-          accent="Analytics"
-          subtitle="Recurring monthly rental management fees alongside Active Sales Book Value and Expected Sales Commission."
-          tipKey="single_vs_multi_agency_fee"
-          secondaryAction={{
-            label: 'Open Pipeline',
-            onClick: () => onNavigate('pipeline'),
-          }}
-        />
-
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
-              <span className="text-xs font-semibold text-[#64748B]">Recurring Monthly Rental Fees</span>
-              <div className="font-archivo text-3xl font-bold text-[#136C9E] mt-1">
-                £{rentalFeeTotal.toLocaleString()} / mo
-              </div>
-              <p className="text-xs text-[#64748B] mt-1">
-                Across {lettingsDeals.length} active lettings progressions
-              </p>
-            </div>
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
-              <span className="text-xs font-semibold text-[#64748B]">Active Sales Book Value</span>
-              <div className="font-archivo text-3xl font-bold text-[#14385C] mt-1">
-                £{salesBook.toLocaleString()}
-              </div>
-              <p className="text-xs text-[#64748B] mt-1">
-                {state.properties.filter((p) => p.listingKind === 'sale').length} For Sale instructions
-              </p>
-            </div>
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
-              <span className="text-xs font-semibold text-[#64748B]">Expected Sales Commission</span>
-              <div className="font-archivo text-3xl font-bold text-[#DC5F12] mt-1">
-                £{salesFeeTotal.toLocaleString()}
-              </div>
-              <p className="text-xs text-[#64748B] mt-1">
-                Across {salesDeals.length} active sales progressions
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3">
-              <div className="flex items-center gap-2 font-archivo text-base font-bold text-[#136C9E]">
-                <BarChart3 className="w-4 h-4" />
-                Lettings Stage Breakdown
-              </div>
-              {LETTINGS_PIPELINE_STAGES.map((stage) => {
-                const count = lettingsDeals.filter((d) => d.stage === stage.id).length;
-                const pct = lettingsDeals.length ? Math.round((count / lettingsDeals.length) * 100) : 0;
-                return (
-                  <div key={stage.id} className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-[#1E293B]">{stage.label}</span>
-                      <span className="text-[#64748B]">{count}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div className="h-full bg-[#136C9E] rounded-full" style={{ width: `${Math.max(pct, count > 0 ? 12 : 0)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3">
-              <div className="flex items-center gap-2 font-archivo text-base font-bold text-[#DC5F12]">
-                <BarChart3 className="w-4 h-4" />
-                Sales Stage Breakdown
-              </div>
-              {SALES_PIPELINE_STAGES.map((stage) => {
-                const count = salesDeals.filter((d) => d.stage === stage.id).length;
-                const pct = salesDeals.length ? Math.round((count / salesDeals.length) * 100) : 0;
-                return (
-                  <div key={stage.id} className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-[#1E293B]">{stage.label}</span>
-                      <span className="text-[#64748B]">{count}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div className="h-full bg-[#DC5F12] rounded-full" style={{ width: `${Math.max(pct, count > 0 ? 12 : 0)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+    const rentals = state.properties.filter((p) => p.listingKind === 'rent');
+    const livedIn = rentals.filter((p) => p.occupancy === 'occupied').length;
+    const occupancyPct = rentals.length ? Math.round((livedIn / rentals.length) * 100) : 0;
+    const tabs = [
+      { id: 'Overview' as const, badge: 'Live' },
+      { id: 'Lettings' as const, badge: String(lettingsDeals.length) },
+      { id: 'Sales' as const, badge: String(salesDeals.length) },
+      { id: 'Occupancy' as const, badge: `${occupancyPct}%` },
+    ];
+    const kpi = (icon: React.ReactNode, label: string, value: string, note: string, tone: string) => (
+      <div className="kpi-card bg-white rounded-2xl p-4 border border-slate-200/80 shadow-card flex items-center gap-4">
+        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tone}`}>{icon}</div>
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-slate-500 font-heading">{label}</div>
+          <div className="text-2xl font-bold text-slate-900 font-heading mt-0.5">{value}</div>
+          <div className="text-[11px] text-slate-400 font-medium">{note}</div>
         </div>
+      </div>
+    );
+    const stageList = (stages: typeof LETTINGS_PIPELINE_STAGES, deals: typeof lettingsDeals, color: string) => (
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-3">
+        {stages.map((stage) => {
+          const count = deals.filter((d) => d.stage === stage.id).length;
+          const pct = deals.length ? Math.round((count / deals.length) * 100) : 0;
+          return (
+            <div key={stage.id} className="space-y-1 text-xs">
+              <div className="flex justify-between">
+                <span className="font-semibold text-slate-800">{stage.label}</span>
+                <span className="text-slate-500">{count}</span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-full rounded-full" style={{ width: `${Math.max(pct, count > 0 ? 12 : 0)}%`, background: color }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+
+    return (
+      <div className="proptii-analytics-root flex-1 flex flex-col min-w-0 bg-[#f8fafc]">
+        <header className="bg-white border-b border-slate-200/80 sticky top-0 z-20 shadow-subtle">
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
+            <div>
+              <h1 className="font-heading text-[28px] font-bold text-slate-900 tracking-tight leading-none">Analytics</h1>
+              <p className="text-slate-500 text-sm mt-1">Portfolio performance for {state.agencyProfile.name}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('pipeline')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#DC5F12] hover:bg-[#ba4e0b] rounded-xl text-white font-semibold text-sm min-h-[44px]"
+            >
+              <BarChart3 className="w-4 h-4" /> Open pipeline
+            </button>
+          </div>
+        </header>
+        <main className="max-w-[1120px] mx-auto w-full px-4 sm:px-6 py-8">
+          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-card mb-6">
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setAnalyticsTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-heading whitespace-nowrap ${
+                    analyticsTab === tab.id
+                      ? 'bg-[#DC5F12] text-white font-bold'
+                      : 'bg-slate-100 text-slate-600 font-semibold'
+                  }`}
+                >
+                  {tab.id}
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${analyticsTab === tab.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}`}>
+                    {tab.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {(analyticsTab === 'Overview' || analyticsTab === 'Lettings' || analyticsTab === 'Sales') && (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              {kpi(<span className="font-bold">£</span>, 'Rental fees', `£${rentalFeeTotal.toLocaleString()}`, `${lettingsDeals.length} lettings`, 'bg-blue-50 text-[#136C9E]')}
+              {kpi(<Home className="w-5 h-5" />, 'Sales book', `£${salesBook.toLocaleString()}`, `${state.properties.filter((p) => p.listingKind === 'sale').length} for sale`, 'bg-slate-100 text-[#0C3A5E]')}
+              {kpi(<TrendingUp className="w-5 h-5" />, 'Sales commission', `£${salesFeeTotal.toLocaleString()}`, `${salesDeals.length} sales`, 'bg-slate-100 text-[#0C3A5E]')}
+              {kpi(<Users className="w-5 h-5" />, 'Occupancy', `${occupancyPct}%`, `${livedIn} of ${rentals.length} lived in`, 'bg-emerald-50 text-emerald-600')}
+            </div>
+          )}
+          {analyticsTab === 'Occupancy' && (
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              {kpi(<Home className="w-5 h-5" />, 'Lived in', String(livedIn), 'Rentals with a resident', 'bg-emerald-50 text-emerald-600')}
+              {kpi(<Users className="w-5 h-5" />, 'Empty', String(rentals.length - livedIn), 'Ready for viewings', 'bg-slate-100 text-slate-600')}
+            </div>
+          )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {(analyticsTab === 'Overview' || analyticsTab === 'Lettings') && stageList(LETTINGS_PIPELINE_STAGES, lettingsDeals, '#136C9E')}
+            {(analyticsTab === 'Overview' || analyticsTab === 'Sales') && stageList(SALES_PIPELINE_STAGES, salesDeals, '#0C3A5E')}
+          </div>
+        </main>
       </div>
     );
   }
@@ -563,9 +578,7 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
   return (
     <div className="w-full">
       <AgentPageHeader
-        title="Agency"
-        accent="Settings"
-        subtitle="Manage your branch protection credentials, standard fee defaults, and prototype demo data."
+        title="Settings"
         primaryAction={{
           label: 'Re-open Onboarding Wizard',
           onClick: onOpenOnboarding,
@@ -588,11 +601,71 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
               {state.agencyProfile.redressScheme} ({state.agencyProfile.redressNumber})
             </strong>
           </div>
-          <div className="flex justify-between py-2 border-b border-slate-100">
-            <span className="text-[#64748B]">Standard Fee Rates</span>
-            <strong className="text-[#1E293B]">
-              {state.agencyProfile.rentalManagementFeePct}% Rent · {state.agencyProfile.singleAgentSaleFeePct}% Single Sale · {state.agencyProfile.multiAgentSaleFeePct}% Multi Sale
-            </strong>
+          <div className="py-2 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-[#64748B] pt-2">Standard Fee Rates</span>
+              {editingFees ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingFees(false)}
+                  className="min-h-[36px] px-3 rounded-lg text-sm font-archivo font-semibold text-[#64748B]"
+                >
+                  Cancel
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRentFee(String(state.agencyProfile.rentalManagementFeePct));
+                    setSingleFee(String(state.agencyProfile.singleAgentSaleFeePct));
+                    setMultiFee(String(state.agencyProfile.multiAgentSaleFeePct));
+                    setEditingFees(true);
+                  }}
+                  className="min-h-[36px] px-3 rounded-lg border border-[#E2E8F0] text-sm font-archivo font-semibold text-[#136C9E] inline-flex items-center gap-1.5 hover:bg-[#E8F3F8]"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Edit
+                </button>
+              )}
+            </div>
+            {editingFees ? (
+              <form
+                className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveAgencyProfile({
+                    rentalManagementFeePct: Math.min(30, Math.max(0, Number(rentFee) || 0)),
+                    singleAgentSaleFeePct: Math.min(10, Math.max(0, Number(singleFee) || 0)),
+                    multiAgentSaleFeePct: Math.min(10, Math.max(0, Number(multiFee) || 0)),
+                  });
+                  setEditingFees(false);
+                }}
+              >
+                <label className="block">
+                  <span className="block text-sm font-archivo font-semibold text-[#1E293B] mb-1.5">Rental management (%)</span>
+                  <input type="number" step="0.25" min="0" max="30" inputMode="decimal" required value={rentFee} onChange={(event) => setRentFee(event.target.value)} className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3.5 text-sm font-nunito-sans" />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-archivo font-semibold text-[#1E293B] mb-1.5">Single-agent sale (%)</span>
+                  <input type="number" step="0.1" min="0" max="10" inputMode="decimal" required value={singleFee} onChange={(event) => setSingleFee(event.target.value)} className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3.5 text-sm font-nunito-sans" />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-archivo font-semibold text-[#1E293B] mb-1.5">Multiple-agent sale (%)</span>
+                  <input type="number" step="0.1" min="0" max="10" inputMode="decimal" required value={multiFee} onChange={(event) => setMultiFee(event.target.value)} className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3.5 text-sm font-nunito-sans" />
+                </label>
+                <div className="sm:col-span-3 rounded-xl bg-[#E8F3F8]/70 border border-[#136C9E]/20 p-3 text-sm font-nunito-sans text-[#334155]">
+                  On a £1,850 let this is £{Math.round(1850 * ((Number(rentFee) || 0) / 100)).toLocaleString()} a month. A £450,000 single-agent sale is £{Math.round(450000 * ((Number(singleFee) || 0) / 100)).toLocaleString()}.
+                </div>
+                <div className="sm:col-span-3">
+                  <button type="submit" className="min-h-[44px] px-4 rounded-xl bg-[#DC5F12] text-white font-archivo text-sm font-semibold">
+                    Save fee rates
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <strong className="block font-archivo text-[#1E293B] mt-1">
+                {state.agencyProfile.rentalManagementFeePct}% Rent · {state.agencyProfile.singleAgentSaleFeePct}% Single Sale · {state.agencyProfile.multiAgentSaleFeePct}% Multi Sale
+              </strong>
+            )}
           </div>
           <div className="pt-2 flex flex-wrap gap-3">
             <button

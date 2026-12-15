@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileSignature,
+  Handshake,
   CalendarDays,
   Menu,
   MessageSquare,
@@ -48,6 +49,7 @@ export type NavigationScreen =
   | 'insights'
   | 'inbox'
   | 'contracts'
+  | 'offers'
   | 'messages'
   | 'settings'
   | 'referencing';
@@ -77,6 +79,7 @@ const screenToPath: Record<NavigationScreen, string> = {
   properties: '/properties',
   documents: '/documents',
   contracts: '/contracts',
+  offers: '/offers',
   clients: '/clients',
   insights: '/insights',
   inbox: '/inbox',
@@ -315,6 +318,7 @@ export function MainLayout({
     documents: 'Files',
     viewings: 'Viewings',
     contracts: 'Contracts',
+    offers: 'Offers & Sales',
     clients: 'Clients',
     referencing: 'Referencing',
     messages: 'Messages',
@@ -329,6 +333,7 @@ export function MainLayout({
     { id: 'documents', icon: FileText, label: 'Files' },
     { id: 'viewings', icon: CalendarDays, label: 'Viewings' },
     { id: 'contracts', icon: FileSignature, label: 'Contracts', hasNotification: true },
+    { id: 'offers', icon: Handshake, label: 'Offers & Sales' },
     { id: 'clients', icon: Users, label: 'Clients' },
     { id: 'referencing', icon: ShieldCheck, label: 'Referencing' },
     { id: 'messages', icon: MessageSquare, label: 'Messages', unreadBadge: unreadCount },
@@ -401,6 +406,7 @@ export function MainLayout({
                     currentScreen === 'inbox' ||
                     currentScreen === 'documents' ||
                     currentScreen === 'viewings' ||
+                    currentScreen === 'offers' ||
                     currentScreen === 'settings'
                   ? '#f8fafc'
                   : currentScreen === 'contracts'
@@ -422,6 +428,7 @@ export function MainLayout({
           {currentScreen !== 'dashboard' &&
             currentScreen !== 'properties' &&
             currentScreen !== 'contracts' &&
+            currentScreen !== 'offers' &&
             currentScreen !== 'clients' &&
             currentScreen !== 'referencing' &&
             currentScreen !== 'insights' &&

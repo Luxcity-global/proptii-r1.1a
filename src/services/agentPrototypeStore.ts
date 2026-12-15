@@ -13,6 +13,9 @@ import type {
   PassportShareInvite,
   PipelineDeal,
   PipelineStageId,
+  OfferThread,
+  OfferUpdate,
+  RentalOffer,
   ResidentAccessNotice,
   SaleOffer,
   SalesPipelineStage,
@@ -229,7 +232,7 @@ export function createSeededAgentPrototypeState(): AgentPrototypeState {
     },
     {
       id: 'owner-john-smith',
-      name: 'John Smith (Seller Portal)',
+      name: 'John Smith (seller)',
       entityType: 'individual',
       email: 'landlord@test.proptii.co',
       phone: '+44 7700 900333',
@@ -468,7 +471,7 @@ export function createSeededAgentPrototypeState(): AgentPrototypeState {
   const contracts: AgentContractRecord[] = [
     {
       id: 'ctr-quay-summary',
-      title: 'Sale Agreed Summary — Penthouse 12, Quay West',
+      title: 'Sale Agreed Summary: Penthouse 12, Quay West',
       templateType: 'Sale Agreed Summary',
       propertyId: 'prop-quay-west-12',
       recipientName: 'Pannone Corporate & DWF Conveyancing',
@@ -479,10 +482,10 @@ export function createSeededAgentPrototypeState(): AgentPrototypeState {
     },
     {
       id: 'ctr-victoria-agency',
-      title: 'Seller Agency Agreement — 8 Victoria Square',
+      title: 'Seller Agency Agreement: 8 Victoria Square',
       templateType: 'Seller Agency Agreement',
       propertyId: 'prop-victoria-8',
-      recipientName: 'John Smith (Seller Portal)',
+      recipientName: 'John Smith (seller)',
       recipientEmail: 'landlord@test.proptii.co',
       recipientRole: 'seller',
       status: 'signed',
@@ -503,7 +506,7 @@ export function createSeededAgentPrototypeState(): AgentPrototypeState {
       headlineValue: 1650,
       expectedFee: 165,
       daysInStage: 2,
-      blockerNote: 'Annual Gas Safety Check expired — renew before sending agreement',
+      blockerNote: 'Annual Gas Safety Check expired. Renew before sending agreement',
       nextActionLabel: 'Upload renewed certificate in Files',
       notes: [
         {
@@ -587,7 +590,7 @@ export function createSeededAgentPrototypeState(): AgentPrototypeState {
       headlineValue: 478000,
       expectedFee: Math.round(478000 * 0.015),
       daysInStage: 2,
-      blockerNote: 'Waiting for Seller decision in Landlord/Seller Portal',
+      blockerNote: 'Waiting for the seller decision in the landlord portal',
       nextActionLabel: 'Await John Smith offer response',
       notes: [
         {
@@ -734,6 +737,9 @@ export function createSeededAgentPrototypeState(): AgentPrototypeState {
     buyerFundsChecks,
     passportInvites,
     saleOffers,
+    rentalOffers: [],
+    offerUpdates: [],
+    offerThreads: [],
     contracts,
     pipelineDeals,
     messageThreads,
@@ -755,6 +761,9 @@ function readState(): AgentPrototypeState {
         if (!Array.isArray(parsed.messageThreads)) {
           parsed.messageThreads = createSeededAgentPrototypeState().messageThreads;
         }
+        if (!Array.isArray(parsed.rentalOffers)) parsed.rentalOffers = [];
+        if (!Array.isArray(parsed.offerUpdates)) parsed.offerUpdates = [];
+        if (!Array.isArray(parsed.offerThreads)) parsed.offerThreads = [];
         memoryState = parsed;
         return parsed;
       }
@@ -880,7 +889,7 @@ export function upsertAgentProperty(
       daysInStage: 0,
       blockerNote:
         property.listingKind === 'rent' && safety.status === 'expired'
-          ? 'Expired safety certificate — renew before agreement'
+          ? 'Expired safety certificate. Renew before agreement'
           : undefined,
       nextActionLabel:
         property.listingKind === 'rent' ? 'Book first viewing' : 'Publish & book viewings',
@@ -1125,7 +1134,7 @@ export function addOwnerClient(input: AddOwnerInput): {
     const targetProp = state.properties.find((p) => p.id === targetPropertyId);
     const contract: AgentContractRecord = {
       id: uid('ctr'),
-      title: `${templateType} — ${targetProp?.address || owner.name}`,
+      title: `${templateType}: ${targetProp?.address || owner.name}`,
       templateType,
       propertyId: targetPropertyId,
       recipientName: owner.name,
@@ -1477,7 +1486,7 @@ export function approveAgentViewing(
     if (d.clientName.toLowerCase() === viewing.applicantName.toLowerCase()) {
       return {
         ...d,
-        blockerNote: isOccupied ? '24h notice sent — awaiting resident confirmation' : undefined,
+        blockerNote: isOccupied ? '24h notice sent. Awaiting resident confirmation' : undefined,
         nextActionLabel: isOccupied ? 'Await resident confirmation' : 'Collect post-viewing feedback',
         updatedAt: now,
       };
@@ -1542,7 +1551,7 @@ export function verifyBuyerFundsCheck(checkId: string, verified = true): AgentPr
         ...d,
         stage: nextStage,
         blockerNote: undefined,
-        nextActionLabel: 'Send offer to Seller Portal',
+        nextActionLabel: 'Send offer to landlord portal',
         notes: [
           {
             id: uid('note'),
@@ -1560,11 +1569,22 @@ export function verifyBuyerFundsCheck(checkId: string, verified = true): AgentPr
   return writeState({ ...state, buyerFundsChecks, buyers, pipelineDeals });
 }
 
+function recordOfferUpdate(state: AgentPrototypeState, text: string, applicantEmail?: string): OfferUpdate[] {
+  const update: OfferUpdate = {
+    id: uid('upd'),
+    text,
+    applicantEmail: applicantEmail?.trim().toLowerCase() || undefined,
+    createdAt: new Date().toISOString(),
+  };
+  return [update, ...(state.offerUpdates || [])].slice(0, 40);
+}
+
 export function logSaleOffer(input: {
   propertyId: string;
   buyerId: string;
   offerAmount: number;
   buyerLawyerFirm?: string;
+  origin?: 'agent' | 'applicant';
 }): { state: AgentPrototypeState; offer: SaleOffer } {
   const state = readState();
   const prop = state.properties.find((p) => p.id === input.propertyId);
@@ -1579,6 +1599,7 @@ export function logSaleOffer(input: {
     buyerCheckId: buyer?.fundsCheckId || '',
     offerAmount: Number(input.offerAmount) || prop?.canonicalPrice || 0,
     sellerDecision: 'not_sent',
+    origin: input.origin || 'agent',
     buyerLawyerFirm: input.buyerLawyerFirm?.trim() || buyer?.lawyerFirm || undefined,
     sellerLawyerFirm: owner?.payoutDetailsOrLawyer || undefined,
     createdAt: now,
@@ -1605,7 +1626,7 @@ export function logSaleOffer(input: {
               headlineValue: offer.offerAmount,
               expectedFee: Math.round(offer.offerAmount * feePct),
               nextActionLabel: buyer?.fundsVerified
-                ? 'Send offer to Seller Portal'
+                ? 'Send offer to landlord portal'
                 : 'Verify Buyer ID & Proof of Funds',
               updatedAt: now,
             }
@@ -1626,12 +1647,15 @@ export function logSaleOffer(input: {
           daysInStage: 0,
           blockerNote: buyer?.fundsVerified ? undefined : 'Buyer ID & Proof of Funds pending',
           nextActionLabel: buyer?.fundsVerified
-            ? 'Send offer to Seller Portal'
+            ? 'Send offer to landlord portal'
             : 'Verify Buyer ID & Proof of Funds',
           notes: [
             {
               id: uid('note'),
-              text: `Logged offer of £${offer.offerAmount.toLocaleString()} from ${buyer?.name || 'Buyer'}.`,
+              text:
+                input.origin === 'applicant'
+                  ? `${buyer?.name || 'The applicant'} sent an offer of £${offer.offerAmount.toLocaleString()}.`
+                  : `Logged offer of £${offer.offerAmount.toLocaleString()} from ${buyer?.name || 'Buyer'}.`,
               createdAt: now,
             },
           ],
@@ -1645,6 +1669,13 @@ export function logSaleOffer(input: {
     saleOffers: [offer, ...state.saleOffers],
     properties,
     pipelineDeals,
+    offerUpdates: recordOfferUpdate(
+      state,
+      input.origin === 'applicant'
+        ? `${buyer?.name || 'An applicant'} offered £${offer.offerAmount.toLocaleString()} on ${prop?.address || 'a home'}. It is waiting for the agent.`
+        : `The agent logged a £${offer.offerAmount.toLocaleString()} offer on ${prop?.address || 'a home'}.`,
+      buyer?.email,
+    ),
   });
   return { state: next, offer };
 }
@@ -1663,27 +1694,41 @@ export function sendOfferToSeller(offerId: string): AgentPrototypeState {
       ? {
           ...d,
           stage: 'seller_decision' as const,
-          blockerNote: 'Waiting for Seller decision in Landlord/Seller Portal',
+          blockerNote: 'Waiting for the seller decision in the landlord portal',
           nextActionLabel: 'Await Seller response',
           updatedAt: now,
         }
       : d,
   );
 
-  return writeState({ ...state, saleOffers, pipelineDeals });
+  const buyer = state.buyers.find((item) => item.id === offer.buyerId);
+  return writeState({
+    ...state,
+    saleOffers,
+    pipelineDeals,
+    offerUpdates: recordOfferUpdate(
+      state,
+      `The agent sent a £${offer.offerAmount.toLocaleString()} offer to the landlord.`,
+      buyer?.email,
+    ),
+  });
 }
 
 export function respondToSaleOfferAsSeller(
   offerId: string,
   decision: 'accepted' | 'declined',
+  counterAmount?: number,
 ): AgentPrototypeState {
   const state = readState();
   const now = new Date().toISOString();
   const offer = state.saleOffers.find((o) => o.id === offerId);
   if (!offer) return state;
 
+  const figure = Number(counterAmount) > 0 ? Number(counterAmount) : undefined;
   const saleOffers = state.saleOffers.map((o) =>
-    o.id === offerId ? { ...o, sellerDecision: decision } : o,
+    o.id === offerId
+      ? { ...o, sellerDecision: decision, counterAmount: decision === 'declined' ? figure : o.counterAmount }
+      : o,
   );
 
   const pipelineDeals = state.pipelineDeals.map((d) => {
@@ -1694,15 +1739,17 @@ export function respondToSaleOfferAsSeller(
       blockerNote: decision === 'declined' ? 'Seller requested a higher offer' : undefined,
       nextActionLabel:
         decision === 'accepted'
-          ? 'Seller accepted — Issue Sale Agreed Summary'
+          ? 'Seller accepted. Issue Sale Agreed Summary'
           : 'Negotiate higher offer with buyer',
       notes: [
         {
           id: uid('note'),
           text:
             decision === 'accepted'
-              ? 'Seller accepted offer in Landlord/Seller Portal.'
-              : 'Seller requested a higher offer in Landlord/Seller Portal.',
+              ? 'Seller accepted the offer in the landlord portal.'
+              : figure
+                ? `Seller asked for £${figure.toLocaleString()} in the landlord portal.`
+                : 'Seller asked for a higher offer in the landlord portal.',
           createdAt: now,
         },
         ...d.notes,
@@ -1711,7 +1758,22 @@ export function respondToSaleOfferAsSeller(
     };
   });
 
-  return writeState({ ...state, saleOffers, pipelineDeals });
+  const buyer = state.buyers.find((item) => item.id === offer.buyerId);
+  const prop = state.properties.find((item) => item.id === offer.propertyId);
+  return writeState({
+    ...state,
+    saleOffers,
+    pipelineDeals,
+    offerUpdates: recordOfferUpdate(
+      state,
+      decision === 'accepted'
+        ? `The landlord accepted the £${offer.offerAmount.toLocaleString()} offer on ${prop?.address || 'the home'}.`
+        : figure
+          ? `The landlord asked for £${figure.toLocaleString()} on ${prop?.address || 'the home'}.`
+          : `The landlord asked for more than £${offer.offerAmount.toLocaleString()} on ${prop?.address || 'the home'}.`,
+      buyer?.email,
+    ),
+  });
 }
 
 export function issueSaleAgreedSummary(input: {
@@ -1743,7 +1805,7 @@ export function issueSaleAgreedSummary(input: {
 
   const summaryContract: AgentContractRecord = {
     id: uid('ctr'),
-    title: `Sale Agreed Summary — ${prop?.address || 'Property Sale'}`,
+    title: `Sale Agreed Summary: ${prop?.address || 'Property Sale'}`,
     templateType: 'Sale Agreed Summary',
     propertyId: offer.propertyId,
     recipientName: `${input.buyerLawyerFirm.trim()} & ${input.sellerLawyerFirm.trim()}`,
@@ -1773,12 +1835,18 @@ export function issueSaleAgreedSummary(input: {
       : d,
   );
 
+  const buyer = state.buyers.find((item) => item.id === offer.buyerId);
   return writeState({
     ...state,
     saleOffers,
     properties,
     contracts: [summaryContract, ...state.contracts],
     pipelineDeals,
+    offerUpdates: recordOfferUpdate(
+      state,
+      `Sale agreed on ${prop?.address || 'the home'}. The summary is with the lawyers.`,
+      buyer?.email,
+    ),
   });
 }
 
@@ -1805,7 +1873,7 @@ export function renewPropertySafetyCertificate(
       return {
         ...d,
         blockerNote: undefined,
-        nextActionLabel: 'Safety checks valid — send Standard Rental Agreement',
+        nextActionLabel: 'Safety checks valid. Send Standard Rental Agreement',
         notes: [
           {
             id: uid('note'),
@@ -1850,7 +1918,7 @@ export function dispatchAgentContract(input: {
   const now = new Date().toISOString();
   const contract: AgentContractRecord = {
     id: uid('ctr'),
-    title: `${input.templateType} — ${prop.address}`,
+    title: `${input.templateType}: ${prop.address}`,
     templateType: input.templateType,
     propertyId: prop.id,
     recipientName: input.recipientName.trim(),
@@ -1946,6 +2014,338 @@ export function sendAgentMessage(threadId: string, text: string): AgentPrototype
   return writeState({ ...state, messageThreads });
 }
 
+export function submitApplicantOffer(input: {
+  propertyId: string;
+  amount: number;
+  applicantName: string;
+  applicantEmail: string;
+}): { state: AgentPrototypeState; filed: boolean; summary: string } {
+  const state = readState();
+  const prop = state.properties.find((item) => item.id === input.propertyId);
+  if (!prop) {
+    return { state, filed: false, summary: 'This home is not on the agent book, so the offer could not be filed.' };
+  }
+  const amount = Math.max(1, Number(input.amount) || prop.canonicalPrice);
+  const name = input.applicantName.trim() || 'Applicant';
+  const email = input.applicantEmail.trim().toLowerCase();
+  const agency = state.agencyProfile.name;
+
+  if (prop.listingKind === 'sale') {
+    let buyer = state.buyers.find((item) => item.email.toLowerCase() === email);
+    if (!buyer) {
+      const buyerId = uid('buyer');
+      const checkId = uid('chk');
+      buyer = {
+        id: buyerId,
+        name,
+        email,
+        phone: '',
+        interestedPropertyId: prop.id,
+        maxBudget: amount,
+        fundingType: 'mortgage_needed',
+        chainStatus: 'first_time',
+        depositSource: 'savings',
+        fundsCheckId: checkId,
+        fundsVerified: false,
+      };
+      const check: BuyerFundsCheck = {
+        id: checkId,
+        buyerId,
+        buyerName: name,
+        buyerEmail: email,
+        propertyId: prop.id,
+        fundingType: 'mortgage_needed',
+        depositSource: 'savings',
+        verified: false,
+        requestedAt: new Date().toISOString(),
+      };
+      writeState({
+        ...state,
+        buyers: [buyer, ...state.buyers],
+        buyerFundsChecks: [check, ...state.buyerFundsChecks],
+      });
+    }
+    logSaleOffer({
+      propertyId: prop.id,
+      buyerId: buyer.id,
+      offerAmount: amount,
+      origin: 'applicant',
+    });
+    return {
+      state: readState(),
+      filed: true,
+      summary: `£${amount.toLocaleString()} offer sent to ${agency}. Your agent checks funds before it goes to the landlord.`,
+    };
+  }
+
+  const now = new Date().toISOString();
+  const current = readState();
+  let deal = current.pipelineDeals.find(
+    (item) => item.track === 'lettings' && item.propertyId === prop.id && item.clientEmail?.toLowerCase() === email,
+  );
+  let next = current;
+  if (!deal) {
+    next = createPipelineDeal({
+      track: 'lettings',
+      propertyId: prop.id,
+      stage: 'application_received',
+      clientName: name,
+      clientEmail: email,
+      headlineValue: amount,
+      blockerNote: 'The applicant sent this rent. Ask for the passport, then send it to the landlord.',
+    });
+    deal = next.pipelineDeals[0];
+  } else {
+    next = writeState({
+      ...current,
+      pipelineDeals: current.pipelineDeals.map((item) =>
+        item.id === deal!.id ? { ...item, headlineValue: amount, updatedAt: now } : item,
+      ),
+    });
+  }
+  const open = next.rentalOffers.find(
+    (item) => item.propertyId === prop.id && item.applicantEmail === email && item.landlordDecision === 'not_sent',
+  );
+  const rentalOffers = open
+    ? next.rentalOffers.map((item) => (item.id === open.id ? { ...item, offerAmount: amount } : item))
+    : [
+        {
+          id: uid('roffer'),
+          propertyId: prop.id,
+          applicantName: name,
+          applicantEmail: email,
+          offerAmount: amount,
+          origin: 'applicant' as const,
+          landlordDecision: 'not_sent' as const,
+          pipelineDealId: deal?.id,
+          createdAt: now,
+        },
+        ...next.rentalOffers,
+      ];
+  const saved = writeState({
+    ...readState(),
+    rentalOffers,
+    offerUpdates: recordOfferUpdate(
+      readState(),
+      `${name} offered £${amount.toLocaleString()} a month on ${prop.address}. It is waiting for the agent.`,
+      email,
+    ),
+  });
+  return {
+    state: saved,
+    filed: true,
+    summary: `£${amount.toLocaleString()} a month sent to ${agency}. Your agent will ask for your passport, then send the rent to the landlord.`,
+  };
+}
+
+export function sendRentalOfferToLandlord(offerId: string): AgentPrototypeState {
+  const state = readState();
+  const offer = state.rentalOffers.find((item) => item.id === offerId);
+  if (!offer) return state;
+  const now = new Date().toISOString();
+  return writeState({
+    ...state,
+    rentalOffers: state.rentalOffers.map((item) =>
+      item.id === offerId ? { ...item, landlordDecision: 'waiting_landlord' as const } : item,
+    ),
+    pipelineDeals: state.pipelineDeals.map((deal) =>
+      deal.id === offer.pipelineDealId
+        ? {
+            ...deal,
+            blockerNote: 'Waiting for the landlord to accept the rent',
+            nextActionLabel: 'Await landlord decision',
+            notes: [{ id: uid('note'), text: `Sent £${offer.offerAmount.toLocaleString()} a month to the landlord.`, createdAt: now }, ...deal.notes],
+            updatedAt: now,
+          }
+        : deal,
+    ),
+    offerUpdates: recordOfferUpdate(
+      state,
+      `The agent sent your £${offer.offerAmount.toLocaleString()} a month offer to the landlord.`,
+      offer.applicantEmail,
+    ),
+  });
+}
+
+export function respondToRentalOffer(
+  offerId: string,
+  decision: 'accepted' | 'countered',
+  counterAmount?: number,
+): AgentPrototypeState {
+  const state = readState();
+  const offer = state.rentalOffers.find((item) => item.id === offerId);
+  if (!offer) return state;
+  const now = new Date().toISOString();
+  const figure = Number(counterAmount) > 0 ? Number(counterAmount) : undefined;
+  const prop = state.properties.find((item) => item.id === offer.propertyId);
+  return writeState({
+    ...state,
+    rentalOffers: state.rentalOffers.map((item) =>
+      item.id === offerId
+        ? {
+            ...item,
+            landlordDecision: decision,
+            counterAmount: decision === 'countered' ? figure : item.counterAmount,
+          }
+        : item,
+    ),
+    pipelineDeals: state.pipelineDeals.map((deal) => {
+      if (deal.id !== offer.pipelineDealId) return deal;
+      return {
+        ...deal,
+        stage: decision === 'accepted' ? 'agreement_safety_gate' : deal.stage,
+        headlineValue: decision === 'countered' && figure ? figure : deal.headlineValue,
+        blockerNote: decision === 'countered' ? 'Landlord asked for a higher rent' : undefined,
+        nextActionLabel: decision === 'accepted' ? 'Send the rental agreement' : 'Take the counter back to the applicant',
+        notes: [
+          {
+            id: uid('note'),
+            text:
+              decision === 'accepted'
+                ? 'Landlord accepted the rent.'
+                : figure
+                  ? `Landlord asked for £${figure.toLocaleString()} a month.`
+                  : 'Landlord asked for a higher rent.',
+            createdAt: now,
+          },
+          ...deal.notes,
+        ],
+        updatedAt: now,
+      };
+    }),
+    offerUpdates: recordOfferUpdate(
+      state,
+      decision === 'accepted'
+        ? `The landlord accepted £${offer.offerAmount.toLocaleString()} a month on ${prop?.address || 'the home'}.`
+        : `The landlord asked for £${(figure || offer.offerAmount).toLocaleString()} a month on ${prop?.address || 'the home'}.`,
+      offer.applicantEmail,
+    ),
+  });
+}
+
+export function shareTenantPassport(input: {
+  applicantName: string;
+  applicantEmail: string;
+  propertyId: string;
+}): AgentPrototypeState {
+  const state = readState();
+  const email = input.applicantEmail.trim().toLowerCase();
+  const now = new Date().toISOString();
+  const existing = state.passportInvites.find(
+    (item) => item.tenantEmail.toLowerCase() === email && item.propertyId === input.propertyId,
+  );
+  const passportInvites: PassportShareInvite[] = existing
+    ? state.passportInvites.map((item) => (item.id === existing.id ? { ...item, status: 'shared' as const } : item))
+    : [
+        {
+          id: uid('pass'),
+          tenantId: uid('tenant'),
+          tenantName: input.applicantName.trim() || 'Applicant',
+          tenantEmail: email,
+          propertyId: input.propertyId,
+          status: 'shared',
+          sentAt: now,
+        },
+        ...state.passportInvites,
+      ];
+  const tenants = state.tenants.map((tenant) =>
+    tenant.email.toLowerCase() === email ? { ...tenant, passportStatus: 'verified' as const } : tenant,
+  );
+  const pipelineDeals = state.pipelineDeals.map((deal) => {
+    if (deal.track !== 'lettings' || deal.clientEmail?.toLowerCase() !== email || deal.propertyId !== input.propertyId) return deal;
+    const nextStage = deal.stage === 'application_received' || deal.stage === 'passport_verification' ? 'passport_verification' : deal.stage;
+    return {
+      ...deal,
+      stage: nextStage,
+      notes: [{ id: uid('note'), text: 'Applicant shared their 5-Part Verification Passport.', createdAt: now }, ...deal.notes],
+      updatedAt: now,
+    };
+  });
+  return writeState({ ...state, passportInvites, tenants, pipelineDeals });
+}
+
+export function requestApplicantPassport(dealId: string): AgentPrototypeState {
+  const state = readState();
+  const deal = state.pipelineDeals.find((item) => item.id === dealId);
+  if (!deal || !deal.clientEmail) return state;
+  const now = new Date().toISOString();
+  const email = deal.clientEmail.toLowerCase();
+  const already = state.passportInvites.some(
+    (item) => item.tenantEmail.toLowerCase() === email && item.propertyId === deal.propertyId,
+  );
+  const passportInvites = already
+    ? state.passportInvites
+    : [
+        {
+          id: uid('pass'),
+          tenantId: deal.clientId || uid('tenant'),
+          tenantName: deal.clientName,
+          tenantEmail: email,
+          propertyId: deal.propertyId,
+          status: 'invite_sent' as const,
+          sentAt: now,
+        },
+        ...state.passportInvites,
+      ];
+  return writeState({
+    ...state,
+    passportInvites,
+    pipelineDeals: state.pipelineDeals.map((item) =>
+      item.id === dealId
+        ? {
+            ...item,
+            stage: 'passport_verification' as const,
+            nextActionLabel: 'Wait for the shared passport',
+            notes: [{ id: uid('note'), text: 'Asked the applicant to share their passport.', createdAt: now }, ...item.notes],
+            updatedAt: now,
+          }
+        : item,
+    ),
+    offerUpdates: recordOfferUpdate(state, `Your agent needs your passport before the rent on this home can go to the landlord.`, email),
+  });
+}
+
+export function postOfferThreadMessage(input: {
+  offerId: string;
+  offerKind: 'sale' | 'rent';
+  channel: 'applicant' | 'landlord';
+  senderRole: 'applicant' | 'agent' | 'landlord';
+  senderName: string;
+  text: string;
+  propertyAddress: string;
+}): AgentPrototypeState {
+  const trimmed = input.text.trim();
+  const state = readState();
+  if (!trimmed) return state;
+  if (input.senderRole === 'applicant' && input.channel !== 'applicant') return state;
+  if (input.senderRole === 'landlord' && input.channel !== 'landlord') return state;
+  const threadId = `${input.offerKind}:${input.offerId}:${input.channel}`;
+  const message = {
+    id: uid('om'),
+    senderRole: input.senderRole,
+    senderName: input.senderName.trim() || 'Message',
+    text: trimmed,
+    sentAt: new Date().toISOString(),
+  };
+  const existing = (state.offerThreads || []).find((thread) => thread.id === threadId);
+  const offerThreads: OfferThread[] = existing
+    ? state.offerThreads.map((thread) =>
+        thread.id === threadId ? { ...thread, messages: [...thread.messages, message] } : thread,
+      )
+    : [
+        {
+          id: threadId,
+          offerId: input.offerId,
+          offerKind: input.offerKind,
+          channel: input.channel,
+          propertyAddress: input.propertyAddress,
+          messages: [message],
+        },
+        ...(state.offerThreads || []),
+      ];
+  return writeState({ ...state, offerThreads });
+}
+
 export function useAgentPrototypeStore() {
   const [state, setState] = useState<AgentPrototypeState>(() => readState());
 
@@ -1979,10 +2379,16 @@ export function useAgentPrototypeStore() {
     logSaleOffer,
     sendOfferToSeller,
     respondToSaleOfferAsSeller,
+    submitApplicantOffer,
+    sendRentalOfferToLandlord,
+    respondToRentalOffer,
+    shareTenantPassport,
+    requestApplicantPassport,
     issueSaleAgreedSummary,
     renewPropertySafetyCertificate,
     dispatchAgentContract,
     signAgentContract,
     sendAgentMessage,
+    postOfferThreadMessage,
   };
 }

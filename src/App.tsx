@@ -77,6 +77,7 @@ const RoleSelect          = lazy(() => import('./pages/RoleSelect'));
 // Dashboard sections
 const SavedProperties     = lazy(() => import('./components/dashboard/sections/SavedProperties-new'));
 const Viewings            = lazy(() => import('./components/dashboard/sections/Viewings-new'));
+const TenantOffersPage  = lazy(() => import('./components/dashboard/sections/TenantOffersPage'));
 const TenantContracts     = lazy(() => import('./components/dashboard/sections/TenantContracts-new'));
 const FileTable           = lazy(() => import('./components/dashboard/sections/YourFiles-new'));
 const TenantReferencing   = lazy(() => import('./components/dashboard/sections/TenantReferencing-new'));
@@ -289,6 +290,7 @@ export const App: React.FC = () => {
                   <Route index element={<DashboardHome />} />
                   <Route path="saved-searches" element={<SavedProperties />} />
                   <Route path="viewings" element={<Viewings />} />
+                  <Route path="offers" element={<TenantOffersPage />} />
                   <Route path="tenant-contracts" element={<TenantContracts />} />
                   <Route path="your-files" element={<FileTable />} />
                   <Route path="tenant-referencing" element={<TenantReferencing />} />

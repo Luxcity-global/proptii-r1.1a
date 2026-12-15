@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { SharedContractList } from '../../../components/offers/roleHandoffs';
 import axios from 'axios';
 import { Button } from './ui/button';
 import {
@@ -778,6 +779,7 @@ export function ContractsPage({
       </header>
 
       <div className="ll-ct-inner ll-ct-body">
+        <SharedContractList audience="landlord" />
         <div className="ll-ct-subtabs">
           {subsectionTabs.map((tab) => (
             <button

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AgentDiaryStrip } from '../../../components/offers/roleHandoffs';
 import {
   Calendar,
   Clock,
@@ -1635,6 +1636,7 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
       </header>
 
       <div className="ll-vw-inner ll-vw-body">
+      <AgentDiaryStrip />
       {feedback && (
         <div
           className={`ll-vw-feedback ${

@@ -11,7 +11,6 @@ import {
   Plus,
   Search,
   Table2,
-  User,
   X,
 } from 'lucide-react';
 import { AgentPageHeader } from './AgentPageHeader';
@@ -150,7 +149,7 @@ export const AgentPipelineView: React.FC = () => {
       <AgentPageHeader
         title="Lettings & Sales"
         accent="Pipeline"
-        subtitle="Track every rental let from listing to move-in, and every property sale from instruction to Sale Agreed with lawyers."
+        handoff="Lettings follow the tenant journey. Sales follow the offer into the landlord portal, then back here for the Sale Agreed Summary."
         tipKey={mode === 'sales' ? 'sales_pipeline_stages' : 'lettings_pipeline_stages'}
         primaryAction={{
           label: 'Track New Progression',
@@ -410,7 +409,7 @@ export const AgentPipelineView: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-medium text-[#1E293B]">{deal.clientName}</div>
-                        <div className="text-xs text-[#64748B]">Owner: {owner?.name || '—'}</div>
+                        <div className="text-xs text-[#64748B]">Owner: {owner?.name || '-'}</div>
                       </td>
                       <td className="py-3.5 px-4 font-medium text-[#14385C]">
                         {stageLabelForDeal(deal)}
@@ -571,7 +570,7 @@ export const AgentPipelineView: React.FC = () => {
                         {prop?.address || 'Property'}
                       </h2>
                       <p className="text-xs text-[#64748B]">
-                        Client: {selectedDeal.clientName} · Owner: {owner?.name || '—'}
+                        Client: {selectedDeal.clientName} · Owner: {owner?.name || '-'}
                       </p>
                     </div>
                     <button
@@ -873,70 +872,78 @@ const DealCard: React.FC<DealCardProps> = ({
   onMovePrev,
   onMoveNext,
 }) => {
+  const initials = deal.clientName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+  const statusLabel = occupancy === 'occupied'
+    ? 'Lived in'
+    : ownershipType === 'Long-Lease Ownership'
+      ? 'Long-lease'
+      : ownershipType === 'Full Ownership'
+        ? 'Full own.'
+        : 'Empty';
+
   return (
     <div
       onClick={onSelect}
-      className="bg-white rounded-xl border border-[#E2E8F0] hover:border-[#136C9E] p-3.5 shadow-sm cursor-pointer transition-all space-y-2.5"
+      className="bg-white rounded-2xl border border-[#E6EBF2] p-4 cursor-pointer space-y-3 transition-all duration-150 hover:border-[#136C9E] hover:shadow-[0_8px_24px_rgba(19,108,158,0.18)]"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="font-archivo text-sm font-bold text-[#1E293B] leading-snug">
-            {propertyAddress}
-          </div>
-          <div className="text-xs text-[#64748B] flex items-center gap-1 mt-0.5 truncate">
-            <Building2 className="w-3 h-3 shrink-0" />
-            Owner: {ownerName}
-          </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="font-archivo text-[15px] font-bold text-[#1E293B] leading-snug min-w-0">
+          {propertyAddress}
         </div>
-        {occupancy === 'occupied' ? (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
-            Lived In
-          </span>
-        ) : ownershipType ? (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-[#334155] shrink-0">
-            {ownershipType === 'Full Ownership' ? 'Full Own.' : 'Long-Lease'}
-          </span>
-        ) : null}
+        <span className="px-2 py-1 rounded-md bg-[#F1F5F9] text-[10px] font-bold uppercase tracking-[0.04em] text-[#64748B] shrink-0">
+          {statusLabel}
+        </span>
       </div>
 
-      <div className="flex items-center justify-between text-xs">
-        <span className="inline-flex items-center gap-1 text-[#334155] font-semibold truncate">
-          <User className="w-3.5 h-3.5 text-[#136C9E] shrink-0" />
-          {deal.clientName}
+      <div className="text-[12px] text-[#94A3B8] flex items-center gap-1.5">
+        <Building2 className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">Owner: {ownerName}</span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 min-w-0">
+          <span className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#6366F1] text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+            {initials || 'C'}
+          </span>
+          <span className="text-sm font-semibold text-[#1E293B] truncate">{deal.clientName}</span>
         </span>
-        <span className="font-archivo font-bold text-[#14385C] shrink-0">
+        <span className="font-archivo text-sm font-bold text-[#0F172A] shrink-0">
           £{deal.headlineValue.toLocaleString()}
           {deal.track === 'lettings' ? '/mo' : ''}
         </span>
       </div>
 
       {deal.blockerNote && (
-        <div className="rounded-lg bg-rose-50 border border-rose-200/80 px-2.5 py-1.5 text-[11px] font-medium text-rose-800 flex items-start gap-1.5">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span className="leading-snug">{deal.blockerNote}</span>
+        <div className="rounded-xl bg-[#FFF1F2] px-3 py-2.5 text-[12px] font-medium text-[#E11D48] leading-snug">
+          {deal.blockerNote}
         </div>
       )}
 
-      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-[#136C9E]">
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span className="text-[13px] text-[#64748B]">
           Fee: £{deal.expectedFee.toLocaleString()}
         </span>
-        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             disabled={isFirst}
             onClick={onMovePrev}
             aria-label="Previous stage"
-            className="min-w-[36px] min-h-[36px] rounded-lg border border-[#E2E8F0] inline-flex items-center justify-center text-[#475569] hover:bg-slate-50 disabled:opacity-40"
+            className="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-white inline-flex items-center justify-center text-[#64748B] hover:bg-slate-50 disabled:opacity-40"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             disabled={isLast}
             onClick={onMoveNext}
             aria-label="Advance stage"
-            className="min-h-[36px] px-2.5 rounded-lg bg-[#136C9E] hover:bg-[#0D4D73] text-white text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-40"
+            className="h-9 px-3.5 rounded-lg bg-[#136C9E] hover:bg-[#0F567E] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
           >
             Advance
             <ArrowRight className="w-3.5 h-3.5" />

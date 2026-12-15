@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { PassportStatusStrip } from '../../../components/offers/roleHandoffs';
 import {
   ShieldCheck,
   Send,
@@ -1107,6 +1108,7 @@ export function ReferencingPage({
       </header>
 
       <div className="ll-ref-inner ll-ref-body">
+        <PassportStatusStrip />
         <section className="ll-ref-kpi-grid">
           {[
             { label: 'Sent Requests', value: kpis.sent, hint: 'Invitations sent to tenants', tone: 'indigo', icon: <Send size={16} /> },

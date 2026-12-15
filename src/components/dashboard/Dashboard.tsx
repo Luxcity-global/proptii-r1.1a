@@ -5,7 +5,7 @@ import DashboardSidebar, { getUnreadBadgeLabel } from './ui/DashboardSidebar';
 import DashboardHeader, { TenantPreviewBanner } from './ui/DashboardHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useIsMobile } from './ui/use-mobile';
-import { Menu, X, Home, User } from 'lucide-react';
+import { Menu, X, Home, User, Handshake } from 'lucide-react';
 import { trackEvent } from '../../utils/analytics';
 import { MessagingProvider, useMessagingContext } from '../../contexts/MessagingContext';
 import { useMessagingPoller } from '../../hooks/useMessagingPoller';
@@ -56,6 +56,11 @@ export const DASHBOARD_SECTIONS = [
           />
         </g>
       </svg>
+    )
+  },
+  {
+    id: 'offers', label: 'Offers', path: '/dashboard/offers', icon: (isSelected: boolean) => (
+      <Handshake width={20} height={20} color={isSelected ? '#003450' : '#374957'} />
     )
   },
   {
@@ -279,6 +284,7 @@ const DashboardInner: React.FC = () => {
     location.pathname === '/dashboard/' ||
     location.pathname === '/dashboard/saved-searches' ||
     location.pathname === '/dashboard/viewings' ||
+    location.pathname === '/dashboard/offers' ||
     location.pathname === '/dashboard/tenant-contracts' ||
     location.pathname === '/dashboard/tenant-referencing' ||
     location.pathname === '/dashboard/your-files' ||

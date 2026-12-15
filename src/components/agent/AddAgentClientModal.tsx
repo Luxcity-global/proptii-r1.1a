@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Building2, Home, Upload, User, Users, X } from 'lucide-react';
+﻿import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Building2, CheckCircle, Home, Upload, User } from 'lucide-react';
 import { InfoButton } from '../common/InfoButton';
 import { useAgentPrototypeStore } from '../../services/agentPrototypeStore';
 import type { BuyerClient, OwnerClient, TenantClient } from '../../types/agentPortal';
@@ -28,6 +28,8 @@ export const AddAgentClientModal: React.FC<AddAgentClientModalProps> = ({
   } = useAgentPrototypeStore();
 
   const [roleType, setRoleType] = useState<AddClientRoleType>(initialRole);
+  const [view, setView] = useState<'role' | 'mode' | 'form' | 'csv'>('role');
+  const [step, setStep] = useState(0);
 
   // Variant A: Tenant / Rental Applicant
   const [tenantSubMode, setTenantSubMode] = useState<'single' | 'csv'>('single');
@@ -87,6 +89,8 @@ export const AddAgentClientModal: React.FC<AddAgentClientModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setRoleType(initialRole);
+    setStep(0);
+    setView(initialRole === 'tenant' ? 'mode' : 'form');
     const firstRent = rentalProperties[0];
     setTenantPropertyId(firstRent?.id || '');
     setAgreedMonthlyRent(firstRent ? String(firstRent.canonicalPrice) : '1650');
@@ -209,722 +213,375 @@ export const AddAgentClientModal: React.FC<AddAgentClientModalProps> = ({
     onClose();
   };
 
+  const inp = 'w-full h-12 bg-white border border-[#e2e8f0] rounded-2xl px-4 text-[14px] text-[#1e293b] outline-none focus:border-[#136C9E] focus:ring-[3.5px] focus:ring-[rgba(19,108,158,0.12)]';
+  const sel = `${inp} appearance-none`;
+  const lbl = 'block text-[13px] font-semibold text-[#334155] mb-2';
+  const steps = roleType === 'tenant'
+    ? [
+        { label: 'Step 1:', sub: 'Personal details' },
+        { label: 'Step 2:', sub: 'Tenancy terms' },
+        { label: 'Step 3:', sub: 'Additional details' },
+      ]
+    : roleType === 'landlord'
+      ? [
+          { label: 'Step 1:', sub: 'Owner details' },
+          { label: 'Step 2:', sub: 'Instruction and property' },
+          { label: 'Step 3:', sub: 'Checks and agreement' },
+        ]
+      : [
+          { label: 'Step 1:', sub: 'Buyer details' },
+          { label: 'Step 2:', sub: 'Budget and funds' },
+          { label: 'Step 3:', sub: 'Lawyer and viewing' },
+        ];
+  const titles = roleType === 'tenant'
+    ? ['Who is the tenant?', 'Tenancy terms', 'Additional details']
+    : roleType === 'landlord'
+      ? ['Who is the owner?', 'Instruction and property', 'Checks and agreement']
+      : ['Who is the buyer?', 'Budget and funds', 'Lawyer and viewing'];
+  const subs = roleType === 'tenant'
+    ? ['Personal details', 'Property, rent, and deposit', 'Optional. Skip anything you do not have yet.']
+    : roleType === 'landlord'
+      ? ['How this owner is set up', 'What they have instructed you to do', 'Payout, ownership check, and agreement']
+      : ['Contact details', 'How they will pay', 'Optional lawyer and viewing'];
+
+  const goBack = () => {
+    if (view === 'form' && step > 0) { setStep((n) => n - 1); return; }
+    if (view === 'form' && roleType === 'tenant') { setView('mode'); return; }
+    if (view === 'csv') { setView('mode'); return; }
+    if (view === 'mode' || view === 'form') { setView('role'); return; }
+    onClose();
+  };
+
+  const continueStep = () => {
+    if (step === 0) {
+      if (roleType === 'tenant' && (!tenantName.trim() || !tenantEmail.trim())) return;
+      if (roleType === 'landlord' && (!ownerName.trim() || !ownerEmail.trim())) return;
+      if (roleType === 'buyer' && (!buyerName.trim() || !buyerEmail.trim())) return;
+    }
+    if (step === 1 && roleType === 'tenant' && !tenantPropertyId) return;
+    setStep((n) => Math.min(2, n + 1));
+  };
+
+  const bar = (label: string) => (
+    <header className="h-[68px] px-6 flex items-center justify-between sticky top-0 z-50" style={{ backdropFilter: 'blur(12px)', background: 'rgba(255,255,255,0.72)', borderBottom: '1px solid rgba(226,232,240,0.65)' }}>
+      <div className="flex items-center gap-4">
+        <button type="button" onClick={goBack} className="w-9 h-9 rounded-full border border-[#e2e8f0] bg-white flex items-center justify-center text-[#64748b]" aria-label="Back">
+          <ArrowLeft size={16} />
+        </button>
+        <span className="font-bold text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif', fontSize: 15 }}>{label}</span>
+      </div>
+      <button type="button" onClick={onClose} className="w-9 h-9 rounded-full border border-[#e2e8f0] bg-white text-[#64748b]" aria-label="Close">✕</button>
+    </header>
+  );
+
+  const choice = (title: string, text: string, icon: React.ReactNode, tone: 'blue' | 'orange', onPick: () => void) => (
+    <button type="button" onClick={onPick} className="w-full text-left flex items-center gap-4 p-5 rounded-[20px] border-2 bg-white hover:-translate-y-0.5 transition-all" style={{ borderColor: tone === 'blue' ? '#136C9E' : '#DC5F12' }}>
+      <div className="w-14 h-14 rounded-[16px] flex items-center justify-center shrink-0" style={{ background: tone === 'blue' ? '#dcf1fc' : '#fff3ed' }}>{icon}</div>
+      <div className="flex-1">
+        <p className="text-[16px] font-bold text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif' }}>{title}</p>
+        <p className="text-[13px] text-[#64748b] mt-0.5">{text}</p>
+      </div>
+      <ArrowRight size={18} style={{ color: tone === 'blue' ? '#136C9E' : '#DC5F12' }} />
+    </button>
+  );
+
   return (
-    <div
-      className="fixed inset-0 z-[1200] bg-slate-900/50 backdrop-blur-[2px] flex items-end md:items-center justify-center md:p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Add Client"
-    >
-      <form
-        onSubmit={handleSubmit}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white rounded-t-2xl md:rounded-2xl border border-[#E2E8F0] shadow-2xl max-h-[90dvh] flex flex-col overflow-hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-archivo text-lg font-bold text-[#14385C]">
-              Who are you adding?
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Each client type uses tailored fields and triggers the right Proptii workflow automatically.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="min-w-[44px] min-h-[44px] -mr-2 inline-flex items-center justify-center rounded-full text-[#64748B] hover:bg-slate-100"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {/* 3-Card Role Switcher */}
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { id: 'tenant' as const, label: 'Tenant / Applicant', icon: User },
-              { id: 'landlord' as const, label: 'Landlord / Owner', icon: Building2 },
-              { id: 'buyer' as const, label: 'Property Buyer', icon: Home },
-            ].map(({ id, label, icon: Icon }) => {
-              const active = roleType === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setRoleType(id)}
-                  className={`min-h-[56px] p-2.5 rounded-xl border text-left flex flex-col justify-between gap-1 transition-all ${
-                    active
-                      ? id === 'buyer'
-                        ? 'bg-orange-50 border-[#DC5F12] text-[#DC5F12]'
-                        : 'bg-[#E8F3F8] border-[#136C9E] text-[#14385C]'
-                      : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="font-archivo text-xs font-bold leading-tight">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* VARIANT A — TENANT / RENTAL APPLICANT */}
-          {roleType === 'tenant' && (
-            <div className="space-y-4">
-              <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-[#E2E8F0]">
-                <button
-                  type="button"
-                  onClick={() => setTenantSubMode('single')}
-                  className={`min-h-[38px] px-3 rounded-lg text-xs font-archivo font-semibold ${
-                    tenantSubMode === 'single' ? 'bg-white text-[#14385C] shadow-sm' : 'text-[#64748B]'
-                  }`}
-                >
-                  Individual Tenant
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTenantSubMode('csv')}
-                  className={`min-h-[38px] px-3 rounded-lg text-xs font-archivo font-semibold inline-flex items-center gap-1.5 ${
-                    tenantSubMode === 'csv' ? 'bg-white text-[#14385C] shadow-sm' : 'text-[#64748B]'
-                  }`}
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  Bulk Spreadsheet Import (CSV)
-                </button>
+    <div className="fixed inset-0 z-[1200] overflow-y-auto min-h-screen" style={{ background: 'url(/images/pti_home_background.png) center/cover no-repeat', fontFamily: 'Nunito Sans,sans-serif' }} role="dialog" aria-modal="true" aria-label="Add client">
+      {view === 'role' && (
+        <>
+          {bar('Add client')}
+          <main className="flex items-center justify-center px-4 py-16">
+            <div className="w-full max-w-[520px] bg-white rounded-[28px] px-11 py-12" style={{ boxShadow: '0 20px 45px -12px rgba(19,108,158,0.08)' }}>
+              <h1 className="text-[24px] font-bold text-center mb-2 text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif' }}>Who are you adding?</h1>
+              <p className="text-[13.5px] text-[#64748b] text-center mb-9">Each client type opens the matching step-by-step form.</p>
+              <div className="flex flex-col gap-4">
+                {choice('Tenant or applicant', 'A renter for one of your homes.', <User size={24} color="#136C9E" />, 'blue', () => { setRoleType('tenant'); setView('mode'); })}
+                {choice('Landlord or owner', 'Someone instructing you to let or sell.', <Building2 size={24} color="#136C9E" />, 'blue', () => { setRoleType('landlord'); setStep(0); setView('form'); })}
+                {choice('Property buyer', 'A buyer for a home on your sales book.', <Home size={24} color="#DC5F12" />, 'orange', () => { setRoleType('buyer'); setStep(0); setView('form'); })}
               </div>
-
-              {tenantSubMode === 'csv' ? (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Assign Imported Tenants to Rental Home *
-                    </label>
-                    <select
-                      value={tenantPropertyId}
-                      onChange={(e) => handleRentalPropertyChange(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    >
-                      {rentalProperties.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.address} (£{p.canonicalPrice.toLocaleString()} / month)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      CSV Rows (`Full Name, Email, Phone`)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={csvText}
-                      onChange={(e) => setCsvText(e.target.value)}
-                      className="w-full rounded-xl border border-[#E2E8F0] p-3 text-base md:text-sm font-mono text-[#1E293B]"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={tenantName}
-                      onChange={(e) => setTenantName(e.target.value)}
-                      required
-                      placeholder="e.g. Amelia Patel"
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      inputMode="email"
-                      value={tenantEmail}
-                      onChange={(e) => setTenantEmail(e.target.value)}
-                      required
-                      placeholder="amelia@example.com"
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Mobile Number *
-                    </label>
-                    <input
-                      type="tel"
-                      inputMode="tel"
-                      value={tenantPhone}
-                      onChange={(e) => setTenantPhone(e.target.value)}
-                      required
-                      placeholder="+44 7700 900123"
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Tenant Stage
-                    </label>
-                    <select
-                      value={tenantStage}
-                      onChange={(e) => setTenantStage(e.target.value as TenantClient['stage'])}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    >
-                      <option value="applicant">Rental Applicant — Needs Checks</option>
-                      <option value="active_tenant">Confirmed Active Tenant</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Rental Home *
-                    </label>
-                    <select
-                      value={tenantPropertyId}
-                      onChange={(e) => handleRentalPropertyChange(e.target.value)}
-                      required
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    >
-                      {rentalProperties.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.address} (£{p.canonicalPrice.toLocaleString()} / mo)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Agreed Monthly Rent (£)
-                    </label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      value={agreedMonthlyRent}
-                      onChange={(e) => setAgreedMonthlyRent(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-slate-50 px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Target Move-In Date
-                    </label>
-                    <input
-                      type="date"
-                      value={moveInDate}
-                      onChange={(e) => setMoveInDate(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Tenancy Length
-                    </label>
-                    <select
-                      value={tenancyMonths}
-                      onChange={(e) => setTenancyMonths(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    >
-                      <option value="6">6 Months</option>
-                      <option value="12">12 Months</option>
-                      <option value="24">24 Months</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Security Deposit (£)
-                    </label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      value={depositAmount}
-                      onChange={(e) => setDepositAmount(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1 mb-1">
-                      <label className="text-sm font-semibold text-[#1E293B]">
-                        Deposit Protection Scheme
-                      </label>
-                      <InfoButton tipKey="deposit_protection_scheme" />
-                    </div>
-                    <select
-                      value={depositScheme}
-                      onChange={(e) =>
-                        setDepositScheme(e.target.value as TenantClient['depositScheme'])
-                      }
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    >
-                      <option value="Deposit Protection Service">Deposit Protection Service</option>
-                      <option value="MyDeposits">MyDeposits</option>
-                      <option value="Tenancy Deposit Scheme">Tenancy Deposit Scheme</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                      Emergency Contact Name &amp; Phone
-                    </label>
-                    <input
-                      type="text"
-                      value={emergencyContact}
-                      onChange={(e) => setEmergencyContact(e.target.value)}
-                      placeholder="Optional"
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <label className="sm:col-span-2 flex items-start gap-3 rounded-xl bg-[#E8F3F8]/70 border border-[#136C9E]/20 p-3.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sendPassportInvite}
-                      onChange={(e) => setSendPassportInvite(e.target.checked)}
-                      className="mt-0.5 w-5 h-5 accent-[#136C9E]"
-                    />
-                    <span className="text-xs sm:text-sm text-[#14385C] font-medium flex-1">
-                      Send invite to share their 5-Part Verification Passport
-                    </span>
-                    <InfoButton tipKey="five_part_passport" />
-                  </label>
-                </div>
-              )}
             </div>
-          )}
+          </main>
+        </>
+      )}
 
-          {/* VARIANT B — LANDLORD / PROPERTY OWNER */}
-          {roleType === 'landlord' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Ownership Structure
-                </label>
-                <select
-                  value={entityType}
-                  onChange={(e) => setEntityType(e.target.value as OwnerClient['entityType'])}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="individual">Individual Owner</option>
-                  <option value="company">Limited Company</option>
-                  <option value="joint">Joint Owners</option>
-                </select>
+      {view === 'mode' && (
+        <>
+          {bar('Add tenant')}
+          <main className="flex items-center justify-center px-4 py-16">
+            <div className="w-full max-w-[520px] bg-white rounded-[28px] px-11 py-12" style={{ boxShadow: '0 20px 45px -12px rgba(19,108,158,0.08)' }}>
+              <h1 className="text-[24px] font-bold text-center mb-2 text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif' }}>How would you like to add tenants?</h1>
+              <p className="text-[13.5px] text-[#64748b] text-center mb-9">Add one tenant step by step, or import several from a spreadsheet.</p>
+              <div className="flex flex-col gap-4">
+                {choice('Single tenant', 'Fill in details step by step for one tenant.', <User size={24} color="#136C9E" />, 'blue', () => { setTenantSubMode('single'); setStep(0); setView('form'); })}
+                {choice('Multiple tenants (CSV)', 'Paste a spreadsheet to add several tenants at once.', <Upload size={24} color="#DC5F12" />, 'orange', () => { setTenantSubMode('csv'); setView('csv'); })}
               </div>
-              {entityType === 'company' ? (
-                <div>
-                  <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                    Companies House Number *
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={companyRegNumber}
-                    onChange={(e) => setCompanyRegNumber(e.target.value)}
-                    required
-                    placeholder="e.g. 12904418"
-                    className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                  />
-                </div>
-              ) : (
-                <div>
-                  <div className="flex items-center gap-1 mb-1">
-                    <label className="text-sm font-semibold text-[#1E293B]">Tax Residency</label>
-                    <InfoButton tipKey="non_resident_landlord_tax" />
-                  </div>
-                  <select
-                    value={taxResidency}
-                    onChange={(e) => setTaxResidency(e.target.value as OwnerClient['taxResidency'])}
-                    className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                  >
-                    <option value="uk_resident">UK Resident Owner</option>
-                    <option value="overseas">Overseas Owner — Non-Resident Tax</option>
-                  </select>
-                </div>
-              )}
-
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Owner / Primary Contact Name *
-                </label>
-                <input
-                  type="text"
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  required
-                  placeholder="e.g. Hannah Whitaker"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">Email *</label>
-                <input
-                  type="email"
-                  inputMode="email"
-                  value={ownerEmail}
-                  onChange={(e) => setOwnerEmail(e.target.value)}
-                  required
-                  placeholder="owner@example.com"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">Phone *</label>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  value={ownerPhone}
-                  onChange={(e) => setOwnerPhone(e.target.value)}
-                  required
-                  placeholder="+44 7700 900222"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  What is this owner instructing you to do?
-                </label>
-                <select
-                  value={ownerPurpose}
-                  onChange={(e) => {
-                    const nextPurpose = e.target.value as OwnerClient['purpose'];
-                    setOwnerPurpose(nextPurpose);
-                    setServiceTier(
-                      nextPurpose === 'sale'
-                        ? 'Single-Agent Exclusive 1.5%'
-                        : 'Full Management 10%',
-                    );
-                  }}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="rent">Renting Out a Home</option>
-                  <option value="sale">Selling a Home</option>
-                  <option value="both">Both Rentals &amp; Sales</option>
-                </select>
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="text-sm font-semibold text-[#1E293B]">Service &amp; Fee Tier</label>
-                  <InfoButton tipKey="single_vs_multi_agency_fee" />
-                </div>
-                <select
-                  value={serviceTier}
-                  onChange={(e) => setServiceTier(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  {ownerPurpose !== 'sale' && (
-                    <>
-                      <option value="Full Management 10%">Full Management 10%</option>
-                      <option value="Rent Collection Only 7%">Rent Collection Only 7%</option>
-                      <option value="Tenant-Find Only">Tenant-Find Only</option>
-                    </>
-                  )}
-                  {ownerPurpose !== 'rent' && (
-                    <>
-                      <option value="Single-Agent Exclusive 1.5%">Single-Agent Exclusive 1.5%</option>
-                      <option value="Multiple-Agent 2.5%">Multiple-Agent 2.5%</option>
-                    </>
-                  )}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Property Linking
-                </label>
-                <select
-                  value={ownerPropertyChoice}
-                  onChange={(e) => setOwnerPropertyChoice(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="new">+ Register a New Property Address</option>
-                  {state.properties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.address} ({p.listingKind === 'sale' ? 'For Sale' : 'To Rent'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {ownerPropertyChoice === 'new' && (
-                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#1E293B] mb-1">
-                      New Property Address &amp; Postcode *
-                    </label>
-                    <input
-                      type="text"
-                      value={newPropAddress}
-                      onChange={(e) => setNewPropAddress(e.target.value)}
-                      required
-                      placeholder="e.g. 72 Wilmslow Road, M14 5AL"
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#1E293B] mb-1">
-                      {ownerPurpose === 'sale' ? 'Guide Price (£)' : 'Target Rent (£/mo)'}
-                    </label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      value={newPropPrice}
-                      onChange={(e) => setNewPropPrice(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  {ownerPurpose === 'sale' ? 'Seller’s Property Lawyer' : 'Rent Payout Bank Account'}
-                </label>
-                <input
-                  type="text"
-                  value={payoutOrLawyer}
-                  onChange={(e) => setPayoutOrLawyer(e.target.value)}
-                  placeholder={ownerPurpose === 'sale' ? 'e.g. JMW Solicitors' : 'e.g. HSBC •••• 1920'}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="text-sm font-semibold text-[#1E293B]">
-                    Owner ID &amp; Title Check
-                  </label>
-                  <InfoButton tipKey="owner_id_title_check" />
-                </div>
-                <select
-                  value={ownershipCheckStatus}
-                  onChange={(e) =>
-                    setOwnershipCheckStatus(e.target.value as OwnerClient['ownershipCheckStatus'])
-                  }
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="link_sent">Send Proptii ID &amp; Ownership Link</option>
-                  <option value="verified">Already Checked in Branch</option>
-                </select>
-              </div>
-
-              <label className="sm:col-span-2 flex items-start gap-3 rounded-xl bg-[#E8F3F8]/70 border border-[#136C9E]/20 p-3.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sendAgreementNow}
-                  onChange={(e) => setSendAgreementNow(e.target.checked)}
-                  className="mt-0.5 w-5 h-5 accent-[#136C9E]"
-                />
-                <span className="text-xs sm:text-sm text-[#14385C] font-medium">
-                  Send {ownerPurpose === 'sale' ? 'Seller Agency Agreement' : 'Landlord Management Agreement'} for online signature now
-                </span>
-              </label>
             </div>
-          )}
+          </main>
+        </>
+      )}
 
-          {/* VARIANT C — PROSPECTIVE PROPERTY BUYER */}
-          {roleType === 'buyer' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Buyer Full Name(s) *
-                </label>
-                <input
-                  type="text"
-                  value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
-                  required
-                  placeholder="e.g. Marcus & Hannah Reid"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">Email *</label>
-                <input
-                  type="email"
-                  inputMode="email"
-                  value={buyerEmail}
-                  onChange={(e) => setBuyerEmail(e.target.value)}
-                  required
-                  placeholder="buyer@example.com"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Mobile Number *
-                </label>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  value={buyerPhone}
-                  onChange={(e) => setBuyerPhone(e.target.value)}
-                  required
-                  placeholder="+44 7700 900611"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Maximum Budget (£) *
-                </label>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  value={maxBudget}
-                  onChange={(e) => setMaxBudget(e.target.value)}
-                  required
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  How Are They Paying?
-                </label>
-                <select
-                  value={fundingType}
-                  onChange={(e) => setFundingType(e.target.value as BuyerClient['fundingType'])}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="mortgage_aip">Mortgage + Cash Deposit (Principle Ready)</option>
-                  <option value="cash">100% Cash Buyer</option>
-                  <option value="mortgage_needed">Mortgage Needed — Still Arranging</option>
-                </select>
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="text-sm font-semibold text-[#1E293B]">
-                    Property Chain Position
-                  </label>
-                  <InfoButton tipKey="buyer_chain_position" />
-                </div>
-                <select
-                  value={chainStatus}
-                  onChange={(e) => setChainStatus(e.target.value as BuyerClient['chainStatus'])}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="first_time">First-Time Buyer</option>
-                  <option value="chain_free">Chain-Free</option>
-                  <option value="selling_current_home">Needs to Sell Current Home First</option>
-                  <option value="investor">Investment / Second-Home Buyer</option>
-                </select>
-              </div>
-              <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="text-sm font-semibold text-[#1E293B]">
-                    Source of Deposit Funds
-                  </label>
-                  <InfoButton tipKey="buyer_deposit_source" />
-                </div>
-                <select
-                  value={depositSource}
-                  onChange={(e) => setDepositSource(e.target.value as BuyerClient['depositSource'])}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="savings">Personal Bank Savings</option>
-                  <option value="sale_proceeds">Proceeds from Sale of Home</option>
-                  <option value="gifted">Family Gifted Deposit</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Home Interested In
-                </label>
-                <select
-                  value={interestedPropertyId}
-                  onChange={(e) => setInterestedPropertyId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                >
-                  <option value="general">General Buyer Register</option>
-                  {saleProperties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.address} (£{p.canonicalPrice.toLocaleString()})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-[#1E293B] mb-1">
-                  Buyer’s Property Lawyer (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={buyerLawyer}
-                  onChange={(e) => setBuyerLawyer(e.target.value)}
-                  placeholder="e.g. JMW Solicitors"
-                  className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] px-3 text-base md:text-sm text-[#1E293B]"
-                />
-              </div>
+      {(view === 'form' || view === 'csv') && (
+        <>
+          {bar(roleType === 'tenant' ? 'Add tenant' : roleType === 'landlord' ? 'Add owner' : 'Add buyer')}
+          <main className="flex items-start justify-center px-4 pt-10 pb-16">
+            <form onSubmit={handleSubmit} className="flex items-start justify-center gap-9 w-full max-w-[1060px]">
+              {view === 'form' && (
+                <aside className="hidden md:block w-[280px] shrink-0 sticky top-[88px] bg-white rounded-[28px] px-4 py-6" style={{ boxShadow: '0 20px 45px -12px rgba(19,108,158,0.08)' }}>
+                  <div className="px-3 pb-4 mb-3 border-b border-[#f1f5f9]">
+                    <p className="text-[15px] font-bold text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif' }}>{roleType === 'tenant' ? 'Add tenant' : roleType === 'landlord' ? 'Add owner' : 'Add buyer'}</p>
+                    <p className="text-[12px] text-[#64748b] mt-0.5">3 simple steps</p>
+                  </div>
+                  <div className="flex flex-col gap-2.5">
+                    {steps.map((item, index) => (
+                      <button key={item.sub} type="button" onClick={() => { if (index <= step) setStep(index); }} className={`flex items-center gap-3.5 px-3.5 py-3 rounded-[18px] w-full text-left border ${step === index ? 'bg-[#edf6fb] border-[rgba(19,108,158,0.15)]' : 'border-transparent'}`}>
+                        <span className="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: index === 0 ? '#dcf1fc' : index === 1 ? '#e0f2fe' : '#f3e8ff' }}>
+                          {index < step ? <CheckCircle size={18} color="#0284c7" /> : <span className="text-sm font-bold text-[#0284c7]">{index + 1}</span>}
+                        </span>
+                        <span>
+                          <span className="block text-[13px] font-bold text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif' }}>{item.label}</span>
+                          <span className="block text-[12.5px] text-[#64748b]">{item.sub}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </aside>
+              )}
 
-              <label className="sm:col-span-2 flex items-start gap-3 rounded-xl bg-orange-50/70 border border-orange-200 p-3.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sendFundsLink}
-                  onChange={(e) => setSendFundsLink(e.target.checked)}
-                  className="mt-0.5 w-5 h-5 accent-[#DC5F12]"
-                />
-                <span className="text-xs sm:text-sm text-[#14385C] font-medium flex-1">
-                  Send secure Proptii link to upload Photo ID &amp; Proof of Funds
-                </span>
-                <InfoButton tipKey="buyer_id_proof_of_funds" />
-              </label>
+              <section className="w-full max-w-[530px] bg-white rounded-[28px] px-8 sm:px-10 py-10" style={{ boxShadow: '0 20px 45px -12px rgba(19,108,158,0.08)' }}>
+                <h1 className="text-[24px] font-bold text-center mb-1 text-[#1e293b]" style={{ fontFamily: 'Archivo,sans-serif' }}>
+                  {view === 'csv' ? 'Multiple tenants' : titles[step]}
+                </h1>
+                <p className="text-[13.5px] text-[#64748b] text-center mb-7">{view === 'csv' ? 'One row per tenant: name, email, phone.' : subs[step]}</p>
 
-              {interestedPropertyId !== 'general' && (
-                <div className="sm:col-span-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 space-y-2.5">
-                  <label className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={alsoBookViewing}
-                      onChange={(e) => setAlsoBookViewing(e.target.checked)}
-                      className="w-5 h-5 accent-[#136C9E]"
-                    />
-                    <span className="text-xs sm:text-sm font-semibold text-[#1E293B]">
-                      Also book a viewing on the selected home
-                    </span>
-                  </label>
-                  {alsoBookViewing && (
+                {view === 'csv' && (
+                  <div className="space-y-5">
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748B] mb-1">
-                        Preferred Day &amp; Time
-                      </label>
-                      <input
-                        type="text"
-                        value={preferredViewingSlot}
-                        onChange={(e) => setPreferredViewingSlot(e.target.value)}
-                        className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-3 text-base md:text-sm text-[#1E293B]"
-                      />
+                      <label className={lbl}>Assign imported tenants to a rental home</label>
+                      <select value={tenantPropertyId} onChange={(e) => handleRentalPropertyChange(e.target.value)} className={sel}>
+                        {rentalProperties.map((p) => <option key={p.id} value={p.id}>{p.address}</option>)}
+                      </select>
                     </div>
+                    <div>
+                      <label className={lbl}>Spreadsheet rows</label>
+                      <textarea rows={6} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-2xl border border-[#e2e8f0] p-4 text-sm font-mono text-[#1e293b]" />
+                    </div>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'tenant' && step === 0 && (
+                  <div className="space-y-5">
+                    <div><label className={lbl}>Full name</label><input className={inp} value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="e.g. Amelia Patel" required /></div>
+                    <div><label className={lbl}>Email address</label><input type="email" className={inp} value={tenantEmail} onChange={(e) => setTenantEmail(e.target.value)} placeholder="tenant@email.com" required /></div>
+                    <div><label className={lbl}>Phone number</label><input type="tel" className={inp} value={tenantPhone} onChange={(e) => setTenantPhone(e.target.value)} placeholder="+44 7700 900123" /></div>
+                    <div>
+                      <label className={lbl}>Tenant stage</label>
+                      <select className={sel} value={tenantStage} onChange={(e) => setTenantStage(e.target.value as TenantClient['stage'])}>
+                        <option value="applicant">Rental applicant: needs checks</option>
+                        <option value="active_tenant">Confirmed active tenant</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'tenant' && step === 1 && (
+                  <div className="space-y-5">
+                    <div>
+                      <label className={lbl}>Rental home</label>
+                      <select className={sel} value={tenantPropertyId} onChange={(e) => handleRentalPropertyChange(e.target.value)} required>
+                        {rentalProperties.map((p) => <option key={p.id} value={p.id}>{p.address} (£{p.canonicalPrice.toLocaleString()} / month)</option>)}
+                      </select>
+                    </div>
+                    <div><label className={lbl}>Agreed monthly rent (£)</label><input type="number" className={inp} value={agreedMonthlyRent} onChange={(e) => setAgreedMonthlyRent(e.target.value)} /></div>
+                    <div><label className={lbl}>Target move-in date</label><input type="date" className={inp} value={moveInDate} onChange={(e) => setMoveInDate(e.target.value)} /></div>
+                    <div>
+                      <label className={lbl}>Tenancy length</label>
+                      <select className={sel} value={tenancyMonths} onChange={(e) => setTenancyMonths(e.target.value)}>
+                        <option value="6">6 months</option>
+                        <option value="12">12 months</option>
+                        <option value="24">24 months</option>
+                      </select>
+                    </div>
+                    <div><label className={lbl}>Security deposit (£)</label><input type="number" className={inp} value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} /></div>
+                    <div>
+                      <div className="flex items-center gap-1 mb-2"><label className="text-[13px] font-semibold text-[#334155]">Deposit protection scheme</label><InfoButton tipKey="deposit_protection_scheme" /></div>
+                      <select className={sel} value={depositScheme} onChange={(e) => setDepositScheme(e.target.value as TenantClient['depositScheme'])}>
+                        <option value="Deposit Protection Service">Deposit Protection Service</option>
+                        <option value="MyDeposits">MyDeposits</option>
+                        <option value="Tenancy Deposit Scheme">Tenancy Deposit Scheme</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'tenant' && step === 2 && (
+                  <div className="space-y-5">
+                    <div><label className={lbl}>Emergency contact name and phone</label><input className={inp} value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="Optional" /></div>
+                    <label className="flex items-start gap-3 rounded-2xl bg-[#E8F3F8] border border-[#136C9E]/20 p-4 cursor-pointer">
+                      <input type="checkbox" checked={sendPassportInvite} onChange={(e) => setSendPassportInvite(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#136C9E]" />
+                      <span className="text-sm text-[#14385C] font-medium flex-1">Send invite to share their 5-Part Verification Passport</span>
+                      <InfoButton tipKey="five_part_passport" />
+                    </label>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'landlord' && step === 0 && (
+                  <div className="space-y-5">
+                    <div>
+                      <label className={lbl}>Ownership structure</label>
+                      <select className={sel} value={entityType} onChange={(e) => setEntityType(e.target.value as OwnerClient['entityType'])}>
+                        <option value="individual">Individual owner</option>
+                        <option value="company">Limited company</option>
+                        <option value="joint">Joint owners</option>
+                      </select>
+                    </div>
+                    {entityType === 'company' ? (
+                      <div><label className={lbl}>Companies House number</label><input className={inp} value={companyRegNumber} onChange={(e) => setCompanyRegNumber(e.target.value)} placeholder="e.g. 12904418" /></div>
+                    ) : (
+                      <div>
+                        <div className="flex items-center gap-1 mb-2"><label className="text-[13px] font-semibold text-[#334155]">Tax residency</label><InfoButton tipKey="non_resident_landlord_tax" /></div>
+                        <select className={sel} value={taxResidency} onChange={(e) => setTaxResidency(e.target.value as OwnerClient['taxResidency'])}>
+                          <option value="uk_resident">UK resident owner</option>
+                          <option value="overseas">Overseas owner: non-resident tax</option>
+                        </select>
+                      </div>
+                    )}
+                    <div><label className={lbl}>Owner name</label><input className={inp} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="e.g. Hannah Whitaker" required /></div>
+                    <div><label className={lbl}>Email</label><input type="email" className={inp} value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} required /></div>
+                    <div><label className={lbl}>Phone</label><input type="tel" className={inp} value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} /></div>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'landlord' && step === 1 && (
+                  <div className="space-y-5">
+                    <div>
+                      <label className={lbl}>What is this owner instructing you to do?</label>
+                      <select className={sel} value={ownerPurpose} onChange={(e) => { const next = e.target.value as OwnerClient['purpose']; setOwnerPurpose(next); setServiceTier(next === 'sale' ? 'Single-Agent Exclusive 1.5%' : 'Full Management 10%'); }}>
+                        <option value="rent">Renting out a home</option>
+                        <option value="sale">Selling a home</option>
+                        <option value="both">Both rentals and sales</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 mb-2"><label className="text-[13px] font-semibold text-[#334155]">Service and fee tier</label><InfoButton tipKey="single_vs_multi_agency_fee" /></div>
+                      <select className={sel} value={serviceTier} onChange={(e) => setServiceTier(e.target.value)}>
+                        {ownerPurpose !== 'sale' && (<><option value="Full Management 10%">Full Management 10%</option><option value="Rent Collection Only 7%">Rent Collection Only 7%</option><option value="Tenant-Find Only">Tenant-Find Only</option></>)}
+                        {ownerPurpose !== 'rent' && (<><option value="Single-Agent Exclusive 1.5%">Single-Agent Exclusive 1.5%</option><option value="Multiple-Agent 2.5%">Multiple-Agent 2.5%</option></>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={lbl}>Property linking</label>
+                      <select className={sel} value={ownerPropertyChoice} onChange={(e) => setOwnerPropertyChoice(e.target.value)}>
+                        <option value="new">Register a new property address</option>
+                        {state.properties.map((p) => <option key={p.id} value={p.id}>{p.address}</option>)}
+                      </select>
+                    </div>
+                    {ownerPropertyChoice === 'new' && (
+                      <>
+                        <div><label className={lbl}>New property address</label><input className={inp} value={newPropAddress} onChange={(e) => setNewPropAddress(e.target.value)} placeholder="72 Wilmslow Road, M14 5AL" /></div>
+                        <div><label className={lbl}>{ownerPurpose === 'sale' ? 'Guide price (£)' : 'Target rent (£/month)'}</label><input type="number" className={inp} value={newPropPrice} onChange={(e) => setNewPropPrice(e.target.value)} /></div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'landlord' && step === 2 && (
+                  <div className="space-y-5">
+                    <div><label className={lbl}>{ownerPurpose === 'sale' ? "Seller's property lawyer" : 'Rent payout bank account'}</label><input className={inp} value={payoutOrLawyer} onChange={(e) => setPayoutOrLawyer(e.target.value)} placeholder={ownerPurpose === 'sale' ? 'e.g. JMW Solicitors' : 'e.g. HSBC'} /></div>
+                    <div>
+                      <div className="flex items-center gap-1 mb-2"><label className="text-[13px] font-semibold text-[#334155]">Owner ID and title check</label><InfoButton tipKey="owner_id_title_check" /></div>
+                      <select className={sel} value={ownershipCheckStatus} onChange={(e) => setOwnershipCheckStatus(e.target.value as OwnerClient['ownershipCheckStatus'])}>
+                        <option value="link_sent">Send Proptii ID and ownership link</option>
+                        <option value="verified">Already checked in branch</option>
+                      </select>
+                    </div>
+                    <label className="flex items-start gap-3 rounded-2xl bg-[#E8F3F8] border border-[#136C9E]/20 p-4 cursor-pointer">
+                      <input type="checkbox" checked={sendAgreementNow} onChange={(e) => setSendAgreementNow(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#136C9E]" />
+                      <span className="text-sm text-[#14385C] font-medium">Send the {ownerPurpose === 'sale' ? 'seller agency agreement' : 'landlord management agreement'} for signature now</span>
+                    </label>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'buyer' && step === 0 && (
+                  <div className="space-y-5">
+                    <div><label className={lbl}>Buyer full name</label><input className={inp} value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="e.g. Marcus Reid" required /></div>
+                    <div><label className={lbl}>Email</label><input type="email" className={inp} value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} required /></div>
+                    <div><label className={lbl}>Mobile number</label><input type="tel" className={inp} value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} /></div>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'buyer' && step === 1 && (
+                  <div className="space-y-5">
+                    <div><label className={lbl}>Maximum budget (£)</label><input type="number" className={inp} value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} /></div>
+                    <div>
+                      <label className={lbl}>How are they paying?</label>
+                      <select className={sel} value={fundingType} onChange={(e) => setFundingType(e.target.value as BuyerClient['fundingType'])}>
+                        <option value="mortgage_aip">Mortgage plus cash deposit</option>
+                        <option value="cash">Cash buyer</option>
+                        <option value="mortgage_needed">Mortgage still being arranged</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 mb-2"><label className="text-[13px] font-semibold text-[#334155]">Property chain position</label><InfoButton tipKey="buyer_chain_position" /></div>
+                      <select className={sel} value={chainStatus} onChange={(e) => setChainStatus(e.target.value as BuyerClient['chainStatus'])}>
+                        <option value="first_time">First-time buyer</option>
+                        <option value="chain_free">Chain-free</option>
+                        <option value="selling_current_home">Needs to sell current home first</option>
+                        <option value="investor">Investment or second-home buyer</option>
+                      </select>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1 mb-2"><label className="text-[13px] font-semibold text-[#334155]">Source of deposit funds</label><InfoButton tipKey="buyer_deposit_source" /></div>
+                      <select className={sel} value={depositSource} onChange={(e) => setDepositSource(e.target.value as BuyerClient['depositSource'])}>
+                        <option value="savings">Personal savings</option>
+                        <option value="sale_proceeds">Proceeds from a sale</option>
+                        <option value="gifted">Family gifted deposit</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={lbl}>Home interested in</label>
+                      <select className={sel} value={interestedPropertyId} onChange={(e) => setInterestedPropertyId(e.target.value)}>
+                        <option value="general">General buyer register</option>
+                        {saleProperties.map((p) => <option key={p.id} value={p.id}>{p.address}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {view === 'form' && roleType === 'buyer' && step === 2 && (
+                  <div className="space-y-5">
+                    <div><label className={lbl}>Buyer's property lawyer</label><input className={inp} value={buyerLawyer} onChange={(e) => setBuyerLawyer(e.target.value)} placeholder="Optional" /></div>
+                    <label className="flex items-start gap-3 rounded-2xl bg-[#f8fafc] border border-[#e2e8f0] p-4 cursor-pointer">
+                      <input type="checkbox" checked={sendFundsLink} onChange={(e) => setSendFundsLink(e.target.checked)} className="mt-0.5 w-5 h-5 accent-[#136C9E]" />
+                      <span className="text-sm text-[#14385C] font-medium flex-1">Send a link to upload photo ID and proof of funds</span>
+                      <InfoButton tipKey="buyer_id_proof_of_funds" />
+                    </label>
+                    {interestedPropertyId !== 'general' && (
+                      <div className="rounded-2xl border border-[#e2e8f0] p-4 space-y-3">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input type="checkbox" checked={alsoBookViewing} onChange={(e) => setAlsoBookViewing(e.target.checked)} className="w-5 h-5 accent-[#136C9E]" />
+                          <span className="text-sm font-semibold text-[#1e293b]">Also book a viewing</span>
+                        </label>
+                        {alsoBookViewing && <input className={inp} value={preferredViewingSlot} onChange={(e) => setPreferredViewingSlot(e.target.value)} />}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex gap-3 mt-8">
+                  <button type="button" onClick={goBack} className="flex-1 h-[50px] rounded-[14px] border font-semibold" style={{ borderColor: '#136C9E', color: '#136C9E', fontFamily: 'Archivo,sans-serif' }}>Back</button>
+                  {view === 'form' && step < 2 ? (
+                    <button type="button" onClick={continueStep} className="flex-1 h-[50px] rounded-[14px] font-semibold text-white" style={{ background: '#136C9E', fontFamily: 'Archivo,sans-serif' }}>Continue</button>
+                  ) : (
+                    <button type="submit" className="flex-1 h-[50px] rounded-[14px] font-semibold text-white" style={{ background: '#DC5F12', fontFamily: 'Archivo,sans-serif' }}>
+                      {view === 'csv' ? 'Import tenants' : roleType === 'tenant' ? 'Add tenant' : roleType === 'landlord' ? 'Add owner' : 'Register buyer'}
+                    </button>
                   )}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="px-5 py-4 border-t border-[#E2E8F0] flex gap-3 bg-white">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 min-h-[44px] rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569]"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="flex-1 min-h-[44px] rounded-xl bg-[#DC5F12] hover:bg-[#BA4E0B] text-white font-archivo text-sm font-semibold inline-flex items-center justify-center gap-2"
-          >
-            <Users className="w-4 h-4" />
-            {roleType === 'tenant'
-              ? tenantSubMode === 'csv'
-                ? 'Import Tenants'
-                : 'Add Tenant'
-              : roleType === 'landlord'
-                ? 'Add Landlord / Owner'
-                : 'Register Buyer'}
-          </button>
-        </div>
-      </form>
+              </section>
+            </form>
+          </main>
+        </>
+      )}
     </div>
   );
 };

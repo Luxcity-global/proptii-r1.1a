@@ -28,6 +28,7 @@ import { MainLayout, NavigationScreen } from './components/MainLayout';
 import { PropertiesPage } from './components/PropertiesPage';
 import { DocumentsPage } from './components/DocumentsPage';
 import { ClientsPage } from './components/ClientsPage';
+import { LandlordOffersPage } from './components/LandlordOffersPage';
 import { TenantDetails } from './components/TenantDetails';
 import { LandlordDetails } from './components/LandlordDetails';
 import { OnboardingOptions } from './components/OnboardingOptions';
@@ -242,6 +243,7 @@ const PATH_TO_NAV_SCREEN: Record<string, NavigationScreen> = {
   '/properties': 'properties',
   '/documents': 'documents',
   '/contracts': 'contracts',
+  '/offers': 'offers',
   '/clients': 'clients',
   '/insights': 'insights',
   '/settings': 'settings',
@@ -256,6 +258,7 @@ const SCREEN_TO_PATH: Record<NavigationScreen, string> = {
   properties: '/properties',
   documents: '/documents',
   contracts: '/contracts',
+  offers: '/offers',
   clients: '/clients',
   insights: '/insights',
   inbox: '/inbox',
@@ -2689,6 +2692,9 @@ export function AppContent() {
             onSendOpenedOnMount={() => setOpenSendContractOnStart(false)}
           />
         );
+
+      case 'offers':
+        return <LandlordOffersPage />;
 
       case 'clients':
         return (

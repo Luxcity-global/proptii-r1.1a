@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Calendar, AlertCircle, Image as ImageIcon, Heart, Home, LayoutGrid, List } from 'lucide-react';
+import { Search, Eye, AlertCircle, Image as ImageIcon, Heart, Home, LayoutGrid, List } from 'lucide-react';
 import { useSavedProperties, SavedProperty } from '../../../contexts/SavedPropertiesContext';
 import BookViewingModal from '../../viewings/BookViewingModal';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAgentPrototypeStore } from '../../../services/agentPrototypeStore';
+import { ApplicantOfferModal } from '../../offers/roleHandoffs';
 import { useIsMobile } from '../ui/use-mobile';
 import { trackEvent } from '../../../utils/analytics';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -46,6 +48,8 @@ function locationCity(location?: string): string {
 const SavedProperties: React.FC = () => {
   const { savedProperties, unsaveProperty, hasMore, loadMore, isLoading } = useSavedProperties();
   const { user } = useAuth();
+  const { state: agentState } = useAgentPrototypeStore();
+  const [offerTarget, setOfferTarget] = useState<{ id?: string; amount?: number } | null>(null);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
@@ -415,6 +419,15 @@ const SavedProperties: React.FC = () => {
     });
   };
 
+  const openOffer = (property: SavedProperty) => {
+    const needle = `${property.title} ${property.location}`.toLowerCase();
+    const match = agentState.properties.find((home) => {
+      const street = home.address.split(',')[0].toLowerCase();
+      return needle.includes(street) || home.address.toLowerCase().includes((property.title || '').toLowerCase());
+    });
+    setOfferTarget({ id: match?.id, amount: parseLeaseAmount(property.price) || match?.canonicalPrice });
+  };
+
   const confirmDelete = () => {
     if (deleteConfirm) {
       unsaveProperty(deleteConfirm);
@@ -510,15 +523,22 @@ const SavedProperties: React.FC = () => {
             </div>
           </div>
           <div className="tn-sp-actions">
-            <button type="button" className="tn-sp-view" onClick={() => openDetails(property)}>
-              View Details
-            </button>
-            <button type="button" className="tn-sp-icon" title="Photos" onClick={() => cyclePropertyImage(property)}>
-              <ImageIcon size={14} />
-            </button>
-            <button type="button" className="tn-sp-icon" title="Book viewing" onClick={() => handleBookViewing(property)}>
-              <Calendar size={14} />
-            </button>
+            <div className="tn-sp-action-stack">
+              <button type="button" className="tn-sp-outline" onClick={() => handleBookViewing(property)}>
+                Book viewing
+              </button>
+              <button type="button" className="tn-sp-outline" onClick={() => openOffer(property)}>
+                Make an offer
+              </button>
+            </div>
+            <div className="tn-sp-icon-col">
+              <button type="button" className="tn-sp-icon" title="Photos" onClick={() => cyclePropertyImage(property)}>
+                <ImageIcon size={14} />
+              </button>
+              <button type="button" className="tn-sp-icon" title="View property details" aria-label="View property details" onClick={() => openDetails(property)}>
+                <Eye size={14} />
+              </button>
+            </div>
           </div>
         </div>
       </article>
@@ -688,6 +708,9 @@ const SavedProperties: React.FC = () => {
                         <button type="button" className="tn-sp-view" style={{ display: 'inline-flex' }} onClick={() => openDetails(property)}>
                           View
                         </button>
+                        <button type="button" className="tn-sp-view" style={{ display: 'inline-flex', marginLeft: 8 }} onClick={() => openOffer(property)}>
+                          Offer
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -725,6 +748,13 @@ const SavedProperties: React.FC = () => {
           onClose={() => setDetailsModal({ open: false, property: null })}
         />
       )}
+
+      <ApplicantOfferModal
+        open={Boolean(offerTarget)}
+        initialPropertyId={offerTarget?.id}
+        presetAmount={offerTarget?.amount}
+        onClose={() => setOfferTarget(null)}
+      />
 
       <BookViewingModal
         open={isBookViewingOpen}

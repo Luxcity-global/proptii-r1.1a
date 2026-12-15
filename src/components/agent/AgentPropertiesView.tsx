@@ -1,20 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  BedDouble,
+  ArrowLeft,
+  Bath,
+  BedSingle,
   Building2,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Edit3,
-  KeyRound,
   LayoutGrid,
   List,
+  MapPin,
   Plus,
+  PoundSterling,
   Search,
-  X,
+  User,
 } from 'lucide-react';
-import { AgentPageHeader } from './AgentPageHeader';
 import {
   getPropertySafetyHealth,
   LETTINGS_PIPELINE_STAGES,
@@ -23,6 +25,9 @@ import {
 } from '../../services/agentPrototypeStore';
 import type { AgentProperty } from '../../types/agentPortal';
 import { AddAgentPropertyModal } from './AddAgentPropertyModal';
+import { AgentPageHeader } from './AgentPageHeader';
+import '../../landlord_agent/src/styles/propertiesPage.css';
+import './agentPageShell.css';
 
 type PropertyFilter =
   | 'all'
@@ -49,6 +54,7 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
   const [isAddOpen, setIsAddOpen] = useState(openAddInitially);
   const [editingProperty, setEditingProperty] = useState<AgentProperty | null>(null);
   const [drawerPropertyId, setDrawerPropertyId] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<'details' | 'safety' | 'pipeline'>('details');
   const [expandedMobileIds, setExpandedMobileIds] = useState<Set<string>>(new Set());
 
   const ownerMap = useMemo(
@@ -85,6 +91,15 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
     [state.properties, drawerPropertyId],
   );
 
+  const rentals = state.properties.filter((p) => p.listingKind === 'rent');
+  const occupiedRentals = rentals.filter((p) => p.occupancy === 'occupied').length;
+  const occupancyPct = rentals.length ? Math.round((occupiedRentals / rentals.length) * 100) : 0;
+  const averageRent = rentals.length
+    ? Math.round(rentals.reduce((sum, p) => sum + p.canonicalPrice, 0) / rentals.length)
+    : 0;
+  const saleCount = state.properties.filter((p) => p.listingKind === 'sale').length;
+  const safetyCount = state.properties.filter((p) => getPropertySafetyHealth(p).status !== 'valid').length;
+
   const toggleMobile = (id: string) => {
     setExpandedMobileIds((prev) => {
       const next = new Set(prev);
@@ -95,12 +110,10 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full font-nunito-sans">
       <AgentPageHeader
-        title="Agency"
-        accent="Properties"
-        subtitle="One canonical price and occupancy status per home across Lettings, Sales, Viewings, and Clients."
-        tipKey="full_vs_long_lease_ownership"
+        title="Properties"
+        subtitle="Occupancy on this page decides whether a viewing needs a 24-hour written notice."
         primaryAction={{
           label: 'Add Property',
           icon: <Plus className="w-4 h-4" />,
@@ -110,196 +123,173 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
           },
         }}
       />
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+      <div className="ll-props agent-page-shell">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="ll-props-body">
+        <section className="ll-props-kpi-grid">
+          <article className="ll-props-kpi">
+            <div className="ll-props-kpi-top">
+              <span className="ll-props-kpi-label">Lettings occupancy</span>
+              <div className="ll-props-kpi-icon green"><Building2 size={16} /></div>
+            </div>
+            <div className="ll-props-kpi-value">{occupancyPct}%</div>
+            <div className="ll-props-sub">{occupiedRentals} of {rentals.length} rentals lived in</div>
+          </article>
+          <article className="ll-props-kpi">
+            <div className="ll-props-kpi-top">
+              <span className="ll-props-kpi-label">Average rent</span>
+              <div className="ll-props-kpi-icon blue"><PoundSterling size={16} /></div>
+            </div>
+            <div className="ll-props-kpi-value">£{averageRent.toLocaleString()}</div>
+            <div className="ll-props-sub">Across homes to rent</div>
+          </article>
+          <article className="ll-props-kpi">
+            <div className="ll-props-kpi-top">
+              <span className="ll-props-kpi-label">For sale</span>
+              <div className="ll-props-kpi-icon blue"><Building2 size={16} /></div>
+            </div>
+            <div className="ll-props-kpi-value">{saleCount}</div>
+            <div className="ll-props-sub">Instructions on the sales book</div>
+          </article>
+          <article className="ll-props-kpi">
+            <div className="ll-props-kpi-top">
+              <span className="ll-props-kpi-label">Safety renewal</span>
+              <div className="ll-props-kpi-icon rose"><AlertTriangle size={16} /></div>
+            </div>
+            <div className="ll-props-kpi-value">{safetyCount}</div>
+            <div className="ll-props-sub">Gas or electrical checks due</div>
+          </article>
+        </section>
 
-      {/* Filters + Search + View Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+      <div className="ll-props-toolbar">
+        <div className="ll-props-tabs">
           {[
-            { id: 'all' as const, label: `All Homes (${state.properties.length})` },
+            { id: 'all' as const, label: `All (${state.properties.length})` },
             { id: 'rent' as const, label: 'To Rent' },
             { id: 'sale' as const, label: 'For Sale' },
-            { id: 'occupied' as const, label: 'Currently Lived In' },
+            { id: 'occupied' as const, label: 'Lived In' },
             { id: 'vacant' as const, label: 'Empty' },
             { id: 'sale_agreed' as const, label: 'Sale Agreed' },
-            { id: 'safety_attention' as const, label: 'Safety Renewal Needed' },
-          ].map((pill) => {
-            const active = filter === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setFilter(pill.id)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-archivo font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[#136C9E] border-[#136C9E] text-white'
-                    : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-slate-50'
-                }`}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
+            { id: 'safety_attention' as const, label: 'Safety' },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setFilter(pill.id)}
+              className={`ll-props-tab${filter === pill.id ? ' active' : ''}`}
+            >
+              {pill.label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="ll-props-toolbar-right">
+          <div className="ll-props-search">
+            <Search size={14} />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search address or owner..."
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#E2E8F0] bg-white text-base md:text-sm text-[#1E293B]"
+              placeholder="Search address or owner"
+              aria-label="Search address or owner"
             />
           </div>
-          <div className="inline-flex bg-white rounded-xl border border-[#E2E8F0] p-1">
+          <div className="ll-props-view-switch">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              aria-label="Grid view"
-              className={`min-w-[40px] min-h-[36px] rounded-lg inline-flex items-center justify-center ${
-                viewMode === 'grid' ? 'bg-[#E8F3F8] text-[#136C9E]' : 'text-[#64748B]'
-              }`}
+              className={`ll-props-view-btn${viewMode === 'grid' ? ' active' : ''}`}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid size={14} /> Grid
             </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              aria-label="Table view"
-              className={`min-w-[40px] min-h-[36px] rounded-lg inline-flex items-center justify-center ${
-                viewMode === 'table' ? 'bg-[#E8F3F8] text-[#136C9E]' : 'text-[#64748B]'
-              }`}
+              className={`ll-props-view-btn${viewMode === 'table' ? ' active' : ''}`}
             >
-              <List className="w-4 h-4" />
+              <List size={14} /> Table
             </button>
           </div>
         </div>
       </div>
 
-      {/* Grid View */}
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="ll-props-grid">
           {filteredProperties.map((prop) => {
             const owner = ownerMap.get(prop.ownerId);
-            const safety = getPropertySafetyHealth(prop);
-            const activeDeal = state.pipelineDeals.find((d) => d.propertyId === prop.id);
+            const tenant = prop.currentTenantId ? tenantMap.get(prop.currentTenantId) : null;
+            const street = prop.address.split(',')[0]?.trim() || prop.address;
+            const livedIn = prop.occupancy === 'occupied';
             return (
-              <div
-                key={prop.id}
-                onClick={() => setDrawerPropertyId(prop.id)}
-                className="bg-white rounded-2xl border border-[#E2E8F0] hover:border-[#136C9E] shadow-sm overflow-hidden cursor-pointer flex flex-col transition-all"
-              >
-                <div className="relative h-44 bg-slate-100">
-                  <img
-                    src={prop.coverImage || '/assets/property-placeholder.jpg'}
-                    alt={prop.address}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold shadow-sm ${
-                        prop.listingKind === 'sale'
-                          ? 'bg-[#DC5F12] text-white'
-                          : 'bg-[#136C9E] text-white'
-                      }`}
-                    >
-                      {prop.listingKind === 'sale' ? 'For Sale' : 'To Rent'}
-                    </span>
+              <article key={prop.id} className="ll-props-card" onClick={() => setDrawerPropertyId(prop.id)}>
+                <div className="ll-props-card-img">
+                  {prop.coverImage ? (
+                    <img src={prop.coverImage} alt={prop.address} />
+                  ) : (
+                    <div className="ll-props-card-img-empty">
+                      <Building2 size={36} />
+                    </div>
+                  )}
+                  <div
+                    className="ll-props-badge"
+                    style={{ background: prop.listingKind === 'sale' ? '#0C3A5E' : '#136C9E', color: '#fff' }}
+                  >
+                    {prop.listingKind === 'sale' ? 'For Sale' : 'To Rent'}
+                  </div>
+                  {!livedIn && <div className="ll-props-vacant-overlay">Empty</div>}
+                </div>
+                <div className="ll-props-card-body">
+                  <div className="ll-props-card-price-row">
+                    <div className="ll-props-card-price">
+                      £{prop.canonicalPrice.toLocaleString()}{' '}
+                      <span>{prop.listingKind === 'rent' ? '/ month' : 'guide'}</span>
+                    </div>
                     {prop.saleStatus && prop.listingKind === 'sale' && (
-                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/95 text-[#14385C] shadow-sm">
-                        {prop.saleStatus}
-                      </span>
+                      <span className="ll-props-card-time">{prop.saleStatus}</span>
                     )}
                   </div>
-                  <div className="absolute top-3 right-3">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm ${
-                        prop.occupancy === 'occupied'
-                          ? 'bg-amber-100 text-amber-900'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      <KeyRound className="w-3 h-3" />
-                      {prop.occupancy === 'occupied' ? 'Currently Lived In' : 'Empty'}
-                    </span>
+                  <div className="ll-props-card-name">{street}</div>
+                  <div className="ll-props-card-addr">{prop.address}</div>
+                  <div className="ll-props-card-specs">
+                    <span><BedSingle size={14} /> {prop.bedrooms} Bedrooms</span>
+                    <span><Bath size={14} /> {prop.bathrooms} {prop.bathrooms === 1 ? 'Bath' : 'Baths'}</span>
                   </div>
-                </div>
-
-                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="font-archivo text-lg font-bold text-[#14385C]">
-                      £{prop.canonicalPrice.toLocaleString()}
-                      {prop.listingKind === 'rent' ? ' / month' : ' Guide Price'}
+                  <div className="ll-props-card-tags">
+                    <span className="ll-props-tag">{prop.propertyType}</span>
+                    {prop.ownershipType && <span className="ll-props-tag">{prop.ownershipType}</span>}
+                  </div>
+                  <div className={`ll-props-tenant-box ${livedIn ? 'occupied' : 'vacant'}`}>
+                    <div className="ll-props-tenant-label">
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: livedIn ? '#10b981' : '#94a3b8', display: 'inline-block' }} />
+                      {livedIn ? 'Lived in' : 'Empty'}
                     </div>
-                    <h3 className="font-archivo text-base font-bold text-[#1E293B] mt-0.5">
-                      {prop.address}
-                    </h3>
-                    <p className="text-xs text-[#64748B] mt-0.5">
-                      Owner: <strong className="text-[#334155]">{owner?.name || '—'}</strong>
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569]">
-                    <span className="inline-flex items-center gap-1">
-                      <BedDouble className="w-3.5 h-3.5 text-[#136C9E]" />
-                      {prop.bedrooms} beds
-                    </span>
-                    <span>·</span>
-                    <span>{prop.propertyType}</span>
-                    {prop.ownershipType && (
-                      <>
-                        <span>·</span>
-                        <span className="font-semibold text-[#14385C]">{prop.ownershipType}</span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        safety.status === 'expired'
-                          ? 'bg-rose-50 text-rose-700'
-                          : safety.status === 'expiring-soon'
-                            ? 'bg-amber-50 text-amber-800'
-                            : 'bg-emerald-50 text-emerald-700'
-                      }`}
-                    >
-                      {safety.status === 'valid' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : (
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                      )}
-                      {safety.plainLabel}
-                    </span>
-
-                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      {activeDeal && onOpenPipeline && (
-                        <button
-                          type="button"
-                          onClick={onOpenPipeline}
-                          className="min-h-[36px] px-2.5 rounded-lg text-xs font-semibold text-[#136C9E] hover:bg-[#E8F3F8]"
-                        >
-                          Pipeline →
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingProperty(prop);
-                          setIsAddOpen(true);
-                        }}
-                        aria-label={`Edit ${prop.address}`}
-                        className="min-w-[36px] min-h-[36px] rounded-lg border border-[#E2E8F0] inline-flex items-center justify-center text-[#475569] hover:bg-slate-50"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="ll-props-tenant-name">
+                      <User size={14} />
+                      {livedIn ? tenant?.name || owner?.name || 'Current resident' : owner?.name || 'No current resident'}
+                    </div>
+                    <div className="ll-props-tenant-dates">
+                      <span>Owner: {owner?.name || '-'}</span>
                     </div>
                   </div>
+                  <div className="ll-props-card-actions" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" className="ll-props-card-view" onClick={() => setDrawerPropertyId(prop.id)}>
+                      View Details
+                    </button>
+                    <button
+                      type="button"
+                      className="ll-props-icon-btn"
+                      title="Edit"
+                      aria-label={`Edit ${prop.address}`}
+                      onClick={() => {
+                        setEditingProperty(prop);
+                        setIsAddOpen(true);
+                      }}
+                    >
+                      <Edit3 size={16} />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -348,7 +338,7 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
                           {prop.listingKind === 'sale' ? 'For Sale' : 'To Rent'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-[#475569]">{owner?.name || '—'}</td>
+                      <td className="py-3.5 px-4 text-[#475569]">{owner?.name || '-'}</td>
                       <td className="py-3.5 px-4 font-archivo font-bold text-[#14385C]">
                         £{prop.canonicalPrice.toLocaleString()}
                         {prop.listingKind === 'rent' ? ' / mo' : ''}
@@ -426,7 +416,7 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <span className="text-[#64748B] block">Owner</span>
-                          <strong className="text-[#1E293B]">{owner?.name || '—'}</strong>
+                          <strong className="text-[#1E293B]">{owner?.name || '-'}</strong>
                         </div>
                         <div>
                           <span className="text-[#64748B] block">Occupancy</span>
@@ -464,20 +454,14 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
         </div>
       )}
 
-      {/* Property Summary Drawer */}
       {drawerProperty && (
         <div
-          className="fixed inset-0 z-[1200] bg-slate-900/50 backdrop-blur-[2px] flex items-end md:items-stretch md:justify-end"
-          onClick={() => setDrawerPropertyId(null)}
+          className="fixed inset-0 z-[1200] bg-[#f8fafc] overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label="Property Summary"
+          aria-label="Property details"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full md:max-w-md bg-white rounded-t-2xl md:rounded-none md:rounded-l-2xl h-[85dvh] md:h-[100dvh] flex flex-col shadow-2xl overflow-hidden"
-            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-          >
+          <div className="min-h-full">
             {(() => {
               const owner = ownerMap.get(drawerProperty.ownerId);
               const tenant = drawerProperty.currentTenantId
@@ -491,146 +475,123 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
                   )?.label
                 : null;
 
+              const card = 'bg-white rounded-2xl border border-slate-200/80 shadow-[0_4px_14px_rgba(0,0,0,0.04)]';
               return (
                 <>
-                  <div className="p-5 border-b border-[#E2E8F0] flex items-start justify-between gap-3">
-                    <div>
-                      <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold mb-1 ${
-                          drawerProperty.listingKind === 'sale'
-                            ? 'bg-orange-50 text-[#DC5F12]'
-                            : 'bg-[#E8F3F8] text-[#136C9E]'
-                        }`}
+                  <header className="bg-white border-b border-slate-200/80 sticky top-0 z-10">
+                    <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setDrawerPropertyId(null)}
+                        className="inline-flex items-center gap-2 text-sm font-semibold text-[#64748b]"
                       >
-                        {drawerProperty.listingKind === 'sale' ? 'For Sale' : 'To Rent'}
-                      </span>
-                      <h2 className="font-archivo text-lg font-bold text-[#14385C]">
-                        {drawerProperty.address}
-                      </h2>
-                      <p className="text-xs text-[#64748B]">
-                        {drawerProperty.propertyType} · {drawerProperty.bedrooms} bed · {drawerProperty.bathrooms} bath
-                      </p>
+                        <ArrowLeft size={16} /> Properties
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProperty(drawerProperty);
+                          setDrawerPropertyId(null);
+                          setIsAddOpen(true);
+                        }}
+                        className="h-10 px-4 rounded-xl bg-[#DC5F12] text-white text-sm font-semibold inline-flex items-center gap-2"
+                      >
+                        <Edit3 size={15} /> Edit
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDrawerPropertyId(null)}
-                      aria-label="Close drawer"
-                      className="min-w-[44px] min-h-[44px] -mr-2 -mt-1 inline-flex items-center justify-center rounded-full text-[#64748B] hover:bg-slate-100"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto p-5 space-y-4 text-sm">
-                    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4">
-                      <span className="text-xs text-[#64748B] block">Canonical Price</span>
-                      <strong className="font-archivo text-2xl text-[#14385C]">
-                        £{drawerProperty.canonicalPrice.toLocaleString()}
-                        {drawerProperty.listingKind === 'rent' ? ' / month' : ' Guide Price'}
-                      </strong>
+                  </header>
+                  <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+                    <div>
+                      <h1 className="font-archivo text-[28px] font-bold text-slate-900 tracking-tight leading-none">
+                        {drawerProperty.address.split(',')[0]}
+                      </h1>
+                      <p className="text-sm text-slate-500 mt-2">{drawerProperty.address}</p>
                     </div>
-
-                    <div className="rounded-xl border border-[#E2E8F0] p-4 space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-[#64748B]">Owner</span>
-                        <strong className="text-[#1E293B]">{owner?.name || '—'}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#64748B]">Occupancy</span>
-                        <strong className="text-[#1E293B]">
-                          {drawerProperty.occupancy === 'occupied' ? 'Currently Lived In (24h Notice)' : 'Empty'}
-                        </strong>
-                      </div>
-                      {tenant && (
-                        <div className="flex justify-between">
-                          <span className="text-[#64748B]">Current Resident</span>
-                          <strong className="text-[#1E293B]">{tenant.name}</strong>
-                        </div>
-                      )}
-                      {drawerProperty.ownershipType && (
-                        <div className="flex justify-between">
-                          <span className="text-[#64748B]">Ownership</span>
-                          <strong className="text-[#1E293B]">{drawerProperty.ownershipType}</strong>
-                        </div>
-                      )}
-                      {drawerProperty.leaseYearsRemaining && (
-                        <div className="flex justify-between">
-                          <span className="text-[#64748B]">Lease Remaining</span>
-                          <strong className="text-[#1E293B]">{drawerProperty.leaseYearsRemaining} years</strong>
-                        </div>
-                      )}
-                      {drawerProperty.annualServiceCharge && (
-                        <div className="flex justify-between">
-                          <span className="text-[#64748B]">Annual Service Charge</span>
-                          <strong className="text-[#1E293B]">£{drawerProperty.annualServiceCharge.toLocaleString()}</strong>
+                    <div className="w-full rounded-2xl overflow-hidden bg-slate-100" style={{ height: 280 }}>
+                      {drawerProperty.coverImage ? (
+                        <img src={drawerProperty.coverImage} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-slate-400">
+                          <Building2 size={40} />
                         </div>
                       )}
                     </div>
-
-                    {drawerProperty.keyFactsSummary && (
-                      <div className="rounded-xl bg-orange-50/50 border border-orange-200 p-4 text-xs">
-                        <strong className="font-archivo block text-[#14385C] mb-1">
-                          Key Property Facts for Buyers
-                        </strong>
-                        <p className="text-[#334155] leading-relaxed">{drawerProperty.keyFactsSummary}</p>
+                    <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 w-fit">
+                      {([
+                        ['details', 'Details'],
+                        ['safety', 'Safety'],
+                        ['pipeline', 'Pipeline'],
+                      ] as const).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setDetailTab(key)}
+                          className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold ${
+                            detailTab === key ? 'bg-white text-[#136C9E] shadow-sm' : 'text-slate-500'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {detailTab === 'details' && (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div className={`${card} px-5 py-5`}>
+                          <p className="text-[11px] uppercase font-bold tracking-wider text-slate-400 mb-4 font-archivo">Basic information</p>
+                          <ul className="space-y-3 text-[13px] text-slate-600">
+                            <li className="flex items-center gap-2.5"><MapPin size={14} className="text-slate-400" /> {drawerProperty.address}</li>
+                            <li className="flex items-center gap-2.5"><BedSingle size={14} className="text-slate-400" /> {drawerProperty.bedrooms} bedrooms</li>
+                            <li className="flex items-center gap-2.5"><Bath size={14} className="text-slate-400" /> {drawerProperty.bathrooms} bathrooms</li>
+                            <li className="flex items-center gap-2.5"><PoundSterling size={14} className="text-slate-400" /> £{drawerProperty.canonicalPrice.toLocaleString()} {drawerProperty.listingKind === 'rent' ? 'per month' : 'guide price'}</li>
+                            <li className="flex items-center gap-2.5"><Building2 size={14} className="text-slate-400" /> {drawerProperty.propertyType}</li>
+                          </ul>
+                        </div>
+                        <div className={`${card} px-5 py-5`}>
+                          <p className="text-[11px] uppercase font-bold tracking-wider text-slate-400 mb-4 font-archivo">Owner and occupancy</p>
+                          <ul className="space-y-3 text-[13px] text-slate-600">
+                            <li className="flex items-center gap-2.5"><User size={14} className="text-slate-400" /> Owner: {owner?.name || '-'}</li>
+                            <li>{drawerProperty.occupancy === 'occupied' ? 'Currently lived in. Viewings need 24-hour written notice.' : 'Empty. Viewings can be booked without a resident notice.'}</li>
+                            {tenant && <li>Current resident: {tenant.name}</li>}
+                            {drawerProperty.ownershipType && <li>{drawerProperty.ownershipType}</li>}
+                            {drawerProperty.leaseYearsRemaining != null && <li>{drawerProperty.leaseYearsRemaining} years remaining on the lease</li>}
+                            {drawerProperty.annualServiceCharge != null && <li>Service charge £{drawerProperty.annualServiceCharge.toLocaleString()} a year</li>}
+                            {drawerProperty.councilTaxBand && <li>Council tax band {drawerProperty.councilTaxBand}</li>}
+                          </ul>
+                          {drawerProperty.keyFactsSummary && (
+                            <p className="text-[13px] text-slate-600 mt-4 leading-relaxed">{drawerProperty.keyFactsSummary}</p>
+                          )}
+                        </div>
                       </div>
                     )}
-
-                    <div className="rounded-xl border border-[#E2E8F0] p-4 text-xs space-y-1.5">
-                      <strong className="font-archivo block text-[#1E293B]">
-                        Safety &amp; Efficiency Status
-                      </strong>
-                      <div className="flex justify-between">
-                        <span className="text-[#64748B]">Annual Gas Safety Check</span>
-                        <strong className="text-[#1E293B]">{safety.gasLabel}</strong>
+                    {detailTab === 'safety' && (
+                      <div className={`${card} px-5 py-5 space-y-3 text-[13px]`}>
+                        <p className="text-[11px] uppercase font-bold tracking-wider text-slate-400 font-archivo">Safety and efficiency</p>
+                        <div className="flex justify-between gap-3"><span className="text-slate-500">Annual gas safety check</span><strong>{safety.gasLabel}</strong></div>
+                        <div className="flex justify-between gap-3"><span className="text-slate-500">Electrical safety report</span><strong>{safety.electricalLabel}</strong></div>
+                        <div className="flex justify-between gap-3"><span className="text-slate-500">Energy rating</span><strong>{drawerProperty.energyRating ? `Band ${drawerProperty.energyRating}` : 'Not recorded'}</strong></div>
+                        <p className={`text-sm font-semibold ${safety.status === 'valid' ? 'text-emerald-700' : 'text-rose-700'}`}>{safety.plainLabel}</p>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#64748B]">Electrical Safety Report</span>
-                        <strong className="text-[#1E293B]">{safety.electricalLabel}</strong>
-                      </div>
-                      {drawerProperty.energyRating && (
-                        <div className="flex justify-between">
-                          <span className="text-[#64748B]">Energy Efficiency Rating</span>
-                          <strong className="text-[#1E293B]">Band {drawerProperty.energyRating}</strong>
-                        </div>
-                      )}
-                    </div>
-
-                    {dealStageLabel && (
-                      <div className="rounded-xl bg-[#E8F3F8] border border-[#136C9E]/20 p-4 text-xs flex items-center justify-between gap-2">
+                    )}
+                    {detailTab === 'pipeline' && (
+                      <div className={`${card} px-5 py-5 flex items-center justify-between gap-3`}>
                         <div>
-                          <span className="text-[#136C9E] font-bold block">Pipeline Stage</span>
-                          <strong className="text-[#14385C] text-sm">{dealStageLabel}</strong>
+                          <p className="text-[11px] uppercase font-bold tracking-wider text-slate-400 font-archivo">Pipeline stage</p>
+                          <p className="text-lg font-bold text-slate-900 mt-1">{dealStageLabel || 'Not on the pipeline yet'}</p>
                         </div>
-                        {onOpenPipeline && (
+                        {onOpenPipeline && dealStageLabel && (
                           <button
                             type="button"
                             onClick={() => {
                               setDrawerPropertyId(null);
                               onOpenPipeline();
                             }}
-                            className="min-h-[36px] px-3 rounded-lg bg-[#136C9E] text-white font-semibold"
+                            className="h-10 px-4 rounded-xl bg-[#136C9E] text-white text-sm font-semibold"
                           >
-                            View Pipeline
+                            Open pipeline
                           </button>
                         )}
                       </div>
                     )}
-                  </div>
-
-                  <div className="p-4 border-t border-[#E2E8F0] flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingProperty(drawerProperty);
-                        setDrawerPropertyId(null);
-                        setIsAddOpen(true);
-                      }}
-                      className="flex-1 min-h-[44px] rounded-xl bg-[#136C9E] text-white font-archivo text-sm font-semibold inline-flex items-center justify-center gap-2"
-                    >
-                      <Building2 className="w-4 h-4" />
-                      Edit Property
-                    </button>
                   </div>
                 </>
               );
@@ -647,6 +608,8 @@ export const AgentPropertiesView: React.FC<AgentPropertiesViewProps> = ({
           setEditingProperty(null);
         }}
       />
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import signedContractsFirestoreService from '../../../services/signedContractsFi
 
 import { useAuth } from '../../../contexts/AuthContext';
 import TenantPageHeader from '../ui/TenantPageHeader';
+import { SharedContractList } from '../../offers/roleHandoffs';
 import { useBillingStatus } from '../../../hooks/useBillingStatus';
 import { canAccessSection, sectionUpgradeLabel } from '../../../utils/planAccess';
 import PlanUpgradeWall from '../PlanUpgradeWall';
@@ -413,6 +414,7 @@ const TenantContracts: React.FC = () => {
     <div className="tn-ct">
       {contractsHeader}
       <div className="tn-ct-body">
+      <SharedContractList audience="tenant" />
       <section className="tn-ct-kpi-grid">
         <div className="tn-ct-kpi">
           <div className="tn-ct-kpi-top">

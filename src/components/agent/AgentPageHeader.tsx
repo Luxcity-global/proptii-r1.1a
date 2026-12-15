@@ -5,9 +5,11 @@ import type { AgentInfoTipKey } from '../../data/agentInfoTips';
 interface AgentPageHeaderProps {
   title: string;
   accent?: string;
-  subtitle: string;
+  subtitle?: string;
   tipKey?: AgentInfoTipKey;
   badge?: string;
+  /** One line naming the tenant or landlord screen that shares this record. */
+  handoff?: string;
   primaryAction?: {
     label: string;
     icon?: React.ReactNode;
@@ -31,6 +33,7 @@ export const AgentPageHeader: React.FC<AgentPageHeaderProps> = ({
   subtitle,
   tipKey,
   badge,
+  handoff,
   primaryAction,
   secondaryAction,
 }) => {
@@ -50,9 +53,16 @@ export const AgentPageHeader: React.FC<AgentPageHeaderProps> = ({
             )}
             {tipKey && <InfoButton tipKey={tipKey} />}
           </div>
-          <p className="font-nunito-sans text-xs sm:text-sm text-[#64748B] mt-0.5 mb-0">
-            {subtitle}
-          </p>
+          {subtitle && (
+            <p className="font-nunito-sans text-xs sm:text-sm text-[#64748B] mt-0.5 mb-0">
+              {subtitle}
+            </p>
+          )}
+          {handoff && (
+            <p className="font-nunito-sans text-xs text-[#136C9E] mt-1.5 mb-0 line-clamp-2 max-w-xl">
+              {handoff}
+            </p>
+          )}
         </div>
 
         {(primaryAction || secondaryAction) && (

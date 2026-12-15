@@ -50,30 +50,30 @@ const NAV_ITEMS: AgentNavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
   { id: 'pipeline', label: 'Pipeline', icon: Kanban },
   { id: 'properties', label: 'Properties', icon: Building2 },
-  { id: 'clients', label: 'Clients', icon: Users },
-  { id: 'viewings', label: 'Viewings', icon: CalendarDays },
-  { id: 'referencing', label: 'Checks & Passports', icon: ShieldCheck },
-  { id: 'offers', label: 'Offers & Sales', icon: Handshake },
-  { id: 'contracts', label: 'Contracts', icon: FileSignature },
   { id: 'files', label: 'Files', icon: FolderOpen },
+  { id: 'viewings', label: 'Viewings', icon: CalendarDays },
+  { id: 'contracts', label: 'Contracts', icon: FileSignature },
+  { id: 'offers', label: 'Offers & Sales', icon: Handshake },
+  { id: 'clients', label: 'Clients', icon: Users },
+  { id: 'referencing', label: 'Referencing', icon: ShieldCheck },
   { id: 'messages', label: 'Messages', icon: MessageSquare },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 const SCREEN_TITLES: Record<AgentNavScreen, string> = {
-  dashboard: 'Agency Dashboard',
+  dashboard: 'Dashboard',
   pipeline: 'Lettings & Sales Pipeline',
   properties: 'Properties',
-  clients: 'Clients Directory',
+  clients: 'Clients',
   viewings: 'Viewings',
-  referencing: 'Checks & Passports',
+  referencing: 'Referencing',
   offers: 'Offers & Sales',
   contracts: 'Contracts',
-  files: 'Property & Agency Files',
+  files: 'Files',
   messages: 'Messages',
   analytics: 'Analytics',
-  settings: 'Agency Settings',
+  settings: 'Settings',
 };
 
 interface AgentPortalLayoutProps {
@@ -253,7 +253,7 @@ export const AgentPortalLayout: React.FC<AgentPortalLayoutProps> = ({
   const mobileNavItems: MobileNavItem[] = [
     {
       id: 'dashboard',
-      label: 'Home',
+      label: 'Dashboard',
       icon: <LayoutGrid className="w-5 h-5" />,
     },
     {
@@ -264,7 +264,7 @@ export const AgentPortalLayout: React.FC<AgentPortalLayoutProps> = ({
     },
     {
       id: 'properties',
-      label: 'Homes',
+      label: 'Properties',
       icon: <Building2 className="w-5 h-5" />,
     },
     {

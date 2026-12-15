@@ -107,9 +107,8 @@ export const AgentClientsView: React.FC<AgentClientsViewProps> = ({
   return (
     <div className="w-full">
       <AgentPageHeader
-        title="Agency"
-        accent="Clients"
-        subtitle="Segmented directories for Tenants & Applicants, Landlords & Owners, and Prospective Property Buyers."
+        title="Clients"
+        handoff="Tenant and landlord records here are the people who sign in to their own portals."
         primaryAction={{
           label: primaryCtaLabel,
           icon: <Plus className="w-4 h-4" />,
@@ -597,7 +596,7 @@ export const AgentClientsView: React.FC<AgentClientsViewProps> = ({
                         <div className="flex justify-between">
                           <span className="text-[#64748B]">Rental Home</span>
                           <strong>
-                            {propertyMap.get((record as any).propertyId)?.address || '—'}
+                            {propertyMap.get((record as any).propertyId)?.address || '-'}
                           </strong>
                         </div>
                         <div className="flex justify-between">

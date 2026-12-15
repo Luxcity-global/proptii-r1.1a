@@ -498,11 +498,45 @@
 
 .tn-sp-actions {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 8px;
   padding-top: 10px;
   border-top: 1px solid #f1f5f9;
   margin-top: auto;
+}
+
+.tn-sp-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tn-sp-outline {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--tn-orange);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--tn-orange);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Archivo', sans-serif;
+}
+
+.tn-sp-outline:hover {
+  background: #fff4ec;
+}
+
+.tn-sp-icon-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .tn-sp-view {

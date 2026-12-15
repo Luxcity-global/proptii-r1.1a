@@ -52,7 +52,7 @@ export const INFO_TIPS: Record<AgentInfoTipKey, AgentInfoTip> = {
   },
   key_facts_for_buyers: {
     title: 'Key Property Facts for Buyers',
-    body: 'Upfront material details buyers need before viewing or making an offer — including ownership type, council tax band, Energy Efficiency Rating, lease years remaining, and annual service charge.',
+    body: 'Upfront material details buyers need before viewing or making an offer, including ownership type, council tax band, Energy Efficiency Rating, lease years remaining, and annual service charge.',
     connectedInProptii: 'Surfaced on For Sale property cards and carried into your Sale Agreed Summary.',
   },
   occupied_24h_notice: {
@@ -62,7 +62,7 @@ export const INFO_TIPS: Record<AgentInfoTipKey, AgentInfoTip> = {
   },
   five_part_passport: {
     title: '5-Part Tenant Verification Passport',
-    body: 'A reusable verification pack completed once by the renter — covering Identity, Employment & Income, Financial History, Residential History, and Guarantor Details — that they can share securely with multiple agents.',
+    body: 'A reusable verification pack completed once by the renter, covering Identity, Employment & Income, Financial History, Residential History, and Guarantor Details, that they can share securely with multiple agents.',
     connectedInProptii: 'Linked directly from the Tenant Portal’s Shared Passports into your Referencing tab and Lettings Pipeline.',
   },
   deposit_protection_scheme: {
@@ -82,7 +82,7 @@ export const INFO_TIPS: Record<AgentInfoTipKey, AgentInfoTip> = {
   },
   buyer_chain_position: {
     title: 'Property Chain Position',
-    body: 'Shows how quickly a buyer can complete — First-Time Buyers and Chain-Free buyers have no home to sell first, while buyers selling a current home depend on their own buyer’s timeline.',
+    body: 'Shows how quickly a buyer can complete. First-Time Buyers and Chain-Free buyers have no home to sell first, while buyers selling a current home depend on their own buyer’s timeline.',
     connectedInProptii: 'Displayed alongside offers in your Sales Pipeline so sellers can compare certainty as well as price.',
   },
   buyer_deposit_source: {
@@ -113,6 +113,6 @@ export const INFO_TIPS: Record<AgentInfoTipKey, AgentInfoTip> = {
   sales_pipeline_stages: {
     title: 'Sales Progression Stages',
     body: 'Tracks every For Sale instruction from Instruction & Key Facts -> Viewings Active -> Offer Logged -> Buyer ID & Proof of Funds -> Seller Decision -> Sale Agreed & Lawyers.',
-    connectedInProptii: 'Connects buyer checks, seller decisions in the Landlord/Seller Portal, and your Sale Agreed Summary.',
+    connectedInProptii: 'Connects buyer checks, the seller decision in the landlord portal, and your Sale Agreed Summary.',
   },
 };

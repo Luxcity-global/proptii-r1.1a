@@ -146,10 +146,51 @@ export interface SaleOffer {
   buyerCheckId: string;
   offerAmount: number;
   sellerDecision: 'not_sent' | 'waiting_seller' | 'accepted' | 'declined';
+  /** Who first wrote the offer. Missing values are offers the agent logged. */
+  origin?: 'agent' | 'applicant';
+  counterAmount?: number;
   saleAgreedIssuedAt?: string;
   buyerLawyerFirm?: string;
   sellerLawyerFirm?: string;
   createdAt: string;
+}
+
+export interface RentalOffer {
+  id: string;
+  propertyId: string;
+  applicantName: string;
+  applicantEmail: string;
+  offerAmount: number;
+  origin: 'agent' | 'applicant';
+  landlordDecision: 'not_sent' | 'waiting_landlord' | 'accepted' | 'countered';
+  counterAmount?: number;
+  pipelineDealId?: string;
+  createdAt: string;
+}
+
+export interface OfferUpdate {
+  id: string;
+  text: string;
+  applicantEmail?: string;
+  createdAt: string;
+}
+
+export interface OfferThreadMessage {
+  id: string;
+  senderRole: 'applicant' | 'agent' | 'landlord';
+  senderName: string;
+  text: string;
+  sentAt: string;
+}
+
+/** A conversation on one offer. Applicant and landlord never share a thread. */
+export interface OfferThread {
+  id: string;
+  offerId: string;
+  offerKind: 'sale' | 'rent';
+  channel: 'applicant' | 'landlord';
+  propertyAddress: string;
+  messages: OfferThreadMessage[];
 }
 
 export interface AgentContractRecord {
@@ -239,6 +280,9 @@ export interface AgentPrototypeState {
   buyerFundsChecks: BuyerFundsCheck[];
   passportInvites: PassportShareInvite[];
   saleOffers: SaleOffer[];
+  rentalOffers: RentalOffer[];
+  offerUpdates: OfferUpdate[];
+  offerThreads: OfferThread[];
   contracts: AgentContractRecord[];
   pipelineDeals: PipelineDeal[];
   messageThreads: AgentMessageThread[];
