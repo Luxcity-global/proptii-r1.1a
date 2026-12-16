@@ -163,11 +163,13 @@ const WelcomeContent: React.FC = () => {
           <div style={{ marginTop: 8 }}>
             <Link
               to={
-                user?.roles?.includes('landlord') ||
-                user?.roles?.includes('agent') ||
-                getDashboardForPlanId(planId) === 'landlord'
+                user?.roles?.includes('landlord')
                   ? '/landlord'
-                  : '/dashboard'
+                  : user?.roles?.includes('agent')
+                    ? '/agent'
+                    : getDashboardForPlanId(planId) === 'landlord'
+                      ? '/landlord'
+                      : '/dashboard'
               }
               className="pr-btn pr-btn-primary"
               style={{ padding: '16px 36px', fontSize: '17px' }}

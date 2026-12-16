@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { sendEmail } from '../utils/resend';
 import { escapeEmailHtml, proptiiButton, renderProptiiEmail } from '../utils/emailLayout';
+import { portalUrl } from '../utils/portalLinks';
 
 @Injectable()
 export class EmailService {
@@ -29,6 +30,7 @@ export class EmailService {
     isGuest: boolean,
     guestToken?: string,
     messagePreview?: string,
+    recipientRole?: string | null,
   ) {
     if (!recipientEmail) return;
 
@@ -38,7 +40,7 @@ export class EmailService {
     const safePreview       = messagePreview ? escapeEmailHtml(this.truncate(messagePreview, 200)) : null;
     const actionUrl = isGuest && guestToken
       ? `${this.frontendUrl}/claim?token=${encodeURIComponent(guestToken)}`
-      : `${this.frontendUrl}/dashboard/messages`;
+      : portalUrl(recipientRole, '/messages', this.frontendUrl);
     const greeting = safeRecipientName ? `Hello ${safeRecipientName},` : 'Hello,';
     const subject  = `New message from ${this.truncate(senderName || 'A user', 50)} — ${this.truncate(propertyTitle || 'a property', 60)}`.replace(/[\r\n]/g, ' ');
 
@@ -77,14 +79,15 @@ export class EmailService {
     recipientName: string;
     propertyTitle: string;
     unreadCount: number;
+    recipientRole?: string | null;
   }): Promise<void> {
-    const { recipientEmail, recipientName, propertyTitle, unreadCount } = opts;
+    const { recipientEmail, recipientName, propertyTitle, unreadCount, recipientRole } = opts;
     if (!recipientEmail) return;
 
     const safeRecipientName = escapeEmailHtml(this.truncate(recipientName || '', 50));
     const safePropertyTitle = escapeEmailHtml(this.truncate(propertyTitle || 'a property', 60));
     const greeting = safeRecipientName ? `Hello ${safeRecipientName},` : 'Hello,';
-    const actionUrl = `${this.frontendUrl}/dashboard/messages`;
+    const actionUrl = portalUrl(recipientRole, '/messages', this.frontendUrl);
     const messageWord = unreadCount === 1 ? 'message' : 'messages';
 
     const html = renderProptiiEmail({
@@ -139,6 +142,54 @@ export class EmailService {
       this.logger.log(`Claim account email sent to ${recipientEmail} [${id}]`);
     } catch (err: any) {
       this.logger.error(`Failed to send claim account email: ${err?.message || err}`);
+    }
+  }
+
+  // ─── Agent → Landlord Invitation ──────────────────────────────────────────
+  // Sent when an agent imports a landlord without an existing Proptii account.
+
+  async sendAgentLandlordInvitation(opts: {
+    recipientEmail: string;
+    recipientName: string;
+    agentName: string;
+    agencyName?: string;
+    loginUrl: string;
+  }) {
+    const { recipientEmail, recipientName, agentName, agencyName, loginUrl } = opts;
+    if (!recipientEmail) return;
+
+    const safeRecipient = escapeEmailHtml(this.truncate(recipientName || '', 60));
+    const safeAgent = escapeEmailHtml(this.truncate(agentName || 'Your letting agent', 60));
+    const safeAgency = escapeEmailHtml(this.truncate(agencyName || '', 60));
+    const greeting = safeRecipient ? `Hello ${safeRecipient},` : 'Hello,';
+    const actionUrl = loginUrl || `${this.frontendUrl}/login`;
+    const subject = `${safeAgent} has added you on Proptii`.replace(/[\r\n]/g, ' ');
+
+    const html = renderProptiiEmail({
+      title: 'Your properties are now managed on Proptii',
+      buttonLabel: 'Sign in to Proptii',
+      buttonHref: actionUrl,
+      bodyHtml: `
+        <p style="margin:0 0 12px;">${greeting}</p>
+        <p style="margin:0 0 8px;">
+          <strong>${safeAgent}</strong>${safeAgency ? ` (${safeAgency})` : ''} has added your landlord
+          profile and property portfolio to Proptii.
+        </p>
+        <p style="margin:0 0 8px;">
+          Sign in with this email address to view your managed properties, tenancies and compliance
+          documents. Your agent keeps managing the portfolio for you until you take it over.
+        </p>
+        <p style="font-size:0.8em;color:#94a3b8;margin-top:16px;">
+          If the button doesn't work: <a href="${actionUrl}" style="color:#136C9E;">${actionUrl}</a>
+        </p>
+      `,
+    });
+
+    try {
+      const id = await sendEmail({ to: recipientEmail, subject, html });
+      this.logger.log(`Agent landlord invitation sent to ${recipientEmail} [${id}]`);
+    } catch (err: any) {
+      this.logger.error(`Failed to send agent landlord invitation: ${err?.message || err}`);
     }
   }
 

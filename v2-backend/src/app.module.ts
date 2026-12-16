@@ -19,6 +19,7 @@ import { ReferencingModule } from './modules/referencing/referencing.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { BillingModule } from './modules/billing/billing.module';
+import { AgentsModule } from './agents/agents.module';
 import { AdminModule } from './modules/admin/admin.module';
 
 function resolvePublicFolder(folder: string): string {
@@ -76,6 +77,7 @@ validateEnv(process.env);
     CommunicationModule,
     BillingModule,
     AdminModule,
+    AgentsModule,
   ],
   controllers: [],
   providers: [

@@ -148,6 +148,8 @@ export const App: React.FC = () => {
                 <Route path="/home" element={<Navigate to="/" replace />} />
                 <Route path="/tenant-onboarding" element={<OnboardingOptionsModalRoute type="tenant" />} />
                 <Route path="/landlord-onboarding" element={<OnboardingOptionsModalRoute type="landlord" />} />
+                <Route path="/agent-onboarding" element={<OnboardingOptionsModalRoute type="agent" />} />
+                <Route path="/agent/onboarding" element={<Navigate to="/agent-onboarding" replace />} />
                 <Route path="/homeowner-onboarding" element={<OnboardingOptionsModalRoute type="homeowner" />} />
                 <Route path="/search" element={<SearchResults />} />
                 <Route path="/login" element={<LoginPage />} />
@@ -213,18 +215,18 @@ export const App: React.FC = () => {
 
                 {/* Protected Routes — Harmonized Landlord & Agent Portal */}
                 <Route path="/agent/*" element={
-                  <ProtectedRoute requiredRoles={['landlord', 'agent']}>
+                  <ProtectedRoute requiredRoles={['agent']}>
                     <LandlordDemo />
                   </ProtectedRoute>
                 } />
                 <Route path="/landlord/index.html" element={<Navigate to="/landlord/dashboard" replace />} />
                 <Route path="/landlord" element={
-                  <ProtectedRoute requiredRoles={['landlord', 'agent']}>
+                  <ProtectedRoute requiredRoles={['landlord']}>
                     <LandlordDemo />
                   </ProtectedRoute>
                 } />
                 <Route path="/landlord/*" element={
-                  <ProtectedRoute requiredRoles={['landlord', 'agent']}>
+                  <ProtectedRoute requiredRoles={['landlord']}>
                     <LandlordDemo />
                   </ProtectedRoute>
                 } />

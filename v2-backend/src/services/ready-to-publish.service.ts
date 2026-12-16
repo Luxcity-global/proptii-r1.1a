@@ -128,20 +128,25 @@ export class ReadyToPublishService {
     return String(previousStatus).toLowerCase() !== 'vacant';
   }
 
-  async check(landlordId: string, propertyId?: string, propertyDocsHint?: any[]): Promise<ReadyToPublishResult> {
+  async check(
+    landlordId: string,
+    propertyId?: string,
+    propertyDocsHint?: any[],
+    propertyHint?: Record<string, any>,
+  ): Promise<ReadyToPublishResult> {
     const gateEnabled = await this.isGateEnabled();
     const missing: VerificationMissingItem[] = [];
     const db = this.db;
 
     // Property-level docs: always required to publish into tenant search.
-    let propertyData: any = {};
+    let propertyData: any = propertyHint ? { ...propertyHint } : {};
     let docs: any[] = Array.isArray(propertyDocsHint) ? [...propertyDocsHint] : [];
 
     if (db && propertyId) {
       try {
         const propSnap = await db.collection('properties').doc(propertyId).get();
         if (propSnap.exists) {
-          propertyData = propSnap.data() || {};
+          propertyData = { ...(propSnap.data() || {}), ...(propertyHint || {}) };
           const propDocs = propertyData?.documents;
           if (Array.isArray(propDocs)) docs = [...docs, ...propDocs];
         }

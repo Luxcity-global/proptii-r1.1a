@@ -217,6 +217,28 @@ export class CommunicationController {
     return result;
   }
 
+  @Patch('conversations/:id/read-all')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Mark all messages in a conversation as read' })
+  @ApiParam({ name: 'id', description: 'Conversation ID' })
+  @ApiResponse({ status: 200, description: 'All messages marked read; unread counter and reminder state reset atomically' })
+  async markConversationRead(@Param('id') conversationId: string, @Req() req: any) {
+    const userId = req?.user?.uid;
+    const result = await this.communicationService.markConversationRead(conversationId, userId);
+
+    // Notify both participants so badges and previews update immediately
+    try {
+      const { tenantId, landlordId } = await this.communicationService.getParticipants(conversationId);
+      const eventData = { conversationId };
+      if (tenantId) this.eventsService.emit({ type: 'conversation_updated', userId: tenantId, data: eventData });
+      if (landlordId && landlordId !== tenantId) this.eventsService.emit({ type: 'conversation_updated', userId: landlordId, data: eventData });
+    } catch (err: any) {
+      this.logger.warn(`[markConversationRead] Failed to emit SSE events: ${err?.message || err}`);
+    }
+
+    return result;
+  }
+
   @Patch('messages/:id/body')
   @HttpCode(200)
   @ApiOperation({ summary: 'Edit message body' })

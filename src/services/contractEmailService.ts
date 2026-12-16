@@ -9,6 +9,7 @@ interface ContractEmailParams {
   documentName?: string;
   senderName?: string;
   senderEmail?: string;
+  recipientRole?: 'agent' | 'landlord' | string;
   /** Optional personal note from the sender, shown above the contract details. */
   message?: string;
 }
@@ -29,9 +30,10 @@ interface ContractEmailResponse {
 
 class ContractEmailService {
   private generateContractEmailTemplate(params: ContractEmailParams): string {
-    const { recipientName, contractName, senderName = 'Proptii Team', message } = params;
+    const { recipientName, contractName, senderName = 'Proptii Team', message, recipientRole } = params;
     
     const baseUrl = window.location.origin;
+    const portalBase = String(recipientRole || '').toLowerCase() === 'agent' ? '/agent' : '/landlord';
     const note = message?.trim();
     const noteHtml = note
       ? `<div class="details">
@@ -43,7 +45,7 @@ class ContractEmailService {
     return renderProptiiEmail({
       title: 'Signed Contract Ready',
       buttonLabel: 'View signed contracts',
-      buttonHref: `${baseUrl}/landlord/contracts?tab=signed`,
+      buttonHref: `${baseUrl}${portalBase}/contracts?tab=signed`,
       bodyHtml: `
         <p>Hi ${escapeHtml(recipientName || 'there')},</p>
         <p>Great news! Your contract has been successfully signed and is ready for your records.</p>

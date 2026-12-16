@@ -150,13 +150,29 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
         if (actualRole === 'landlord' || actualRole === 'agent') {
           const stayOnTenantPassport = location.pathname === '/dashboard/tenant-referencing';
+          // Agents have their own portal path (/agent); landlords keep /landlord.
+          const managerHome = actualRole === 'agent' ? '/agent' : '/landlord';
+          const suffix = `${location.search}${location.hash}`;
+
+          // Redirect agents away from /landlord/* onto the matching /agent/* subpath (including deep links).
+          if (actualRole === 'agent' && (location.pathname === '/landlord' || location.pathname.startsWith('/landlord/'))) {
+            const sub = location.pathname.slice('/landlord'.length);
+            return <Navigate to={`/agent${sub}${suffix}`} replace />;
+          }
+
+          // Redirect landlords away from /agent/* onto the matching /landlord/* subpath.
+          if (actualRole === 'landlord' && (location.pathname === '/agent' || location.pathname.startsWith('/agent/'))) {
+            const sub = location.pathname.slice('/agent'.length);
+            return <Navigate to={`/landlord${sub}${suffix}`} replace />;
+          }
+
           // If a landlord/agent attempts to navigate to the tenant dashboard, send them to their dashboard
           if (!stayOnTenantPassport && (location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/'))) {
-            return <Navigate to="/landlord" replace />;
+            return <Navigate to={managerHome} replace />;
           }
 
           if (isTenantRoute) {
-            return <Navigate to="/landlord" replace />;
+            return <Navigate to={managerHome} replace />;
           }
         }
 

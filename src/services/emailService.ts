@@ -109,10 +109,11 @@ class EmailService {
                     (typeof window !== 'undefined' && window.location ? window.location.origin : 
                     (import.meta.env.DEV ? 'http://localhost:5173' : 'https://proptii.co'));
 
+    const portalBase = String(agentDetails.role || formData.recipientRole || '').toLowerCase() === 'agent' ? '/agent' : '/landlord';
     const htmlString = renderProptiiEmail({
       title: 'Referencing Application',
       buttonLabel: 'Review Documents in Proptii',
-      buttonHref: `${baseUrl}/landlord/clients`,
+      buttonHref: `${baseUrl}${portalBase}/clients`,
       bodyHtml: `
         <p>Hi ${escapeHtml(agentDetails.firstName || '')},</p>
         <p>${escapeHtml(identity.firstName || '')} ${escapeHtml(identity.lastName || '')} has uploaded their verification documents. ${escapeHtml(residential.propertyAddress || '')} </p>

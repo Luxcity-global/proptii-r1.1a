@@ -40,7 +40,7 @@ const USER_GROUP_OPTIONS: { id: OnboardingUserGroup; label: string; icon: React.
 const DEMO_URL_BY_GROUP: Record<OnboardingUserGroup, string> = {
   tenant: '/tenant-onboarding',
   landlord: '/landlord-onboarding',
-  agent: '/landlord-onboarding',
+  agent: '/agent-onboarding',
   homeowner: '/homeowner-onboarding'
 };
 

@@ -102,13 +102,17 @@ export const LoginPage: React.FC = () => {
       let targetPath = hasRole || isAdminDest || isInviteDest ? from : '/select-role';
 
       if (hasRole && !isAdminDest) {
-        const isLandlord = user.roles.includes('landlord') || user.roles.includes('agent');
+        const isLandlord = user.roles.includes('landlord');
+        const isAgent = user.roles.includes('agent');
         const isTenant = user.roles.includes('tenant');
         const isHomeowner = user.roles.includes('homeowner');
+        // Agents are a distinct third role with their own portal path (/agent);
+        // landlords keep /landlord. Both portals share the same underlying build.
+        const managerHome = isAgent && !isLandlord ? '/agent' : '/landlord';
 
-        if (isLandlord && !opensTenantPassport(from) && (from === '/' || from === '/dashboard' || from.startsWith('/dashboard/'))) {
-          targetPath = '/landlord';
-        } else if (isTenant && (from === '/' || from === '/landlord' || from.startsWith('/landlord/'))) {
+        if ((isLandlord || isAgent) && !opensTenantPassport(from) && (from === '/' || from === '/dashboard' || from.startsWith('/dashboard/'))) {
+          targetPath = managerHome;
+        } else if (isTenant && (from === '/' || from === '/landlord' || from.startsWith('/landlord/') || from === '/agent' || from.startsWith('/agent/'))) {
           targetPath = '/dashboard';
         } else if (isHomeowner && (from === '/' || from === '/dashboard' || from === '/landlord')) {
           targetPath = '/homeowner/dashboard';

@@ -8,6 +8,19 @@ This file records what each consumed endpoint does. Existing screens keep their 
 
 ## Started in this change
 
+### Agent portal endpoints (backend complete; dashboard/onboarding FE wiring pending)
+
+| Method | Path | Caller | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/agents/onboarding` | agent portal onboarding gate (pending FE wiring) | Server-persisted `onboardingCompleted` plus agency profile, so onboarding survives refreshes and second devices. |
+| PUT | `/api/agents/onboarding` | agent portal onboarding form (pending FE wiring) | Persists the agency profile and marks onboarding complete; alias of `PUT /api/user/company-profile`. |
+| GET | `/api/agents/dashboard-summary` | agent portal dashboard (pending FE wiring) | Live rent/sale property counts, rent book, client count, pending/upcoming viewings, alerts, safety attention, and contracts awaiting action. |
+| POST | `/api/clients/landlords` | `landlordService.createLandlord` (agent role) | Delegates to the agents service: links an existing account (rival agencies are refused) or creates an invited stub; unwraps the returned id. |
+| GET/PUT/DELETE | `/api/clients/landlords/{id}` | `landlordService` (agent role) | Agency-scoped client reads and updates; delete unlinks real accounts and removes only unclaimed stubs. |
+| GET | `/api/landlords/check` | `landlordUserService` | Returns the minimal `{ exists, id, role }` projection; the service synthesizes the role/id used for role-aware viewing notification emails. |
+
+### Property Insights fallback
+
 Property Insights still requests `GET /api/analytics/property/{id}/market-insights` first. That route is not in the v2 API. When it fails, or when it returns no `data`, the screen falls back to the two documented insights routes and maps them onto the same fields the page already renders (median rent, year-on-year change, yield, days to rent, demand index). Portfolio analytics, tenants, contracts, search, and messaging are unchanged.
 
 | Method | Path | Caller | What it does |

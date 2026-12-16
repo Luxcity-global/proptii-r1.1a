@@ -41,6 +41,7 @@ for (let i = 0; i < lines.length; i++) {
 
 // Controllers
 const controllers = [
+  './src/agents/agents.controller.ts',
   './src/controllers/admin-dashboard.controller.ts',
   './src/controllers/alerts.controller.ts',
   './src/controllers/auth.controller.ts',

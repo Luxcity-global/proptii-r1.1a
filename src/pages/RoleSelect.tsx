@@ -24,7 +24,11 @@ const RoleSelect: React.FC = () => {
   React.useEffect(() => {
     if (!isLoading && user?.roleResolved && user.roles && user.roles.length > 0) {
       const primaryRole = user.roles[0];
-      const target = primaryRole === 'landlord' || primaryRole === 'agent' ? '/landlord' : '/dashboard';
+      // Agent is a distinct third role: land on the /agent portal path.
+      const target =
+        primaryRole === 'landlord' ? '/landlord'
+        : primaryRole === 'agent' ? '/agent'
+        : '/dashboard';
       navigate(target, { replace: true });
     }
   }, [user, isLoading, navigate]);
@@ -59,9 +63,11 @@ const RoleSelect: React.FC = () => {
       return;
     }
 
-    navigate(role === 'landlord' || role === 'agent' ? '/landlord' : '/dashboard', {
-      replace: true,
-    });
+    // Agent is a distinct third role: route to the /agent portal path.
+    navigate(
+      role === 'landlord' ? '/landlord' : role === 'agent' ? '/agent' : '/dashboard',
+      { replace: true },
+    );
     setSaving(false);
   };
 
@@ -169,77 +175,6 @@ const RoleSelect: React.FC = () => {
             <span style={S.dot} />
           </div>
 
-          {/* ── Landlord card ───────────────────────────────────────── */}
-          <button
-            disabled={saving}
-            onClick={() => handleSelect('landlord')}
-            onMouseEnter={() => setHovered('landlord')}
-            onMouseLeave={() => setHovered(null)}
-            style={{
-              ...S.roleCard,
-              ...S.landlordCard,
-              ...(hovered === 'landlord' ? S.landlordCardHover : {}),
-              ...(saving ? S.cardDisabled : {}),
-            }}
-            aria-label="I manage properties — landlord"
-          >
-            {/* Badge + CTA row */}
-            <div style={S.cardTopRow}>
-              <span style={{ ...S.badge, ...S.landlordBadge }}>MANAGEMENT · SCALE</span>
-              <span style={{ ...S.ctaPill, ...S.landlordCta }}>
-                {saving ? 'Setting up…' : 'Landlord Dashboard →'}
-              </span>
-            </div>
-
-            {/* Content + photo row */}
-            <div style={S.cardBody}>
-              <div style={S.cardText}>
-                <h2 style={{ ...S.cardHeading, color: '#261A00' }}>Manage assets</h2>
-                <p style={S.cardDesc}>
-                  List properties, handle tenancy applications, collect references,
-                  and manage your portfolio from one dashboard.
-                </p>
-
-                {/* Stats */}
-                <div style={S.statsRow}>
-                  <div style={S.stat}>
-                    <span style={{ ...S.statValue, color: '#9A6000' }}>Enterprise</span>
-                    <span style={S.statLabel}>tools</span>
-                  </div>
-                  <div style={S.stat}>
-                    <span style={{ ...S.statValue, color: '#9A6000' }}>Real-time</span>
-                    <span style={S.statLabel}>analytics</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Property photo */}
-              <div style={S.photoWrap}>
-                <img
-                  src="/images/modern-building.jpg"
-                  alt=""
-                  style={{
-                    ...S.photo,
-                    transform: hovered === 'landlord' ? 'scale(1.04)' : 'scale(1)',
-                  }}
-                  loading="eager"
-                />
-              </div>
-            </div>
-
-            {/* Saving overlay */}
-            {saving && (
-              <div style={S.savingOverlay}>
-                <div style={S.spinnerSmall} />
-              </div>
-            )}
-          </button>
-
-          {/* ── Divider dot ─────────────────────────────────────────── */}
-          <div style={S.dividerDot}>
-            <span style={S.dot} />
-          </div>
-
           {/* ── Agent card ──────────────────────────────────────────── */}
           <button
             disabled={saving}
@@ -311,6 +246,78 @@ const RoleSelect: React.FC = () => {
               </div>
             )}
           </button>
+
+          {/* ── Divider dot ─────────────────────────────────────────── */}
+          <div style={S.dividerDot}>
+            <span style={S.dot} />
+          </div>
+
+          {/* ── Landlord card ───────────────────────────────────────── */}
+          <button
+            disabled={saving}
+            onClick={() => handleSelect('landlord')}
+            onMouseEnter={() => setHovered('landlord')}
+            onMouseLeave={() => setHovered(null)}
+            style={{
+              ...S.roleCard,
+              ...S.landlordCard,
+              ...(hovered === 'landlord' ? S.landlordCardHover : {}),
+              ...(saving ? S.cardDisabled : {}),
+            }}
+            aria-label="I manage properties — landlord"
+          >
+            {/* Badge + CTA row */}
+            <div style={S.cardTopRow}>
+              <span style={{ ...S.badge, ...S.landlordBadge }}>MANAGEMENT · SCALE</span>
+              <span style={{ ...S.ctaPill, ...S.landlordCta }}>
+                {saving ? 'Setting up…' : 'Landlord Dashboard →'}
+              </span>
+            </div>
+
+            {/* Content + photo row */}
+            <div style={S.cardBody}>
+              <div style={S.cardText}>
+                <h2 style={{ ...S.cardHeading, color: '#261A00' }}>Manage assets</h2>
+                <p style={S.cardDesc}>
+                  List properties, handle tenancy applications, collect references,
+                  and manage your portfolio from one dashboard.
+                </p>
+
+                {/* Stats */}
+                <div style={S.statsRow}>
+                  <div style={S.stat}>
+                    <span style={{ ...S.statValue, color: '#9A6000' }}>Enterprise</span>
+                    <span style={S.statLabel}>tools</span>
+                  </div>
+                  <div style={S.stat}>
+                    <span style={{ ...S.statValue, color: '#9A6000' }}>Real-time</span>
+                    <span style={S.statLabel}>analytics</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Property photo */}
+              <div style={S.photoWrap}>
+                <img
+                  src="/images/modern-building.jpg"
+                  alt=""
+                  style={{
+                    ...S.photo,
+                    transform: hovered === 'landlord' ? 'scale(1.04)' : 'scale(1)',
+                  }}
+                  loading="eager"
+                />
+              </div>
+            </div>
+
+            {/* Saving overlay */}
+            {saving && (
+              <div style={S.savingOverlay}>
+                <div style={S.spinnerSmall} />
+              </div>
+            )}
+          </button>
+
         </div>
 
         {/* ── Footer note ─────────────────────────────────────────────── */}

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { LandlordsController } from './landlords.controller';
 import { LandlordsService } from '../services/landlords.service';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('Section 7: Landlords & Clients Landlords Endpoints', () => {
   let controller: LandlordsController;
@@ -57,6 +57,24 @@ describe('Section 7: Landlords & Clients Landlords Endpoints', () => {
     expect(res.id).toBe('ll-client-1');
   });
 
+  it('[POST /clients/landlords] delegates to AgentsLandlordsService when email is provided by an agent', async () => {
+    const agentsLandlordsService = {
+      addManagedLandlord: vi.fn().mockResolvedValue({ status: 'linked', id: 'll-existing' }),
+    };
+    const bridgedController = new LandlordsController(service, agentsLandlordsService as any);
+    const agentReq = { user: { uid: 'agent-99', role: 'agent' } };
+    const res = await bridgedController.createClientLandlord(
+      { email: 'owner@proptii.co', name: 'Owner', companyName: 'Owner Ltd' },
+      agentReq,
+    );
+    expect(agentsLandlordsService.addManagedLandlord).toHaveBeenCalledWith(
+      'agent-99',
+      { email: 'owner@proptii.co', name: 'Owner', phone: undefined, company: 'Owner Ltd', notes: undefined },
+      { sendEmail: false },
+    );
+    expect(res.id).toBe('ll-existing');
+  });
+
   it('[GET /clients/landlords/:id] returns single landlord by ID', async () => {
     service.getLandlordById.mockResolvedValue({ id: 'll-1', name: 'John Doe' });
     const res = await controller.getClientLandlordById('ll-1');
@@ -98,6 +116,41 @@ describe('Section 7: Landlords & Clients Landlords Endpoints', () => {
     expect(res.name).toBe('Self Landlord');
   });
 
+  it('[GET /clients/landlords/:id] allows agent to view a landlord managed via agencyId or managedByAgentId', async () => {
+    service.getLandlordById.mockResolvedValueOnce({
+      success: true,
+      user: { id: 'll-1', name: 'Managed One', agencyId: 'agent-99' },
+    });
+    const agentReq = { user: { uid: 'agent-99', role: 'agent' } };
+    const res1 = await controller.getClientLandlordById('ll-1', agentReq);
+    expect((res1 as any).user.name).toBe('Managed One');
+
+    service.getLandlordById.mockResolvedValueOnce({
+      success: true,
+      user: { id: 'll-2', name: 'Managed Two', managedByAgentId: 'agent-99' },
+    });
+    const res2 = await controller.getClientLandlordById('ll-2', agentReq);
+    expect((res2 as any).user.name).toBe('Managed Two');
+  });
+
+  it('[GET /clients/landlords/:id] blocks agent from reading another agency landlord record', async () => {
+    service.getLandlordById.mockResolvedValue({
+      success: true,
+      user: { id: 'll-foreign', name: 'Other Agency Landlord', agencyId: 'agent-other' },
+    });
+    const agentReq = { user: { uid: 'agent-99', role: 'agent' } };
+    await expect(
+      controller.getClientLandlordById('ll-foreign', agentReq),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('[GET /clients/landlords/:id] blocks tenant from reading a landlord record', async () => {
+    const tenantReq = { user: { uid: 'tenant-1', role: 'tenant' } };
+    await expect(
+      controller.getClientLandlordById('ll-victim', tenantReq),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
   it('[POST /landlords/register] links landlord profile to authenticated caller UID and email', async () => {
     service.registerLandlord.mockResolvedValue({ success: true, id: 'll-new' });
     const authReq = { user: { uid: 'auth-user-123', email: 'registered@proptii.co' } };
@@ -127,5 +180,62 @@ describe('Section 7: Landlords & Clients Landlords Endpoints', () => {
     const res = await controller.deleteClientLandlord('ll-1', authReq);
     expect(service.deleteLandlord).toHaveBeenCalledWith('ll-1', 'agent-owner-1');
     expect(res.success).toBe(true);
+  });
+});
+
+describe('LandlordsService agency scoping & error semantics', () => {
+  it('getAllLandlords(agencyId) merges agencyId and managedByAgentId records without duplicates', async () => {
+    const mockUsers = new Map<string, any>([
+      ['ll-1', { id: 'll-1', role: 'landlord', agencyId: 'agent-1', email: 'one@proptii.co' }],
+      ['ll-2', { id: 'll-2', role: 'landlord', managedByAgentId: 'agent-1', email: 'two@proptii.co' }],
+      ['t-1', { id: 't-1', role: 'tenant', agencyId: 'agent-1', email: 'tenant@proptii.co' }],
+    ]);
+    const mockCol = {
+      where: (field: string, _op: string, value: string) => ({
+        limit: () => ({
+          get: async () => ({
+            docs: Array.from(mockUsers.entries())
+              .filter(([, data]) => data[field] === value)
+              .map(([id, data]) => ({ id, data: () => data })),
+          }),
+        }),
+      }),
+    };
+    const svc = new LandlordsService();
+    vi.spyOn(svc as any, 'usersCol', 'get').mockReturnValue(mockCol);
+
+    const res = await svc.getAllLandlords('agent-1');
+    expect(res.users.map((u: any) => u.id)).toEqual(['ll-1', 'll-2']);
+  });
+
+  it('updateLandlord and deleteLandlord allow managedByAgentId and throw Forbidden/NotFound', async () => {
+    const store = new Map<string, any>([
+      ['ll-managed', { id: 'll-managed', managedByAgentId: 'agent-1', email: 'll@proptii.co' }],
+    ]);
+    const mockCol = {
+      doc: (id: string) => ({
+        get: async () => ({
+          exists: store.has(id),
+          data: () => store.get(id),
+        }),
+        set: async (patch: any) => {
+          store.set(id, { ...store.get(id), ...patch });
+        },
+        delete: async () => {
+          store.delete(id);
+        },
+      }),
+    };
+    const svc = new LandlordsService();
+    vi.spyOn(svc as any, 'usersCol', 'get').mockReturnValue(mockCol);
+
+    await expect(svc.updateLandlord('missing-id', 'agent-1', { name: 'X' })).rejects.toThrow(NotFoundException);
+    await expect(svc.updateLandlord('ll-managed', 'agent-other', { name: 'X' })).rejects.toThrow(ForbiddenException);
+    await expect(svc.updateLandlord('ll-managed', 'agent-1', { name: 'Updated' })).resolves.toEqual({ success: true });
+    expect(store.get('ll-managed')?.name).toBe('Updated');
+
+    await expect(svc.deleteLandlord('ll-managed', 'agent-other')).rejects.toThrow(ForbiddenException);
+    await expect(svc.deleteLandlord('ll-managed', 'agent-1')).resolves.toEqual({ success: true, unlinked: false });
+    expect(store.has('ll-managed')).toBe(false);
   });
 });

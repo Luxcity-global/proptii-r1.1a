@@ -55,13 +55,23 @@ export class AuthController {
   async getMe(@Req() req: any) {
     const user = req.user;
     let role = user.role;
-    if (!role && admin.apps.length) {
+    let onboardingInfo: Record<string, any> = {};
+    if (admin.apps.length) {
       try {
         const db = admin.firestore();
         const uDoc = await db.collection('users').doc(user.uid).get();
         if (uDoc.exists) {
           const u = uDoc.data();
-          role = u?.role || u?.primaryRole || (Array.isArray(u?.roles) && u.roles.length > 0 ? u.roles[0] : null);
+          if (!role) {
+            role = u?.role || u?.primaryRole || (Array.isArray(u?.roles) && u.roles.length > 0 ? u.roles[0] : null);
+          }
+          onboardingInfo = {
+            onboardingCompleted: Boolean(u?.onboardingCompleted),
+            ...(u?.companyName ? { companyName: u.companyName } : {}),
+            ...(u?.operatingTrack ? { operatingTrack: u.operatingTrack } : {}),
+          };
+        } else {
+          onboardingInfo = { onboardingCompleted: false };
         }
         if (!role) {
           const tSnap = await db.collection('tenants').where('authUid', '==', user.uid).limit(1).get();
@@ -78,6 +88,7 @@ export class AuthController {
       uid: user.uid,
       email: user.email,
       role: role || null,
+      ...onboardingInfo,
     };
   }
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { HealthController } from './health.controller';
 import { FlagsController } from './flags.controller';
 import { AuthController } from './auth.controller';
@@ -55,6 +55,10 @@ describe('Section 1 & 2: Health, Runtime Flags & Auth Endpoints', () => {
       authController = new AuthController({ recordAttribution: async () => null } as any);
     });
 
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('[GET /auth/me & POST /auth/me] returns current user identity and role', async () => {
       const req = {
         user: {
@@ -85,6 +89,32 @@ describe('Section 1 & 2: Health, Runtime Flags & Auth Endpoints', () => {
         uid: 'new-user',
         email: 'new@proptii.co',
         role: null,
+      });
+    });
+
+    it('[GET /auth/me] returns server onboarding status and company metadata when user doc exists', async () => {
+      vi.spyOn(admin, 'apps', 'get').mockReturnValue([{ name: 'test-app' }] as any);
+      const getMock = vi.fn().mockResolvedValue({
+        exists: true,
+        data: () => ({
+          role: 'agent',
+          onboardingCompleted: true,
+          companyName: 'Bennett & Co Lettings',
+          operatingTrack: 'rent',
+        }),
+      });
+      const docMock = vi.fn().mockReturnValue({ get: getMock });
+      const colMock = vi.fn().mockReturnValue({ doc: docMock });
+      vi.spyOn(admin, 'firestore').mockReturnValue({ collection: colMock } as any);
+
+      const me = await authController.getMe({ user: { uid: 'agent-1', email: 'agent@proptii.co' } });
+      expect(me).toEqual({
+        uid: 'agent-1',
+        email: 'agent@proptii.co',
+        role: 'agent',
+        onboardingCompleted: true,
+        companyName: 'Bennett & Co Lettings',
+        operatingTrack: 'rent',
       });
     });
 

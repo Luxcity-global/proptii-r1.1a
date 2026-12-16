@@ -18,9 +18,10 @@ import { GdprPurgeService } from '../../services/gdpr-purge.service';
 import { LeadsModule } from '../../leads/leads.module';
 import { AuthModule } from '../auth/auth.module';
 import { BillingModule } from '../billing/billing.module';
+import { AgentsModule } from '../../agents/agents.module';
 
 @Module({
-  imports: [LeadsModule, AuthModule, forwardRef(() => BillingModule)],
+  imports: [LeadsModule, AuthModule, forwardRef(() => BillingModule), AgentsModule],
   controllers: [
     HealthController,
     AdminDashboardController,

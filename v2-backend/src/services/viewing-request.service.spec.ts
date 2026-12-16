@@ -16,6 +16,9 @@ const h = vi.hoisted(() => {
     field.split('.').reduce((current, key) => current?.[key], data);
   const refFor = (col: string, id: string) => ({
     path: `${col}/${id}`,
+    set: async (data: Record<string, any>) => {
+      bucket(col).set(id, { ...data });
+    },
     update: async (patch: Record<string, any>) => {
       const current = bucket(col).get(id);
       if (!current) throw new Error(`missing ${col}/${id}`);
@@ -176,5 +179,79 @@ describe('ViewingRequestService delete', () => {
 
     const res = await service.updateViewingStatus('viewing-app-3', landlord.uid, 'confirmed', undefined, landlord);
     expect(res.status).toBe('confirmed');
+  });
+});
+
+describe('ViewingRequestService agent-managed property scoping', () => {
+  const service = new ViewingRequestService();
+  const agent = { uid: 'agent-99', email: 'agency@proptii.co', role: 'agent' };
+  const otherAgent = { uid: 'agent-other', email: 'other@proptii.co', role: 'agent' };
+
+  beforeEach(() => {
+    h.docs.clear();
+  });
+
+  it('lists and authorizes viewings on agent-managed landlord stock via agencyId/createdByAgentId', async () => {
+    h.bucket('properties').set('prop-managed-1', {
+      id: 'prop-managed-1',
+      userId: 'landlord_stub_1',
+      landlordId: 'landlord_stub_1',
+      ownerEmail: 'owner@proptii.co',
+      agentId: agent.uid,
+      agencyId: agent.uid,
+      createdByAgentId: agent.uid,
+      createdByAgentEmail: agent.email,
+      address: '22 Baker Street',
+    });
+    h.bucket('viewings').set('viewing-managed-1', {
+      id: 'viewing-managed-1',
+      propertyId: 'prop-managed-1',
+      tenantId: 'tenant-1',
+      tenantEmail: 'tenant1@proptii.co',
+      status: 'pending',
+      propertyTitle: '22 Baker Street',
+      createdAt: '2026-12-16T10:00:00.000Z',
+    });
+
+    const list = await service.getViewingRequests(agent.uid, 'agent', agent.email);
+    expect(list.map((v) => v.id)).toContain('viewing-managed-1');
+
+    const confirmed = await service.updateViewingStatus('viewing-managed-1', agent.uid, 'approved', undefined, agent);
+    expect(confirmed.status).toBe('confirmed');
+
+    const declined = await service.updateViewingStatus('viewing-managed-1', agent.uid, 'declined', undefined, agent);
+    expect(declined.status).toBe('cancelled');
+
+    await expect(
+      service.updateViewingStatus('viewing-managed-1', otherAgent.uid, 'confirmed', undefined, otherAgent),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('stamps agent attribution from properties/{propertyId} when tenant books from search', async () => {
+    h.bucket('properties').set('prop-search-1', {
+      id: 'prop-search-1',
+      userId: 'landlord_stub_2',
+      landlordId: 'landlord_stub_2',
+      ownerEmail: 'll2@proptii.co',
+      agentId: agent.uid,
+      agencyId: agent.uid,
+      createdByAgentId: agent.uid,
+      createdByAgentEmail: agent.email,
+      address: '9 King Street',
+      price: 1500,
+    });
+
+    const created = await service.createViewing('tenant-7', 'tenant7@proptii.co', {
+      propertyId: 'prop-search-1',
+      landlordId: 'landlord_stub_2',
+      requestedDate: '2026-12-20',
+      requestedTime: '11:00',
+    } as any);
+
+    expect(created.agentId).toBe(agent.uid);
+    expect(created.agencyId).toBe(agent.uid);
+    expect(created.agentEmail).toBe(agent.email);
+    expect(created.landlordId).toBe('landlord_stub_2');
+    expect(created.landlordEmail).toBe('ll2@proptii.co');
   });
 });

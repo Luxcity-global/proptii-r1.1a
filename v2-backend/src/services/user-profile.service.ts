@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as admin from 'firebase-admin';
+import { ServiceUnavailableException } from '@nestjs/common';
 import { serializeUserDates } from '../utils/firestore-date';
+import { CompanyProfileDto } from '../dto/user-profile.dto';
 
 @Injectable()
 export class UserProfileService {
@@ -25,20 +27,66 @@ export class UserProfileService {
     return db ? db.collection('reviews') : null;
   }
 
-  async getProfile(uid: string): Promise<Record<string, any>> {
+  async getProfile(uid: string, fallbackRole?: string): Promise<Record<string, any>> {
     const col = this.usersCol;
-    if (!col) return { uid, role: 'tenant' };
+    if (!col) return { uid, role: fallbackRole || 'tenant', onboardingCompleted: false };
 
     try {
       const doc = await col.doc(uid).get();
       if (!doc.exists) {
-        return { uid, role: 'tenant' };
+        return { uid, role: fallbackRole || 'tenant', onboardingCompleted: false };
       }
-      return { uid: doc.id, ...doc.data() };
+      const data: any = doc.data() || {};
+      return {
+        uid: doc.id,
+        ...data,
+        onboardingCompleted: Boolean(data.onboardingCompleted),
+      };
     } catch (err: any) {
       this.logger.warn(`Failed to get user profile for ${uid}: ${err?.message || err}`);
-      return { uid, role: 'tenant' };
+      throw new ServiceUnavailableException('Failed to load the user profile');
     }
+  }
+
+  async saveCompanyOnboarding(
+    uid: string,
+    dto: CompanyProfileDto,
+    caller?: { email?: string; role?: string },
+  ): Promise<Record<string, any>> {
+    const { onboardingCompleted, ...profileFields } = dto || {};
+    const companyName = String(profileFields.companyName || profileFields.agencyName || '').trim();
+    const shouldComplete = onboardingCompleted !== false && companyName.length > 0;
+
+    const patch: Record<string, any> = {
+      companyProfile: {
+        ...profileFields,
+        ...(companyName ? { companyName } : {}),
+      },
+    };
+    if (companyName) patch.companyName = companyName;
+    if (profileFields.companyNumber) patch.companyNumber = profileFields.companyNumber;
+    if (profileFields.branchCity) patch.branchCity = profileFields.branchCity;
+    if (profileFields.logo) patch.logo = profileFields.logo;
+    if (profileFields.operatingTrack) patch.operatingTrack = profileFields.operatingTrack;
+    if (typeof profileFields.rentalManagementFeePct === 'number') {
+      patch.rentalManagementFeePct = profileFields.rentalManagementFeePct;
+    }
+    if (typeof profileFields.singleAgentSaleFeePct === 'number') {
+      patch.singleAgentSaleFeePct = profileFields.singleAgentSaleFeePct;
+    }
+    if (typeof profileFields.multiAgentSaleFeePct === 'number') {
+      patch.multiAgentSaleFeePct = profileFields.multiAgentSaleFeePct;
+    }
+    if (caller?.email) patch.email = String(caller.email).toLowerCase().trim();
+    if (caller?.role) patch.role = caller.role;
+    if (shouldComplete) {
+      patch.onboardingCompleted = true;
+      patch.onboardingCompletedAt = new Date().toISOString();
+    } else if (onboardingCompleted === false) {
+      patch.onboardingCompleted = false;
+    }
+
+    return this.updateProfile(uid, patch);
   }
 
   async updateProfile(uid: string, profileData: any) {
@@ -49,13 +97,16 @@ export class UserProfileService {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     };
 
-    if (!col) return payload;
+    if (!col) {
+      throw new ServiceUnavailableException('Database service is currently unavailable — profile was not saved');
+    }
 
     try {
       await col.doc(uid).set(payload, { merge: true });
       return payload;
-    } catch {
-      return payload;
+    } catch (err: any) {
+      this.logger.warn(`Failed to save user profile for ${uid}: ${err?.message || err}`);
+      throw new ServiceUnavailableException('Failed to save the user profile — onboarding state was not persisted');
     }
   }
 

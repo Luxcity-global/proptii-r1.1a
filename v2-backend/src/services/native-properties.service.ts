@@ -81,6 +81,10 @@ function isPropertyAuthorized(existing: any, userId?: string, userEmail?: string
     if (existing.userId && String(existing.userId).trim() === uid) return true;
     if (existing.landlordId && String(existing.landlordId).trim() === uid) return true;
     if (existing.ownerId && String(existing.ownerId).trim() === uid) return true;
+    // Agent-managed listings — the agency keeps write access to the portfolio
+    if (existing.agentId && String(existing.agentId).trim() === uid) return true;
+    if (existing.agencyId && String(existing.agencyId).trim() === uid) return true;
+    if (existing.createdByAgentId && String(existing.createdByAgentId).trim() === uid) return true;
   }
 
   // 2. Direct Email matching across all potential email/user fields
@@ -92,6 +96,8 @@ function isPropertyAuthorized(existing: any, userId?: string, userEmail?: string
       existing.userEmail,
       existing.userId,     // often saved as email
       existing.landlordId, // often saved as email
+      existing.agentEmail,
+      existing.createdByAgentEmail, // agency-side creator of imported listings
     ]
       .filter(Boolean)
       .map(e => String(e).trim().toLowerCase());
@@ -159,6 +165,7 @@ export class NativePropertiesService {
     documentsHint?: any[],
     nextVisibility?: string | null,
     previousVisibility?: string | null,
+    propertyHint?: Record<string, any>,
   ) {
     if (
       !this.readyToPublish.wouldBecomeSearchable(
@@ -171,7 +178,7 @@ export class NativePropertiesService {
       return;
     }
 
-    const result = await this.readyToPublish.check(landlordId, propertyId, documentsHint);
+    const result = await this.readyToPublish.check(landlordId, propertyId, documentsHint, propertyHint);
     if (result.ok) return;
 
     throw new BadRequestException({
@@ -299,12 +306,19 @@ export class NativePropertiesService {
       const docMap = new Map<string, any>();
 
       if (userId) {
-        const [s1, s2] = await Promise.all([
+        const [s1, s2, s8, s9, s10] = await Promise.all([
           col.where('userId', '==', userId).get().catch(() => ({ docs: [] })),
           col.where('landlordId', '==', userId).get().catch(() => ({ docs: [] })),
+          // Agent-managed portfolios — listings created on behalf of client landlords
+          col.where('agentId', '==', userId).get().catch(() => ({ docs: [] })),
+          col.where('agencyId', '==', userId).get().catch(() => ({ docs: [] })),
+          col.where('createdByAgentId', '==', userId).get().catch(() => ({ docs: [] })),
         ]);
         s1.docs.forEach((doc: any) => docMap.set(doc.id, { id: doc.id, ...doc.data() }));
         s2.docs.forEach((doc: any) => docMap.set(doc.id, { id: doc.id, ...doc.data() }));
+        s8.docs.forEach((doc: any) => docMap.set(doc.id, { id: doc.id, ...doc.data() }));
+        s9.docs.forEach((doc: any) => docMap.set(doc.id, { id: doc.id, ...doc.data() }));
+        s10.docs.forEach((doc: any) => docMap.set(doc.id, { id: doc.id, ...doc.data() }));
       }
 
       if (email) {
@@ -364,6 +378,7 @@ export class NativePropertiesService {
         data?.documents,
         listingVisibility,
         undefined,
+        data,
       );
 
       const docRef = col.doc();
@@ -509,6 +524,7 @@ export class NativePropertiesService {
       cleanedData.documents ?? existing?.documents,
       nextVisibility,
       existing?.listingVisibility,
+      { ...(existing || {}), ...cleanedData },
     );
 
     // Keep match key fresh on address/postcode edits; re-check duplicates for newcomers.

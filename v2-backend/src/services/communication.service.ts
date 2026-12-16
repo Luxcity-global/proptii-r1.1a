@@ -447,7 +447,10 @@ export class CommunicationService {
               lastMessageAt: timestamp,
               lastMessagePreview: (message.body || '').substring(0, 80),
               [recipientField]: admin.firestore.FieldValue.increment(1),
-              reminderCount: 0,
+              // reminderCount is intentionally NOT reset here — it is only reset
+              // when the recipient reads the messages (in markRead / markConversationRead).
+              // Resetting on send allowed the reminder cap to be bypassed indefinitely
+              // in active threads where the recipient never reads.
             },
             { merge: true }
           );
@@ -559,6 +562,7 @@ export class CommunicationService {
 
     let recipientEmail = '';
     let recipientName = '';
+    let recipientRole: string | null = recipientId === conv.landlordId ? 'landlord' : 'tenant';
     
     if (isGuest && conv.guestEmail) {
       recipientEmail = conv.guestEmail;
@@ -567,6 +571,7 @@ export class CommunicationService {
       const profile = await this.userProfileService.getProfile(recipientId);
       recipientEmail = profile?.email || '';
       recipientName = profile?.name || profile?.displayName || (recipientId === conv.landlordId ? 'Landlord' : (conv.tenantName || 'Tenant'));
+      recipientRole = profile?.role || profile?.primaryRole || recipientRole;
     }
 
     if (recipientEmail) {
@@ -579,6 +584,7 @@ export class CommunicationService {
         isGuest,
         isGuest ? conv.guestToken : undefined,
         (message.body || '').substring(0, 200), // Pass preview to email
+        recipientRole,
       );
 
       // Record the notification timestamp to prevent duplicates within 10 minutes
@@ -620,16 +626,22 @@ export class CommunicationService {
           if (!msg.readAt) {
             await col.doc(messageId).set({ readAt: new Date().toISOString() }, { merge: true });
 
-            // Decrement the stored unread counter for the reading user
+            // Decrement the stored unread counter for the reading user.
+            // When the counter reaches zero, also clear the reminder state so
+            // the next new message starts a fresh reminder cycle.
             if (userId && convData && conversationId) {
               const counterField = convData.tenantId === userId ? 'unreadForTenant' : 'unreadForLandlord';
-              // Decrement but never below 0
               const current = convData[counterField] ?? 0;
               if (current > 0) {
-                await this.conversationsCol!.doc(conversationId).set(
-                  { [counterField]: admin.firestore.FieldValue.increment(-1) },
-                  { merge: true }
-                );
+                const newCount = current - 1;
+                const patch: Record<string, any> = newCount === 0
+                  ? {
+                      [counterField]: 0,
+                      lastNotifiedAt: null,
+                      reminderCount: 0,
+                    }
+                  : { [counterField]: admin.firestore.FieldValue.increment(-1) };
+                await this.conversationsCol!.doc(conversationId).set(patch, { merge: true });
               }
             }
           }
@@ -645,6 +657,61 @@ export class CommunicationService {
       }
     }
     return { data: { success: true, conversationId, senderId } };
+  }
+
+  /**
+   * Marks every unread message in a conversation as read for the calling user
+   * and atomically resets the unread counter, reminder count, and lastNotifiedAt
+   * in a single Firestore write, eliminating the race window that exists when
+   * marking messages individually.
+   */
+  async markConversationRead(conversationId: string, userId: string): Promise<{ data: { success: boolean; markedCount: number } }> {
+    const col = this.messagesCol;
+    const convCol = this.conversationsCol;
+    if (!col || !convCol) return { data: { success: false, markedCount: 0 } };
+
+    // Verify the caller is a participant
+    const convSnap = await convCol.doc(conversationId).get();
+    if (!convSnap.exists) {
+      throw new NotFoundException(`Conversation ${conversationId} not found`);
+    }
+    const convData = convSnap.data()!;
+    if (convData.tenantId !== userId && convData.landlordId !== userId) {
+      throw new ForbiddenException('You are not authorized to modify this conversation');
+    }
+
+    // Find all unread messages not sent by the caller
+    const unreadSnap = await col
+      .where('conversationId', '==', conversationId)
+      .where('readAt', '==', null)
+      .get();
+
+    const unreadByOthers = unreadSnap.docs.filter(d => {
+      const msg = d.data();
+      return !msg.readAt && msg.senderId !== userId && msg.isDeleted !== true;
+    });
+
+    if (unreadByOthers.length > 0) {
+      const readAt = new Date().toISOString();
+      const batch = this.db!.batch();
+      for (const msgDoc of unreadByOthers) {
+        batch.set(msgDoc.ref, { readAt }, { merge: true });
+      }
+      await batch.commit();
+    }
+
+    // Atomically zero out the counter, reminder count, and lastNotifiedAt
+    const counterField = convData.tenantId === userId ? 'unreadForTenant' : 'unreadForLandlord';
+    await convCol.doc(conversationId).set(
+      {
+        [counterField]: 0,
+        lastNotifiedAt: null,
+        reminderCount: 0,
+      },
+      { merge: true },
+    );
+
+    return { data: { success: true, markedCount: unreadByOthers.length } };
   }
 
   /**

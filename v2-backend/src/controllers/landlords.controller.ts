@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { LandlordsService } from '../services/landlords.service';
+import { AgentsLandlordsService } from '../agents/agents-landlords.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
@@ -8,7 +9,10 @@ import { Roles } from '../decorators/roles.decorator';
 @ApiTags('Landlords')
 @Controller()
 export class LandlordsController {
-  constructor(private readonly landlordsService: LandlordsService) {}
+  constructor(
+    private readonly landlordsService: LandlordsService,
+    @Optional() private readonly agentsLandlordsService?: AgentsLandlordsService,
+  ) {}
 
   /** GET /api/landlords — list landlords scoped to agency/caller */
   @Get('landlords')
@@ -77,8 +81,22 @@ export class LandlordsController {
   @ApiOperation({ summary: 'Create a new landlord record under agency management' })
   @ApiResponse({ status: 201, description: 'Landlord created' })
   async createClientLandlord(@Body() body: any, @Req() req?: any) {
+    if (this.agentsLandlordsService && req?.user?.uid && body?.email) {
+      const outcome = await this.agentsLandlordsService.addManagedLandlord(
+        req.user.uid,
+        {
+          email: body.email,
+          name: body.name,
+          phone: body.phone,
+          company: body.company || body.companyName,
+          notes: body.notes,
+        },
+        { sendEmail: body.sendInvite === true },
+      );
+      return { success: true, ...outcome };
+    }
     const payload = req?.user?.uid
-      ? { ...body, agencyId: req.user.uid, createdBy: req.user.uid }
+      ? { ...body, agencyId: req.user.uid, managedByAgentId: req.user.uid, createdBy: req.user.uid }
       : body;
     const result = await this.landlordsService.registerLandlord(payload);
     return { ...result, id: result.id };
@@ -95,10 +113,26 @@ export class LandlordsController {
     const callerId = req?.user?.uid;
     const role = req?.user?.role;
     const isAdmin = role === 'admin' || req?.user?.admin === true;
-    if (callerId && role === 'landlord' && callerId !== id && !isAdmin) {
+    if (callerId && !isAdmin && role !== 'agent' && callerId !== id) {
       throw new ForbiddenException('Access denied to landlord record');
     }
-    return this.landlordsService.getLandlordById(id);
+    const fetched: any = await this.landlordsService.getLandlordById(id);
+    const wrapped = fetched && typeof fetched === 'object' && 'user' in fetched;
+    const record = wrapped ? fetched.user : fetched;
+    if (!record) {
+      throw new NotFoundException('Landlord record not found');
+    }
+    if (callerId && !isAdmin && role === 'agent') {
+      const isManaged =
+        record.id === callerId ||
+        record.userId === callerId ||
+        record.agencyId === callerId ||
+        record.managedByAgentId === callerId;
+      if (!isManaged) {
+        throw new ForbiddenException('Access denied to landlord record');
+      }
+    }
+    return wrapped ? { success: true, user: record } : record;
   }
 
   /** PUT /api/clients/landlords/:id — update landlord */

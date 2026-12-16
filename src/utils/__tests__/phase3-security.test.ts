@@ -58,4 +58,24 @@ describe('Phase 3 security & reliability invariants', () => {
     expect(htmlUser).not.toContain('<svg');
     expect(htmlUser).toContain('&lt;svg');
   });
+
+  it('routes agent viewing email links to /agent/viewings and landlord links to /landlord/viewings', () => {
+    const htmlAgent = generateAgentEmailTemplate({
+      property: { street: '10 High St', agent: { name: 'Jane', email: 'jane@agency.co' } } as any,
+      viewing: { date: '2026-12-20T10:00:00Z', time: '10:30' } as any,
+      user: { name: 'Tenant', email: 't@example.com' },
+      recipientRole: 'agent',
+    });
+    expect(htmlAgent).toContain('/agent/viewings');
+    expect(htmlAgent).toContain('/agent-onboarding');
+    expect(htmlAgent).not.toContain('/landlord/viewings');
+
+    const htmlLandlord = generateAgentEmailTemplate({
+      property: { street: '10 High St', agent: { name: 'John', email: 'john@owner.co' } } as any,
+      viewing: { date: '2026-12-20T10:00:00Z', time: '10:30' } as any,
+      user: { name: 'Tenant', email: 't@example.com' },
+      recipientRole: 'landlord',
+    });
+    expect(htmlLandlord).toContain('/landlord/viewings');
+  });
 });

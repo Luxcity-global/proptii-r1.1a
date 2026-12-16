@@ -144,7 +144,7 @@ const DedicatedSignupPage: React.FC = () => {
       return;
     }
 
-    // Direct role-based dashboard landing
+    // Direct role-based dashboard landing — agents get their own portal path.
     hasHandledAuthRedirect.current = true;
     const hasRole = user?.roles && user.roles.length > 0;
     if (!hasRole) {
@@ -152,11 +152,11 @@ const DedicatedSignupPage: React.FC = () => {
       return;
     }
 
-    const isLandlordOrAgent =
-      user.roles.includes('landlord') ||
-      user.roles.includes('agent');
-
-    const targetDashboard = isLandlordOrAgent ? '/landlord' : '/dashboard';
+    const primaryRole = user.roles[0];
+    const targetDashboard =
+      primaryRole === 'landlord' ? '/landlord'
+      : primaryRole === 'agent' ? '/agent'
+      : '/dashboard';
     navigate(targetDashboard, { replace: true });
   }, [isLoading, isAuthenticated, planId, cycle, navigate, searchParams, user?.roles, isFromCampaign]);
 

@@ -16,8 +16,10 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { UserProfileService } from '../services/user-profile.service';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
+import { RolesGuard } from '../guards/roles.guard';
+import { Roles } from '../decorators/roles.decorator';
 import { assertAdminAccess, hasVerifiedAdminAccess } from '../guards/admin.guard';
-import { sanitizeUserProfileUpdate, UpdateUserProfileDto } from '../dto/user-profile.dto';
+import { CompanyProfileDto, sanitizeUserProfileUpdate, UpdateUserProfileDto } from '../dto/user-profile.dto';
 
 @ApiTags('Users')
 @Controller()
@@ -42,7 +44,9 @@ export class UserProfileController {
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'Own user profile document' })
   async getOwnProfile(@Req() req: any) {
-    return this.userProfileService.getProfile(req.user.uid);
+    return req.user.role
+      ? this.userProfileService.getProfile(req.user.uid, req.user.role)
+      : this.userProfileService.getProfile(req.user.uid);
   }
 
   /** GET /api/users/check?email= — registration flag for the contract send tab. Does not return the user record. */
@@ -87,14 +91,18 @@ export class UserProfileController {
     return this.userProfileService.updateProfile(req.user.uid, safeBody);
   }
 
-  /** PUT /api/user/company-profile — save company profile nested inside user document */
+  /** PUT /api/user/company-profile — save company profile & agency onboarding state inside user document */
   @Put('user/company-profile')
-  @UseGuards(FirebaseAuthGuard)
+  @UseGuards(FirebaseAuthGuard, RolesGuard)
+  @Roles('agent', 'landlord', 'homeowner')
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Save or update company profile for the authenticated landlord/agent' })
   @ApiResponse({ status: 200, description: 'Company profile saved' })
-  async updateCompanyProfile(@Req() req: any, @Body() body: any) {
-    return this.userProfileService.updateProfile(req.user.uid, { companyProfile: body });
+  async updateCompanyProfile(@Req() req: any, @Body() body: CompanyProfileDto) {
+    return this.userProfileService.saveCompanyOnboarding(req.user.uid, body, {
+      email: req.user?.email,
+      role: req.user?.role,
+    });
   }
 
   /** GET /api/users/me/verification — C1 account-level soft verification status */

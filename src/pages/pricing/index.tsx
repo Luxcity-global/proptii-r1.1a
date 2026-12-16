@@ -94,8 +94,11 @@ const PricingPage: React.FC<PricingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const isLandlordOrAgent = user?.roles?.includes('landlord') || user?.roles?.includes('agent');
-                    navigate(isLandlordOrAgent ? '/landlord' : '/dashboard');
+                    const managerHome =
+                      user?.roles?.includes('landlord') ? '/landlord'
+                      : user?.roles?.includes('agent') ? '/agent'
+                      : null;
+                    navigate(managerHome ?? '/dashboard');
                   }}
                   style={{
                     background: 'none',

@@ -55,12 +55,18 @@ export function persistAccountType(type: AccountType, email?: string | null): vo
   }
 }
 
+/**
+ * Post-auth landing path for property-manager roles.
+ * Agents get their own `/agent` portal path; landlords keep `/landlord`.
+ * Both are served by the shared landlord/agent portal build.
+ */
 export function landlordDashboardPath(role?: StoredUserRole): string {
-  if (role === 'agent' || role === 'landlord') {
-    return `/landlord?role=${role}`;
-  }
+  if (role === 'agent') return '/agent';
   return '/landlord';
 }
+
+/** Role-aware alias — preferred name for new call sites. */
+export const managerDashboardPath = landlordDashboardPath;
 
 export const PENDING_POST_AUTH_KEY = 'proptii_pending_post_auth';
 

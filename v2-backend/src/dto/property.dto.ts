@@ -325,6 +325,65 @@ export class CreatePropertyDto {
   @IsIn(['landlord', 'agent'])
   depositProtectedBy?: 'landlord' | 'agent';
 
+  @ApiPropertyOptional({ example: 'rent', enum: ['rent', 'sale'], description: 'Lettings vs sales listing track' })
+  @IsString()
+  @IsOptional()
+  @IsIn(['rent', 'sale'])
+  listingKind?: 'rent' | 'sale';
+
+  @ApiPropertyOptional({
+    example: 'Available',
+    enum: ['Available', 'Offer Received', 'Sale Agreed', 'Completed'],
+    description: 'Sales listing status (sale track only)',
+  })
+  @IsString()
+  @IsOptional()
+  saleStatus?: 'Available' | 'Offer Received' | 'Sale Agreed' | 'Completed';
+
+  @ApiPropertyOptional({
+    example: 'Full Ownership',
+    enum: ['Full Ownership', 'Long-Lease Ownership'],
+    description: 'Sales ownership type (sale track only)',
+  })
+  @IsString()
+  @IsOptional()
+  ownershipType?: 'Full Ownership' | 'Long-Lease Ownership';
+
+  @ApiPropertyOptional({ example: 115, description: 'Years remaining on the lease (long-lease sales only)' })
+  @IsOptional()
+  @IsNumber()
+  leaseYearsRemaining?: number;
+
+  @ApiPropertyOptional({ example: 1200, description: 'Annual service charge in GBP (long-lease sales only)' })
+  @IsOptional()
+  @IsNumber()
+  annualServiceCharge?: number;
+
+  @ApiPropertyOptional({ example: 'C', description: 'Council tax band' })
+  @IsString()
+  @IsOptional()
+  councilTaxBand?: string;
+
+  @ApiPropertyOptional({ example: 'Bright two-bed moments from the Northern Quarter.', description: 'Key facts summary' })
+  @IsString()
+  @IsOptional()
+  keyFactsSummary?: string;
+
+  @ApiPropertyOptional({ example: '2027-03-31', description: 'Gas safety certificate expiry (ISO date)' })
+  @IsString()
+  @IsOptional()
+  gasSafetyExpiry?: string;
+
+  @ApiPropertyOptional({ example: '2027-03-31', description: 'Electrical report expiry (ISO date)' })
+  @IsString()
+  @IsOptional()
+  electricalReportExpiry?: string;
+
+  @ApiPropertyOptional({ example: 'https://cdn.proptii.co/covers/flat-12.jpg', description: 'Cover image URL' })
+  @IsString()
+  @IsOptional()
+  coverImage?: string;
+
   @ApiPropertyOptional({ example: '100023336956', description: 'Unique Property Reference Number (UPRN)' })
   @IsString()
   @IsOptional()
@@ -673,6 +732,65 @@ export class UpdatePropertyDto {
   @IsOptional()
   @IsIn(['landlord', 'agent'])
   depositProtectedBy?: 'landlord' | 'agent';
+
+  @ApiPropertyOptional({ example: 'rent', enum: ['rent', 'sale'], description: 'Lettings vs sales listing track' })
+  @IsString()
+  @IsOptional()
+  @IsIn(['rent', 'sale'])
+  listingKind?: 'rent' | 'sale';
+
+  @ApiPropertyOptional({
+    example: 'Available',
+    enum: ['Available', 'Offer Received', 'Sale Agreed', 'Completed'],
+    description: 'Sales listing status (sale track only)',
+  })
+  @IsString()
+  @IsOptional()
+  saleStatus?: 'Available' | 'Offer Received' | 'Sale Agreed' | 'Completed';
+
+  @ApiPropertyOptional({
+    example: 'Full Ownership',
+    enum: ['Full Ownership', 'Long-Lease Ownership'],
+    description: 'Sales ownership type (sale track only)',
+  })
+  @IsString()
+  @IsOptional()
+  ownershipType?: 'Full Ownership' | 'Long-Lease Ownership';
+
+  @ApiPropertyOptional({ example: 115, description: 'Years remaining on the lease (long-lease sales only)' })
+  @IsOptional()
+  @IsNumber()
+  leaseYearsRemaining?: number;
+
+  @ApiPropertyOptional({ example: 1200, description: 'Annual service charge in GBP (long-lease sales only)' })
+  @IsOptional()
+  @IsNumber()
+  annualServiceCharge?: number;
+
+  @ApiPropertyOptional({ example: 'C', description: 'Council tax band' })
+  @IsString()
+  @IsOptional()
+  councilTaxBand?: string;
+
+  @ApiPropertyOptional({ example: 'Bright two-bed moments from the Northern Quarter.', description: 'Key facts summary' })
+  @IsString()
+  @IsOptional()
+  keyFactsSummary?: string;
+
+  @ApiPropertyOptional({ example: '2027-03-31', description: 'Gas safety certificate expiry (ISO date)' })
+  @IsString()
+  @IsOptional()
+  gasSafetyExpiry?: string;
+
+  @ApiPropertyOptional({ example: '2027-03-31', description: 'Electrical report expiry (ISO date)' })
+  @IsString()
+  @IsOptional()
+  electricalReportExpiry?: string;
+
+  @ApiPropertyOptional({ example: 'https://cdn.proptii.co/covers/flat-12.jpg', description: 'Cover image URL' })
+  @IsString()
+  @IsOptional()
+  coverImage?: string;
 
   @ApiPropertyOptional({ example: '100023336956' })
   @IsString()

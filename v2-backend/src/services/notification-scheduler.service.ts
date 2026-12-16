@@ -102,28 +102,55 @@ export class NotificationSchedulerService {
 
           if (!needsReminder) continue;
 
+          // 4. Re-fetch the conversation to close the race window between the initial
+          //    query and the actual send. The user may have read messages since we
+          //    fetched the unread counters above.
+          const freshSnap = await conversationsCol.doc(doc.id).get();
+          if (!freshSnap.exists) continue;
+          const freshConv = freshSnap.data()!;
+
+          if ((freshConv.unreadForTenant ?? 0) === 0 && (freshConv.unreadForLandlord ?? 0) === 0) {
+            this.logger.debug(
+              `[scheduler] Skipping conversation ${doc.id} — messages already read since initial fetch`,
+            );
+            continue;
+          }
+
+          // Re-check cap and 24h window on the fresh data in case another scheduler
+          // instance ran concurrently (e.g. during a deploy restart)
+          const freshReminderCount: number =
+            typeof freshConv.reminderCount === 'number' ? freshConv.reminderCount : 0;
+          if (freshReminderCount >= MAX_REMINDERS) continue;
+
+          const freshLastNotifiedAt: string | null = freshConv.lastNotifiedAt ?? null;
+          const freshNeedsReminder =
+            !freshLastNotifiedAt ||
+            Date.now() - new Date(freshLastNotifiedAt).getTime() >= TWENTY_FOUR_HOURS_MS;
+          if (!freshNeedsReminder) continue;
+
           let notified = false;
 
           // Notify tenant if they have unread messages
-          if ((conv.unreadForTenant ?? 0) > 0 && conv.tenantId) {
-            const profile = await this.userProfileService.getProfile(conv.tenantId);
+          if ((freshConv.unreadForTenant ?? 0) > 0 && freshConv.tenantId) {
+            const profile = await this.userProfileService.getProfile(freshConv.tenantId);
             const recipientEmail: string = profile?.email || '';
-            const recipientName: string = profile?.name || profile?.displayName || conv.tenantName || 'Tenant';
+            const recipientName: string = profile?.name || profile?.displayName || freshConv.tenantName || 'Tenant';
 
             if (recipientEmail) {
               await this.emailService.sendUnreadReminderNotification({
                 recipientEmail,
                 recipientName,
-                propertyTitle: conv.propertyTitle || 'a property',
-                unreadCount: conv.unreadForTenant,
+                propertyTitle: freshConv.propertyTitle || 'a property',
+                unreadCount: freshConv.unreadForTenant,
+                recipientRole: profile?.role || 'tenant',
               });
               notified = true;
             }
           }
 
           // Notify landlord if they have unread messages
-          if ((conv.unreadForLandlord ?? 0) > 0 && conv.landlordId) {
-            const profile = await this.userProfileService.getProfile(conv.landlordId);
+          if ((freshConv.unreadForLandlord ?? 0) > 0 && freshConv.landlordId) {
+            const profile = await this.userProfileService.getProfile(freshConv.landlordId);
             const recipientEmail: string = profile?.email || '';
             const recipientName: string = profile?.name || profile?.displayName || 'Landlord';
 
@@ -131,8 +158,9 @@ export class NotificationSchedulerService {
               await this.emailService.sendUnreadReminderNotification({
                 recipientEmail,
                 recipientName,
-                propertyTitle: conv.propertyTitle || 'a property',
-                unreadCount: conv.unreadForLandlord,
+                propertyTitle: freshConv.propertyTitle || 'a property',
+                unreadCount: freshConv.unreadForLandlord,
+                recipientRole: profile?.role || 'landlord',
               });
               notified = true;
             }

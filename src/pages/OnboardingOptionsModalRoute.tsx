@@ -7,7 +7,7 @@ import HomeownerOnboardingOptions from './HomeownerOnboardingOptions';
 const TenantInvitePage = React.lazy(() => import('./TenantInvitePage'));
 
 interface OnboardingOptionsModalRouteProps {
-  type: 'tenant' | 'landlord' | 'homeowner';
+  type: 'tenant' | 'landlord' | 'agent' | 'homeowner';
 }
 
 /** Renders HomeVariant with the appropriate onboarding options as a modal overlay, or TenantInvitePage if an invitation token/flag is present. */
@@ -38,6 +38,9 @@ export function OnboardingOptionsModalRoute({ type }: OnboardingOptionsModalRout
       <HomeVariant hideOnboardingModal />
       {type === 'tenant' && <TenantOnboardingOptions asModal onDismiss={handleDismiss} />}
       {type === 'landlord' && <LandlordOnboardingOptions asModal onDismiss={handleDismiss} />}
+      {/* Agent is a distinct third role — for now it reuses the property-manager
+          onboarding options; agent-specific copy can slot in later. */}
+      {type === 'agent' && <LandlordOnboardingOptions asModal onDismiss={handleDismiss} />}
       {type === 'homeowner' && <HomeownerOnboardingOptions asModal onDismiss={handleDismiss} />}
     </>
   );

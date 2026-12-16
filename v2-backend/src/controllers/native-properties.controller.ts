@@ -7,7 +7,8 @@ import { hasVerifiedAdminAccess } from '../guards/admin.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
 import { CreatePropertyDto, UpdatePropertyDto } from '../dto/property.dto';
-import { validateAmenityIds, getAmenityById } from '../config/propertyCatalogue';
+import * as admin from 'firebase-admin';
+import { sanitizePropertyAmenities } from '../utils/property-amenities';
 import { mapWithConcurrency } from '../utils/http-client';
 
 const PRIVATE_PROPERTY_FIELDS = [
@@ -29,12 +30,26 @@ function isPropertyOwner(property: any, user: any): boolean {
   if (!property || !user) return false;
   const uid = String(user.uid || user.id || '').trim();
   const email = String(user.email || '').trim().toLowerCase();
-  if (uid && (property.userId === uid || property.landlordId === uid || property.ownerId === uid)) {
+  if (
+    uid &&
+    (property.userId === uid ||
+      property.landlordId === uid ||
+      property.ownerId === uid ||
+      property.agentId === uid ||
+      property.agencyId === uid ||
+      property.createdByAgentId === uid)
+  ) {
     return true;
   }
   if (!email) return false;
-  return [property.ownerEmail, property.landlordEmail, property.email, property.userEmail]
-    .some((v) => typeof v === 'string' && v.trim().toLowerCase() === email);
+  return [
+    property.ownerEmail,
+    property.landlordEmail,
+    property.email,
+    property.userEmail,
+    property.agentEmail,
+    property.createdByAgentEmail,
+  ].some((v) => typeof v === 'string' && v.trim().toLowerCase() === email);
 }
 
 function isPublicListing(property: any): boolean {
@@ -52,28 +67,6 @@ function sanitizePublicProperty(property: Record<string, any>): Record<string, a
     delete copy[field];
   }
   return copy;
-}
-
-/** Soft-validate amenity ids against the catalogue; drop unknown ids when a subtype is known. */
-function sanitizePropertyAmenities<T extends { amenities?: string[]; propertyClassification?: { subtypeId?: string }; type?: any; propertyType?: string }>(
-  body: T,
-): T {
-  if (!Array.isArray(body.amenities) || body.amenities.length === 0) return body;
-
-  const subtypeId =
-    body.propertyClassification?.subtypeId ||
-    (typeof body.type === 'string' ? body.type : undefined) ||
-    body.propertyType;
-
-  // Always drop completely unknown ids (not in catalogue / legacy map)
-  const known = body.amenities.filter((id) => Boolean(getAmenityById(id)));
-  if (!subtypeId) {
-    return { ...body, amenities: known };
-  }
-
-  const { valid } = validateAmenityIds(known, subtypeId);
-  // Backward compatible: if validation would wipe a legacy listing's amenities, keep known ones
-  return { ...body, amenities: valid.length > 0 ? valid : known };
 }
 
 function normaliseForSearch(doc: any): Record<string, any> {
@@ -199,6 +192,18 @@ export class NativePropertiesController {
       if (!hasVerifiedAdminAccess(caller)) {
         const callerUid = String(caller.uid || '').trim();
         const callerEmail = String(caller.email || '').trim().toLowerCase();
+        const callerRole = String(caller.role || '').toLowerCase();
+        if (callerRole === 'agent') {
+          // Agents may query their own portfolio or one belonging to a managed client landlord.
+          const own =
+            (requestedUid && requestedUid === callerUid) ||
+            (requestedEmail && requestedEmail === callerEmail);
+          const managed = own || (await this.agentManagesTarget(caller, requestedUid, requestedEmail));
+          if (managed) {
+            return await this.propertiesService.findAllByUser(userId, email);
+          }
+          throw new ForbiddenException('Cannot query a portfolio your agency does not manage');
+        }
         if (requestedUid && requestedUid !== callerUid && requestedUid.toLowerCase() !== callerEmail) {
           throw new ForbiddenException('Cannot query another landlord portfolio');
         }
@@ -226,13 +231,8 @@ export class NativePropertiesController {
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-    const landlordId = (property as any).landlordId || (property as any).userId;
     const uid = req.user?.uid;
-    const email = (req.user?.email || '').toLowerCase().trim();
-    const owns =
-      landlordId === uid ||
-      String((property as any).ownerEmail || '').toLowerCase() === email ||
-      String((property as any).userId || '') === uid;
+    const owns = hasVerifiedAdminAccess(req.user) || isPropertyOwner(property, req.user);
     if (!owns) {
       throw new ForbiddenException('Not allowed to check readiness for this property');
     }
@@ -283,11 +283,38 @@ export class NativePropertiesController {
         });
       }
     }
+    const callerRole = String(req.user?.role || '').toLowerCase();
+    const requestedLandlordId = typeof body.landlordId === 'string' ? body.landlordId.trim() : '';
+
+    if (callerRole === 'agent' && requestedLandlordId && requestedLandlordId !== userId) {
+      const managedLandlord = await this.resolveManagedLandlord(req.user, requestedLandlordId);
+      if (!managedLandlord) {
+        throw new ForbiddenException('This landlord is not managed by your agency');
+      }
+      return await this.propertiesService.create({
+        ...sanitized,
+        userId: requestedLandlordId,
+        landlordId: requestedLandlordId,
+        ownerEmail: managedLandlord.email || email.toLowerCase().trim(),
+        landlordEmail: managedLandlord.email || email.toLowerCase().trim(),
+        ...(managedLandlord.name ? { landlordName: managedLandlord.name } : {}),
+        ...(managedLandlord.company ? { agentCompany: managedLandlord.company } : {}),
+        agentId: userId,
+        agencyId: userId,
+        createdByAgentId: userId,
+        createdByAgentEmail: email.toLowerCase().trim(),
+      });
+    }
+
+    const agentAttribution = callerRole === 'agent'
+      ? { agentId: userId, agencyId: userId, createdByAgentId: userId, createdByAgentEmail: email }
+      : {};
     return await this.propertiesService.create({
       ...sanitized,
       userId,
       ownerEmail: email.toLowerCase().trim(),
       landlordId: userId,
+      ...agentAttribution,
     });
   }
 
@@ -315,6 +342,9 @@ export class NativePropertiesController {
             userId,
             ownerEmail: email,
             landlordId: userId,
+            ...(String(req.user?.role || '').toLowerCase() === 'agent'
+              ? { agentId: userId, agencyId: userId, createdByAgentId: userId, createdByAgentEmail: email }
+              : {}),
           });
           return { index, success: true, id: (result as any)?.id || (result as any)?._id };
         } catch (err: any) {
@@ -355,5 +385,53 @@ export class NativePropertiesController {
     const userEmail = (req.user?.email || '').toLowerCase().trim();
     await this.propertiesService.remove(id, userId, userEmail);
     return { message: 'Property deleted' };
+  }
+
+  private async resolveManagedLandlord(
+    caller: any,
+    landlordId: string,
+  ): Promise<{ email: string; name?: string; company?: string } | null> {
+    try {
+      if (!admin.apps.length || !caller?.uid || !landlordId) return null;
+      const agentUid = String(caller.uid).trim();
+      const doc = await admin.firestore().collection('users').doc(landlordId).get();
+      if (!doc.exists) return null;
+      const data: any = doc.data() || {};
+      const managed = data.agencyId === agentUid || data.managedByAgentId === agentUid;
+      if (!managed) return null;
+      return {
+        email: String(data.email || '').toLowerCase().trim(),
+        name: data.name || data.displayName || undefined,
+        company: data.company || data.companyName || undefined,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Agent portfolio read check — true when the requested uid/email resolves to a
+   * landlord record managed by the calling agent (agencyId / managedByAgentId).
+   */
+  private async agentManagesTarget(caller: any, requestedUid?: string, requestedEmail?: string): Promise<boolean> {
+    try {
+      if (!admin.apps.length) return false;
+      const agentUid = String(caller?.uid || '').trim();
+      if (!agentUid) return false;
+      const users = admin.firestore().collection('users');
+      const isManaged = (data: any) =>
+        data?.agencyId === agentUid || data?.managedByAgentId === agentUid;
+      if (requestedUid) {
+        const doc = await users.doc(requestedUid).get();
+        if (doc.exists && isManaged(doc.data())) return true;
+      }
+      if (requestedEmail) {
+        const snap = await users.where('email', '==', requestedEmail).limit(5).get();
+        if (snap.docs.some((d: any) => isManaged(d.data()))) return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
   }
 }

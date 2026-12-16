@@ -68,7 +68,8 @@ export const useAuth = (): AuthContextType => {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const LANDLORD_ROLES = new Set(['landlord', 'agent']);
+// Property-manager roles (landlord + agent) share the manager portal build,
+// but each role keeps its own entry path (/landlord vs /agent).
 
 // ─── AuthProvider ─────────────────────────────────────────────────────────────
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {

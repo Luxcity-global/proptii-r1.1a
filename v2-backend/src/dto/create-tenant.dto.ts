@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsEmail, IsNumber, IsPositive, IsOptional, Min } from 'class-validator';
+import { IsString, IsNotEmpty, IsEmail, IsNumber, IsPositive, IsOptional, Min, IsIn } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class EmergencyContactDto {
@@ -70,7 +70,37 @@ export class CreateTenantDto {
   @IsNumber()
   paymentIntervalDays?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ example: 'active_tenant', enum: ['applicant', 'active_tenant'], description: 'Client pipeline stage' })
+  @IsString()
+  @IsOptional()
+  @IsIn(['applicant', 'active_tenant'])
+  stage?: 'applicant' | 'active_tenant';
+
+  @ApiPropertyOptional({ example: '2026-12-01', description: 'Tenancy move-in date (ISO date)' })
+  @IsString()
+  @IsOptional()
+  moveInDate?: string;
+
+  @ApiPropertyOptional({ example: 12, description: 'Tenancy length in months' })
+  @IsOptional()
+  @IsNumber()
+  tenancyMonths?: number;
+
+  @ApiPropertyOptional({ example: 1730, description: 'Deposit amount in GBP' })
+  @IsOptional()
+  @IsNumber()
+  depositAmount?: number;
+
+  @ApiPropertyOptional({
+    example: 'Deposit Protection Service',
+    enum: ['Deposit Protection Service', 'MyDeposits', 'Tenancy Deposit Scheme'],
+    description: 'Deposit protection scheme',
+  })
+  @IsString()
+  @IsOptional()
+  depositScheme?: 'Deposit Protection Service' | 'MyDeposits' | 'Tenancy Deposit Scheme';
+
+  @ApiPropertyOptional({ example: 'tenant_123', description: 'Record ID (update paths only)' })
   @IsOptional()
   @IsString()
   id?: string;

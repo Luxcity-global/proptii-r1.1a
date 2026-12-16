@@ -139,7 +139,9 @@ function SidebarNavList({
         const path = screenToPath[item.id] || '/dashboard';
         const currentPath = location.pathname.startsWith('/landlord')
           ? location.pathname.slice('/landlord'.length) || '/'
-          : location.pathname;
+          : location.pathname.startsWith('/agent')
+            ? location.pathname.slice('/agent'.length) || '/'
+            : location.pathname;
         const isActive = currentPath === path || currentScreen === item.id;
         return (
           <li key={item.id}>

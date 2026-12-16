@@ -20,7 +20,11 @@ const Navbar: React.FC<NavbarProps> = ({ isAgent = false, hideServiceLinks = fal
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const pathname = location.pathname;
-  const isLandlordUser = isAgent || (isAuthenticated && (user?.roles?.includes('landlord') || user?.roles?.includes('agent')));
+  const hasLandlordRole = Boolean(isAuthenticated && user?.roles?.includes('landlord'));
+  const hasAgentRole = isAgent || Boolean(isAuthenticated && user?.roles?.includes('agent'));
+  const isLandlordUser = hasLandlordRole || hasAgentRole;
+  // Agent is a distinct third role with its own portal path (/agent).
+  const managerHomePath = hasAgentRole && !hasLandlordRole ? '/agent' : '/landlord';
 
   const isLight =
     theme === 'light' ||
@@ -125,7 +129,7 @@ const Navbar: React.FC<NavbarProps> = ({ isAgent = false, hideServiceLinks = fal
     setIsMobileMenuOpen(false);
 
     if (user?.roles?.includes('landlord') || user?.roles?.includes('agent')) {
-      navigate('/landlord');
+      navigate(user?.roles?.includes('landlord') ? '/landlord' : '/agent');
     } else if (user?.roles?.includes('homeowner')) {
       navigate('/homeowner/dashboard');
     } else {
@@ -133,7 +137,7 @@ const Navbar: React.FC<NavbarProps> = ({ isAgent = false, hideServiceLinks = fal
     }
   };
 
-  const dashboardRoute = isLandlordUser ? '/landlord' : '/dashboard';
+  const dashboardRoute = isLandlordUser ? managerHomePath : '/dashboard';
 
   // Waiting on isLoading keeps the offer from flashing at users whose session is still restoring.
   const shouldAutoOpenOffer =

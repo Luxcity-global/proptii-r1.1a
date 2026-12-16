@@ -24,7 +24,42 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
   let usersStore: Map<string, any>;
   let propertiesStore: Map<string, any>;
 
-  function buildMockCollection(store: Map<string, any>) {
+  /**
+ * Merges one Firestore write value into a mocked stored doc.
+ * Detects FieldValue.increment() sentinels in both in-process shapes the
+ * admin SDK can expose ({ _methodName, _operand }) and ({ operand } —
+ * NumericIncrementTransform) so counter updates apply to the mocked store.
+ */
+function applyIncrementAwareValue(existingValue: any, value: any): any {
+  if (value && typeof value === 'object') {
+    const asAny = value as any;
+    const isIncrement =
+      asAny._methodName === 'FieldValue.increment' ||
+      (typeof asAny.operand === 'number' &&
+        (asAny._methodName !== undefined || asAny.constructor?.name === 'NumericIncrementTransform'));
+    if (isIncrement) {
+      return (existingValue || 0) + (asAny.operand ?? asAny._operand ?? 0);
+    }
+  }
+  return value;
+}
+
+function buildMockCollection(store: Map<string, any>) {
+    // Doc refs let write batches (used by markConversationRead) commit into the store.
+    const makeDocRef = (docId: string) => ({
+      set: vi.fn(async (data: any, options?: { merge?: boolean }) => {
+        if (options?.merge && store.has(docId)) {
+          const existing = store.get(docId);
+          const merged = { ...existing };
+          for (const [k, v] of Object.entries(data)) {
+            merged[k] = applyIncrementAwareValue(merged[k], v);
+          }
+          store.set(docId, merged);
+        } else {
+          store.set(docId, data);
+        }
+      }),
+    });
     return {
       doc: vi.fn((id: string) => ({
         get: vi.fn(async () => ({
@@ -36,11 +71,7 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
             const existing = store.get(id);
             const merged = { ...existing };
             for (const [k, v] of Object.entries(data)) {
-              if (v && typeof v === 'object' && (v as any)._methodName === 'FieldValue.increment') {
-                merged[k] = (merged[k] || 0) + (v as any)._operand;
-              } else {
-                merged[k] = v;
-              }
+              merged[k] = applyIncrementAwareValue(merged[k], v);
             }
             store.set(id, merged);
           } else {
@@ -67,7 +98,7 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
           const matched: any[] = [];
           for (const [docId, docData] of store.entries()) {
             if (filter(docData)) {
-              matched.push({ id: docId, data: () => docData });
+              matched.push({ id: docId, data: () => docData, ref: makeDocRef(docId) });
             }
           }
           return {
@@ -89,7 +120,7 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
               const matched: any[] = [];
               for (const [docId, docData] of store.entries()) {
                 if (filter(docData) && filter2(docData)) {
-                  matched.push({ id: docId, data: () => docData });
+                  matched.push({ id: docId, data: () => docData, ref: makeDocRef(docId) });
                 }
               }
               return {
@@ -107,7 +138,7 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
                     const matched: any[] = [];
                     for (const [docId, docData] of store.entries()) {
                       if (filter(docData) && filter2(docData) && docData[f3] === val3) {
-                        matched.push({ id: docId, data: () => docData });
+                        matched.push({ id: docId, data: () => docData, ref: makeDocRef(docId) });
                       }
                     }
                     return {
@@ -152,6 +183,17 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
 
     // Mock Firestore getters
     const mockDb: any = {
+      batch: vi.fn(() => {
+        const ops: Array<{ ref: any; data: any; options?: any }> = [];
+        return {
+          set: (ref: any, data: any, options?: any) => { ops.push({ ref, data, options }); },
+          commit: async () => {
+            for (const op of ops) {
+              await op.ref.set(op.data, op.options || { merge: true });
+            }
+          },
+        };
+      }),
       collection: vi.fn((colName: string) => {
         if (colName === 'conversations') return buildMockCollection(conversationsStore);
         if (colName === 'messages') return buildMockCollection(messagesStore);
@@ -223,7 +265,7 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
   });
 
   describe('2. Message Sending & Counter Updates', () => {
-    it('sends message mirroring SendMessageDto, increments unread for recipient and resets reminderCount', async () => {
+    it('sends message mirroring SendMessageDto, increments unread for recipient and preserves reminderCount', async () => {
       // 1. Create conversation
       conversationsStore.set('conv-test-1', {
         id: 'conv-test-1',
@@ -261,7 +303,11 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
       // Verify conversation state in Firestore:
       const updatedConv = conversationsStore.get('conv-test-1');
       expect(updatedConv.lastMessagePreview).toContain('Hello landlord');
-      expect(updatedConv.reminderCount).toBe(0); // reset on new message
+      expect(updatedConv.unreadForLandlord).toBe(1); // recipient unread incremented
+      // reminderCount is reminder-cycle state, not message state: it must survive
+      // new sends so a chatty sender cannot reset the reminder cap. Only the
+      // recipient reading the messages resets it (see section 3 tests below).
+      expect(updatedConv.reminderCount).toBe(2);
       expect(eventsService.emit).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'message_new' }),
       );
@@ -293,6 +339,8 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
         tenantId: 'tenant-1',
         landlordId: 'landlord-1',
         unreadForLandlord: 1,
+        reminderCount: 2, // reminder cap already reached for this unread cycle
+        lastNotifiedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
       });
 
       messagesStore.set('msg-unread-1', {
@@ -312,6 +360,114 @@ describe('Messaging Frontend-Backend Mirror Contract Tests', () => {
       const updatedMsg = messagesStore.get('msg-unread-1');
       expect(updatedMsg.readAt).toBeDefined();
       expect(typeof updatedMsg.readAt).toBe('string');
+
+      // Zero-crossing: the last unread message being read resets the reminder
+      // cycle atomically (counter, reminderCount, lastNotifiedAt) so the next
+      // new message starts a fresh reminder schedule.
+      const updatedConv = conversationsStore.get('conv-read-test');
+      expect(updatedConv.unreadForLandlord).toBe(0);
+      expect(updatedConv.reminderCount).toBe(0);
+      expect(updatedConv.lastNotifiedAt).toBeNull();
+    });
+
+    it('keeps reminder state while unread messages still remain after a read', async () => {
+      conversationsStore.set('conv-partial-read', {
+        id: 'conv-partial-read',
+        tenantId: 'tenant-1',
+        landlordId: 'landlord-1',
+        unreadForLandlord: 2,
+        reminderCount: 2,
+        lastNotifiedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      });
+
+      messagesStore.set('msg-partial-1', {
+        id: 'msg-partial-1',
+        conversationId: 'conv-partial-read',
+        senderId: 'tenant-1',
+        body: 'First of two unread',
+        readAt: null,
+      });
+
+      const req = { user: { uid: 'landlord-1' } };
+      const res = await controller.markRead('msg-partial-1', req);
+      expect(res.data.success).toBe(true);
+
+      const updatedConv = conversationsStore.get('conv-partial-read');
+      expect(updatedConv.unreadForLandlord).toBe(1); // decremented, not zeroed
+      expect(updatedConv.reminderCount).toBe(2); // cycle still open — cap state preserved
+      expect(updatedConv.lastNotifiedAt).not.toBeNull();
+    });
+  });
+
+  describe('3b. Mark All Read — Atomic Unread & Reminder Reset', () => {
+    it('marks every unread message read and resets counter, reminderCount and lastNotifiedAt in one write', async () => {
+      conversationsStore.set('conv-read-all', {
+        id: 'conv-read-all',
+        tenantId: 'tenant-1',
+        landlordId: 'landlord-1',
+        unreadForLandlord: 2,
+        reminderCount: 2,
+        lastNotifiedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      });
+
+      messagesStore.set('msg-ra-1', {
+        id: 'msg-ra-1',
+        conversationId: 'conv-read-all',
+        senderId: 'tenant-1',
+        body: 'Unread one',
+        readAt: null,
+      });
+      messagesStore.set('msg-ra-2', {
+        id: 'msg-ra-2',
+        conversationId: 'conv-read-all',
+        senderId: 'tenant-1',
+        body: 'Unread two',
+        readAt: null,
+      });
+      // Sender-own and already-read messages must not be counted or touched.
+      messagesStore.set('msg-ra-3', {
+        id: 'msg-ra-3',
+        conversationId: 'conv-read-all',
+        senderId: 'landlord-1',
+        body: 'My own earlier reply',
+        readAt: null,
+      });
+
+      const req = { user: { uid: 'landlord-1' } };
+      const res = await controller.markConversationRead('conv-read-all', req);
+
+      expect(res.data.success).toBe(true);
+      expect(res.data.markedCount).toBe(2); // only unread messages sent by others
+
+      expect(messagesStore.get('msg-ra-1').readAt).toBeDefined();
+      expect(messagesStore.get('msg-ra-2').readAt).toBeDefined();
+      expect(messagesStore.get('msg-ra-3').readAt).toBeNull(); // own message untouched
+
+      const updatedConv = conversationsStore.get('conv-read-all');
+      expect(updatedConv.unreadForLandlord).toBe(0);
+      expect(updatedConv.reminderCount).toBe(0);
+      expect(updatedConv.lastNotifiedAt).toBeNull();
+
+      // Both participants get an SSE nudge so badges/previews refresh immediately.
+      expect(eventsService.emit).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'conversation_updated', userId: 'tenant-1' }),
+      );
+      expect(eventsService.emit).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'conversation_updated', userId: 'landlord-1' }),
+      );
+    });
+
+    it('blocks non-participants from marking a conversation read', async () => {
+      conversationsStore.set('conv-read-all-private', {
+        id: 'conv-read-all-private',
+        tenantId: 'tenant-real',
+        landlordId: 'landlord-real',
+      });
+
+      const req = { user: { uid: 'outside-user' } };
+      await expect(
+        controller.markConversationRead('conv-read-all-private', req),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

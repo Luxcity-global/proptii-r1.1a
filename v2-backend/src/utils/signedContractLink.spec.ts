@@ -8,4 +8,10 @@ describe('signedContractReviewUrl', () => {
     );
     expect(signedContractReviewUrl()).toContain('/landlord/contracts?tab=signed');
   });
+
+  it('routes agents to /agent/contracts?tab=signed', () => {
+    expect(signedContractReviewUrl('https://proptii.co/', 'agent')).toBe(
+      'https://proptii.co/agent/contracts?tab=signed',
+    );
+  });
 });

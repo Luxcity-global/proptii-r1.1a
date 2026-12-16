@@ -46,6 +46,8 @@ tags:
     description: Tenant records, CRUD, and payment schedules
   - name: Landlords
     description: Landlord / agent profiles and client directory
+  - name: Agents
+    description: Estate agent portal — agency onboarding, dashboard summary, managed landlord book, invitations, and agent-managed properties
   - name: Tenant Invitations
     description: Email-based tenant invitation records
   - name: Payments
@@ -1490,6 +1492,276 @@ paths:
                   success: { type: boolean }
                   id:      { type: string }
 
+  /agents/dashboard-summary:
+    get:
+      tags: [Agents]
+      summary: Live dashboard counts for the agent portal
+      description: |
+        Agent-only summary composed from scoped reads: property counts split by
+        rent/sale track, monthly rent book total, vacant/occupied split, managed
+        client count, pending and upcoming viewings, unread alerts, safety
+        attention count (missing/expiring gas or electrical compliance), and
+        contracts awaiting recipient action under agent attribution.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Live summary counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  propertyCount:        { type: integer }
+                  rentListingCount:     { type: integer }
+                  saleListingCount:      { type: integer }
+                  rentBookMonthly:       { type: number }
+                  vacantPropertyCount:   { type: integer }
+                  occupiedPropertyCount: { type: integer }
+                  clientCount:           { type: integer }
+                  pendingViewingsCount:  { type: integer }
+                  upcomingViewingsCount: { type: integer }
+                  unreadAlertsCount:     { type: integer }
+                  safetyAttentionCount:  { type: integer }
+                  contractsWaitingCount: { type: integer }
+  /agents/onboarding:
+    get:
+      tags: [Agents]
+      summary: Read server-persisted agency onboarding state
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Onboarding state and company profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  onboardingCompleted:   { type: boolean }
+                  onboardingCompletedAt:  { type: string, nullable: true }
+                  companyName:            { type: string }
+                  operatingTrack:         { type: string, nullable: true }
+                  companyProfile:         { type: object, nullable: true }
+    put:
+      tags: [Agents]
+      summary: Persist agency onboarding profile
+      description: |
+        Validates and saves the agency profile (company identity, operating
+        track, redress/CMP/AML compliance, branch city, fee percentages) and
+        stamps `onboardingCompleted` plus `onboardingCompletedAt` on
+        `users/{agentUid}`. Alias of PUT /user/company-profile.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [companyName]
+              properties:
+                companyName:          { type: string }
+                operatingTrack:       { type: string, enum: [rent, sale, both] }
+                companyNumber:        { type: string }
+                branchCity:           { type: string }
+                redressScheme:        { type: string }
+                redressNumber:        { type: string }
+                cmpProvider:          { type: string }
+                cmpNumber:            { type: string }
+                amlNumber:            { type: string }
+                rentalManagementFeePct: { type: number }
+                singleAgentSaleFeePct:  { type: number }
+                multiAgentSaleFeePct:   { type: number }
+      responses:
+        "200":
+          description: Agency onboarding saved
+  /agents/landlords:
+    get:
+      tags: [Agents]
+      summary: List landlords managed by the calling agent
+      description: Returns landlord records where `agencyId` or `managedByAgentId` equals the agent uid, with claimed-stub deduplication.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Managed landlord records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  landlords:
+                    type: array
+                    items: { type: object }
+    post:
+      tags: [Agents]
+      summary: Add one landlord to the agency book
+      description: |
+        Links an existing landlord/agent account by email — refused when another
+        agency already manages it — or creates an invited stub with agency
+        attribution. Sends the invitation email only when `sendInvite` is true.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:           { type: string, format: email }
+                name:            { type: string }
+                phone:           { type: string }
+                company:         { type: string }
+                notes:           { type: string }
+                sendInvite:      { type: boolean }
+                entityType:      { type: string, enum: [individual, company, joint] }
+                companyRegNumber: { type: string }
+                purpose:         { type: string, enum: [rent, sale, both] }
+                taxResidency:   { type: string, enum: [uk_resident, overseas] }
+                serviceTier:    { type: string }
+      responses:
+        "201":
+          description: Landlord linked or invited
+  /agents/landlords/import:
+    post:
+      tags: [Agents]
+      summary: Bulk import landlords (≤200 rows)
+      description: Continues on row errors and reports per-row results. Invitation emails send only when `sendEmails` is true.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Import summary with per-row status
+  /agents/landlords/{landlordId}:
+    put:
+      tags: [Agents]
+      summary: Update a managed landlord record
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: landlordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Landlord updated
+    delete:
+      tags: [Agents]
+      summary: Delete a managed landlord record
+      description: Removes unclaimed agency stubs; records backing a real account (linked/claimed, auth-shaped id, agent role) are unlinked — agency fields cleared, user document preserved.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: landlordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Deleted or unlinked
+  /agents/landlords/{landlordId}/invite:
+    post:
+      tags: [Agents]
+      summary: Issue or reissue an invitation token
+      description: Verifies agency ownership, stores only the SHA-256 token hash with a 7-day TTL, throttles 30 invitations per agent per hour, and emails only when `sendEmail` is true.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: landlordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Raw invitation token and expiry
+  /agents/properties:
+    get:
+      tags: [Agents]
+      summary: List every property the agent manages
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Managed properties
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  properties:
+                    type: array
+                    items: { type: object }
+  /agents/landlords/{landlordId}/properties:
+    get:
+      tags: [Agents]
+      summary: List one managed landlord's portfolio
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: landlordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Properties for that landlord
+    post:
+      tags: [Agents]
+      summary: Add one property on behalf of a managed landlord
+      description: Overrides caller-supplied ownership fields, stamps landlord ownership plus agent attribution, and delegates to the shared native-properties publish gates.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: landlordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "201":
+          description: Property created
+        "403":
+          description: Landlord is not managed by the calling agent
+  /agents/landlords/{landlordId}/properties/import:
+    post:
+      tags: [Agents]
+      summary: Bulk import properties for a managed landlord (≤500 rows)
+      description: Row-level validation (title, address, postcode, positive price) before any write; continues on row errors.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: landlordId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Import summary with per-row status
+  /agents/invitations/validate:
+    get:
+      tags: [Agents]
+      summary: Validate an agent landlord invitation token (public)
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Token validation result
+  /agents/invitations/claim:
+    post:
+      tags: [Agents]
+      summary: Landlord claims an agent-issued invitation
+      description: Binds the authenticated account to the invited email, marks the invitation accepted, links the stub record, and persists the landlord role with agency linkage. Tenants are rejected.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Invitation claimed and landlord profile linked
   /clients/landlords/{id}:
     get:
       tags: [Landlords]

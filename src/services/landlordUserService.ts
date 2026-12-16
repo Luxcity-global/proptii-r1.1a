@@ -20,17 +20,19 @@ class LandlordUserService {
     try {
       const response = await apiService.get(`/landlords/check?email=${encodeURIComponent(email.toLowerCase())}`);
       const payload = response?.data && typeof response.data === 'object' && 'exists' in (response.data as object)
-        ? response.data as { exists?: boolean; user?: LandlordUser }
-        : response as { exists?: boolean; user?: LandlordUser };
-      if (payload.exists && payload.user) {
-        return { 
-          isLandlord: true, 
-          user: {
-            ...payload.user,
-            createdAt: payload.user.createdAt ? new Date(payload.user.createdAt) : undefined,
-            updatedAt: payload.user.updatedAt ? new Date(payload.user.updatedAt) : undefined
-          } 
+        ? response.data as { exists?: boolean; id?: string; role?: string; user?: LandlordUser }
+        : response as { exists?: boolean; id?: string; role?: string; user?: LandlordUser };
+      if (payload.exists) {
+        // The backend returns a minimal { exists, id, role } projection; the
+        // legacy full-user shape is still honoured for older deployments.
+        const legacy = payload.user;
+        const user: LandlordUser = {
+          id: String(legacy?.id || payload.id || ''),
+          email: String(legacy?.email || email),
+          name: String(legacy?.name || ''),
+          role: (legacy?.role || payload.role || 'landlord') as LandlordUser['role'],
         };
+        return { isLandlord: true, user };
       }
       return { isLandlord: false };
     } catch (error: any) {

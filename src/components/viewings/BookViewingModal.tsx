@@ -370,15 +370,17 @@ const BookViewingModalContent: React.FC<BookViewingModalProps> = ({ open, onClos
         const userIdToUse = user?.id || 'anonymous';
         console.log('Using user ID for Firestore save:', userIdToUse);
 
-        // Look up the landlord/agent by email to get their ID
+        // Look up the landlord/agent by email to get their ID & role
         let landlordAgentId: string | null = property.agent?.id || null;
+        let managerRole: string | null = (property as any)?.agencyId || (property as any)?.createdByAgentId ? 'agent' : null;
 
-        if (!landlordAgentId && property.agent?.email) {
+        if ((!landlordAgentId || !managerRole) && property.agent?.email) {
           console.log('🔍 Looking up landlord/agent by email:', property.agent.email);
           try {
             const lookupResult = await landlordUserService.getLandlordUserByEmail(property.agent.email);
             if (lookupResult.success && lookupResult.user?.id) {
-              landlordAgentId = lookupResult.user.id;
+              landlordAgentId = landlordAgentId || lookupResult.user.id;
+              managerRole = lookupResult.user.role || managerRole;
               console.log('✅ Found landlord/agent ID:', landlordAgentId);
             } else {
               console.log('⚠️ No landlord/agent found with email:', property.agent.email);
@@ -461,6 +463,7 @@ const BookViewingModalContent: React.FC<BookViewingModalProps> = ({ open, onClos
           const agentHtml = generateAgentEmailTemplate({
             property,
             viewing: viewingBookingDetails,
+            recipientRole: managerRole,
             user: {
               name: viewingBookingDetails.userDetails?.fullName,
               email: viewingBookingDetails.userDetails?.email,

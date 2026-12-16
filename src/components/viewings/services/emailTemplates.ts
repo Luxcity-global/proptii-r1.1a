@@ -9,6 +9,7 @@ interface EmailTemplateData {
     email?: string;
     phoneNumber?: string;
   };
+  recipientRole?: 'agent' | 'landlord' | string | null;
 }
 
 // Base URL for Proptii application
@@ -67,7 +68,7 @@ const formatTimeString = (timeString: string): string => {
 };
 
 export const generateAgentEmailTemplate = (data: EmailTemplateData): string => {
-  const { property, viewing, user } = data;
+  const { property, viewing, user, recipientRole } = data;
   const viewingDate = new Date(viewing.date!).toLocaleDateString('en-GB', {
     weekday: 'long',
     year: 'numeric',
@@ -75,6 +76,11 @@ export const generateAgentEmailTemplate = (data: EmailTemplateData): string => {
     day: 'numeric'
   });
   const viewingTime = formatTimeString(viewing.time!);
+  const isAgentRecipient =
+    String(recipientRole || '').toLowerCase() === 'agent' ||
+    Boolean((property as any)?.agencyId || (property as any)?.createdByAgentId);
+  const viewingsPath = isAgentRecipient ? '/agent/viewings' : '/landlord/viewings';
+  const registerPath = isAgentRecipient ? '/agent-onboarding' : '/landlord/register';
 
   return renderProptiiEmail({
     title: 'New viewing request',
@@ -91,8 +97,8 @@ export const generateAgentEmailTemplate = (data: EmailTemplateData): string => {
       </div>
       <p>If the property is available, please review the request and confirm the appointment at your earliest convenience. If the suggested time doesn't work for you, kindly propose an alternative that suits your schedule.</p>
       <p>Please send your response to ${escapeEmailHtml(user.email || '')}.</p>
-      ${proptiiButton('Manage Viewing Requests on Proptii', `${BASE_URL}/landlord/viewings`)}
-      <p>New to Proptii? If you don't have an account yet, <a href="${escapeEmailHtml(BASE_URL)}/landlord/register">register here</a> to manage viewing requests, track confirmed viewings, message tenants, and open your landlord dashboard.</p>
+      ${proptiiButton('Manage Viewing Requests on Proptii', `${BASE_URL}${viewingsPath}`)}
+      <p>New to Proptii? If you don't have an account yet, <a href="${escapeEmailHtml(BASE_URL)}${registerPath}">register here</a> to manage viewing requests, track confirmed viewings, message tenants, and open your ${isAgentRecipient ? 'agent' : 'landlord'} dashboard.</p>
     `,
   });
 };

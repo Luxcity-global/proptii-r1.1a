@@ -26,7 +26,8 @@ export class ViewingRequestService {
   private canonicalStatus(value: unknown, fallback = 'pending'): string {
     const raw = String(value || '').trim().toLowerCase();
     if (!raw) return fallback;
-    if (raw === 'canceled') return 'cancelled';
+    if (raw === 'canceled' || raw === 'declined' || raw === 'decline' || raw === 'rejected') return 'cancelled';
+    if (raw === 'approved' || raw === 'approve') return 'confirmed';
     if (raw === 'request') return 'requested';
     return VIEWING_STATUSES.has(raw) ? raw : fallback;
   }
@@ -186,11 +187,12 @@ export class ViewingRequestService {
     const providedManagerId = String(data?.landlordId || data?.agentId || '').trim();
     const providedIsAccount = /^[A-Za-z0-9]{20,}$/.test(providedManagerId);
     const resolvedManagerId = fromAgentEmail || (providedIsAccount ? providedManagerId : '');
-    const landlordId = resolvedManagerId || (callerIsManager || callerMatchesAgent ? callerId : '') || '';
-    const agentId = resolvedManagerId || '';
-    const landlordEmail = callerIsManager || callerMatchesAgent
+    let landlordId = resolvedManagerId || (callerIsManager || callerMatchesAgent ? callerId : '') || '';
+    let agentId = resolvedManagerId || '';
+    let landlordEmail = callerIsManager || callerMatchesAgent
       ? callerEmail
       : this.normalizedEmail(data?.landlordEmail, agentEmail);
+    let resolvedAgentEmail = agentEmail;
     const requestedDate = data?.requestedDate || details?.date || '';
     const requestedTime = data?.requestedTime || details?.time || '';
     const rawStatus = typeof data?.status === 'string' ? data.status.toLowerCase() : '';
@@ -209,11 +211,12 @@ export class ViewingRequestService {
     const propertyId = data?.propertyId || null;
 
     // Denormalize property fields directly onto the viewing record to eliminate N+1 queries
+    // and preserve agency/landlord attribution even when public search payloads omit owner PII.
     let propertyAddress = data?.propertyAddress || data?.address || '';
     let propertyPrice = data?.propertyPrice ?? data?.price ?? null;
     let propertyPhoto = data?.propertyPhoto || data?.photo || data?.image || '';
 
-    if (propertyId && (!propertyAddress || propertyPrice === null || !propertyPhoto) && this.db) {
+    if (propertyId && this.db) {
       try {
         const pDoc = await this.db.collection('properties').doc(propertyId).get();
         if (pDoc.exists) {
@@ -221,6 +224,14 @@ export class ViewingRequestService {
           propertyAddress = propertyAddress || pData.address || pData.fullAddress || [pData.street, pData.town, pData.postcode].filter(Boolean).join(', ') || pData.title || '';
           propertyPrice = propertyPrice ?? pData.price ?? pData.rentAmount ?? pData.rent ?? null;
           propertyPhoto = propertyPhoto || (Array.isArray(pData.images) && pData.images[0]) || (Array.isArray(pData.photos) && pData.photos[0]) || pData.coverImage || pData.photo || '';
+          const pAgentId = String(pData.agentId || pData.agencyId || pData.createdByAgentId || '').trim();
+          const pAgentEmail = this.normalizedEmail(pData.createdByAgentEmail, pData.agentEmail, pData.agent?.email);
+          const pLandlordId = String(pData.landlordId || pData.userId || '').trim();
+          const pLandlordEmail = this.normalizedEmail(pData.landlordEmail, pData.ownerEmail);
+          if (!agentId && pAgentId) agentId = pAgentId;
+          if (!resolvedAgentEmail && pAgentEmail) resolvedAgentEmail = pAgentEmail;
+          if (!landlordId && pLandlordId) landlordId = pLandlordId;
+          if (!landlordEmail && pLandlordEmail) landlordEmail = pLandlordEmail;
         }
       } catch {}
     }
@@ -281,12 +292,15 @@ export class ViewingRequestService {
     if (propertyTitleKey) payload.propertyTitleKey = propertyTitleKey;
     if (landlordId) payload.landlordId = landlordId;
     if (landlordEmail) payload.landlordEmail = landlordEmail;
-    if (agentId) payload.agentId = agentId;
-    if (agentEmail) payload.agentEmail = agentEmail;
-    if (property && agentEmail) {
+    if (agentId) {
+      payload.agentId = agentId;
+      payload.agencyId = agentId;
+    }
+    if (resolvedAgentEmail) payload.agentEmail = resolvedAgentEmail;
+    if (property && resolvedAgentEmail) {
       property.agent = {
         ...(property.agent || {}),
-        email: property.agent?.email || agentEmail,
+        email: property.agent?.email || resolvedAgentEmail,
       };
     }
     if (details && tenantEmail) {
@@ -318,11 +332,11 @@ export class ViewingRequestService {
     try {
       const emails = await this.collectEmails(email || '', userId);
       const tasks: Promise<Array<{ id: string; data: any }>>[] = [];
-      for (const field of ['tenantId', 'userId', 'landlordId', 'agentId']) {
+      for (const field of ['tenantId', 'userId', 'landlordId', 'agentId', 'agencyId', 'createdByAgentId']) {
         tasks.push(this.docsFor(field, userId));
       }
       for (const address of emails) {
-        for (const field of ['tenantEmail', 'landlordEmail', 'agentEmail']) {
+        for (const field of ['tenantEmail', 'landlordEmail', 'agentEmail', 'createdByAgentEmail']) {
           tasks.push(this.docsFor(field, address));
         }
       }
@@ -389,6 +403,9 @@ export class ViewingRequestService {
     const tasks = [
       collect('userId', userId),
       collect('landlordId', userId),
+      collect('agentId', userId),
+      collect('agencyId', userId),
+      collect('createdByAgentId', userId),
     ];
     for (const address of emails) {
       tasks.push(collect('ownerEmail', address));
@@ -397,6 +414,7 @@ export class ViewingRequestService {
       tasks.push(collect('userId', address));
       tasks.push(collect('landlordId', address));
       tasks.push(collect('agent.email', address));
+      tasks.push(collect('createdByAgentEmail', address));
     }
     await Promise.all(tasks);
     return {
@@ -554,10 +572,13 @@ export class ViewingRequestService {
       viewing?.userId === user.uid ||
       viewing?.landlordId === user.uid ||
       viewing?.agentId === user.uid ||
+      viewing?.agencyId === user.uid ||
+      viewing?.createdByAgentId === user.uid ||
       viewing?.property?.agent?.id === user.uid ||
       sameEmail(viewing?.tenantEmail) ||
       sameEmail(viewing?.landlordEmail) ||
       sameEmail(viewing?.agentEmail) ||
+      sameEmail(viewing?.createdByAgentEmail) ||
       sameEmail(viewing?.viewingDetails?.userDetails?.email) ||
       sameEmail(viewing?.property?.agent?.email);
     if (!isOwner) {
