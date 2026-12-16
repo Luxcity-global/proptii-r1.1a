@@ -38,8 +38,8 @@ export const AgentPageHeader: React.FC<AgentPageHeaderProps> = ({
   secondaryAction,
 }) => {
   return (
-    <header className="bg-white border-b border-[#E2E8F0] sticky top-[60px] md:top-0 z-20 px-4 sm:px-6 lg:px-8 py-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-      <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <header className="bg-white border-b border-[#E2E8F0] sticky top-[60px] md:top-0 z-20 py-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-archivo text-lg sm:text-xl font-bold text-[#1E293B] tracking-tight m-0">

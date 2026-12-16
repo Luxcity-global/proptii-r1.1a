@@ -157,7 +157,7 @@ export const AgentPipelineView: React.FC = () => {
           onClick: openCreateModal,
         }}
       />
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
 
       {/* Controls Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -322,11 +322,8 @@ export const AgentPipelineView: React.FC = () => {
                         </h3>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
-                          mode === 'sales'
-                            ? 'bg-orange-100 text-[#DC5F12]'
-                            : 'bg-[#E8F3F8] text-[#136C9E]'
-                        }`}
+                        className="px-2 py-0.5 rounded-full text-xs font-bold shrink-0"
+                        style={{ backgroundColor: `color-mix(in srgb, ${stage.color} 16%, white)`, color: stage.color }}
                       >
                         {stageDeals.length}
                       </span>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { LayoutGrid, List, MessageSquare, Search } from 'lucide-react';
+import { pipelineStageColor } from '../../services/agentPrototypeStore';
 
 export const SALE_OFFER_STAGES = [
   'Offer Logged',
@@ -64,7 +65,7 @@ function fillOf(item: OfferBoardItem) {
 }
 
 function barOf(item: OfferBoardItem) {
-  return item.completed ? '#16A34A' : item.track === 'sales' ? '#E8A317' : '#136C9E';
+  return pipelineStageColor(stageOf(item));
 }
 
 function statusOf(item: OfferBoardItem): { label: string; tone: OfferStatusTone } {
@@ -170,7 +171,7 @@ const OfferBoardTable: React.FC<{ items: OfferBoardItem[] }> = ({ items }) => (
                 {item.handoff && <div className="mt-1 max-w-[220px] font-nunito-sans text-[11px] text-[#475569] whitespace-normal">{item.handoff}</div>}
               </td>
               <td className="px-4 py-3 min-w-[180px]">
-                <div className="font-archivo text-xs font-semibold text-[#334155] mb-1.5">{stageOf(item)}</div>
+                <div className="font-archivo text-xs font-semibold mb-1.5" style={{ color: barOf(item) }}>{stageOf(item)}</div>
                 <div className="h-1.5 rounded-full bg-[#EEF2F6] overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${fillOf(item)}%`, background: barOf(item) }} />
                 </div>
@@ -205,17 +206,19 @@ export const OfferBoardCard: React.FC<{ item: OfferBoardItem }> = ({ item }) => 
   const bar = barOf(item);
 
   return (
-    <article className="bg-white rounded-2xl border border-[#E6EBF2] shadow-[0_8px_24px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col">
-      <div className="relative h-[148px] bg-[#D9DEE7]">
-        {item.image && <img src={item.image} alt="" className="w-full h-full object-cover" />}
-        <span className="absolute top-3 left-3 px-2 py-1 rounded-md bg-white/95 text-[10px] font-archivo font-bold tracking-[0.08em] text-[#64748B]">
-          {item.track === 'sales' ? 'SALES' : 'LETTINGS'}
-        </span>
-        <span className="absolute top-3 right-3">
-          <StatusPill item={item} />
-        </span>
+    <article className="bg-white rounded-2xl border border-[#E6EBF2] shadow-[0_8px_24px_rgba(15,23,42,0.04)] flex flex-col">
+      <div className="p-3 pb-0">
+        <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-[#D9DEE7]">
+          {item.image && <img src={item.image} alt="" className="w-full h-full object-cover" />}
+          <span className="absolute top-3 left-3 px-2 py-1 rounded-md bg-white/95 text-[10px] font-archivo font-bold tracking-[0.08em] text-[#64748B]">
+            {item.track === 'sales' ? 'SALES' : 'LETTINGS'}
+          </span>
+          <span className="absolute top-3 right-3">
+            <StatusPill item={item} />
+          </span>
+        </div>
       </div>
-      <div className="p-4 flex flex-col gap-3 flex-1">
+      <div className="p-3 flex flex-col gap-3 flex-1">
         <h3 className="font-archivo text-[15px] font-bold text-[#0F172A] leading-snug">{item.address}</h3>
         <div>
           <div className="flex items-end justify-between gap-3">
@@ -242,7 +245,7 @@ export const OfferBoardCard: React.FC<{ item: OfferBoardItem }> = ({ item }) => 
         <div className="mt-auto pt-1">
           <div className="flex items-center justify-between gap-3 text-[11px] mb-1.5">
             <span className="font-nunito-sans text-[#64748B] font-medium">Stage {item.stageIndex + 1} of {item.stages.length}</span>
-            <span className="font-archivo font-semibold text-[#334155] text-right">{stage}</span>
+            <span className="font-archivo font-semibold text-right" style={{ color: bar }}>{stage}</span>
           </div>
           <div className="h-1.5 rounded-full bg-[#EEF2F6] overflow-hidden">
             <div className="h-full rounded-full" style={{ width: `${fill}%`, background: bar }} />

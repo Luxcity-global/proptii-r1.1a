@@ -493,7 +493,7 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
         </div>
       </div>
     );
-    const stageList = (stages: typeof LETTINGS_PIPELINE_STAGES, deals: typeof lettingsDeals, color: string) => (
+    const stageList = (stages: typeof LETTINGS_PIPELINE_STAGES, deals: typeof lettingsDeals) => (
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 space-y-3">
         {stages.map((stage) => {
           const count = deals.filter((d) => d.stage === stage.id).length;
@@ -505,7 +505,7 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
                 <span className="text-slate-500">{count}</span>
               </div>
               <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${Math.max(pct, count > 0 ? 12 : 0)}%`, background: color }} />
+                <div className="h-full rounded-full" style={{ width: `${Math.max(pct, count > 0 ? 12 : 0)}%`, background: stage.color }} />
               </div>
             </div>
           );
@@ -514,23 +514,17 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
     );
 
     return (
-      <div className="proptii-analytics-root flex-1 flex flex-col min-w-0 bg-[#f8fafc]">
-        <header className="bg-white border-b border-slate-200/80 sticky top-0 z-20 shadow-subtle">
-          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
-            <div>
-              <h1 className="font-heading text-[28px] font-bold text-slate-900 tracking-tight leading-none">Analytics</h1>
-              <p className="text-slate-500 text-sm mt-1">Portfolio performance for {state.agencyProfile.name}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('pipeline')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#DC5F12] hover:bg-[#ba4e0b] rounded-xl text-white font-semibold text-sm min-h-[44px]"
-            >
-              <BarChart3 className="w-4 h-4" /> Open pipeline
-            </button>
-          </div>
-        </header>
-        <main className="max-w-[1120px] mx-auto w-full px-4 sm:px-6 py-8">
+      <div className="w-full font-nunito-sans">
+        <AgentPageHeader
+          title="Analytics"
+          subtitle={`Portfolio performance for ${state.agencyProfile.name}`}
+          primaryAction={{
+            label: 'Open pipeline',
+            icon: <BarChart3 className="w-4 h-4" />,
+            onClick: () => onNavigate('pipeline'),
+          }}
+        />
+        <main className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
           <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-card mb-6">
             <div className="flex items-center gap-2 overflow-x-auto">
               {tabs.map((tab) => (
@@ -567,8 +561,8 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
             </div>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {(analyticsTab === 'Overview' || analyticsTab === 'Lettings') && stageList(LETTINGS_PIPELINE_STAGES, lettingsDeals, '#136C9E')}
-            {(analyticsTab === 'Overview' || analyticsTab === 'Sales') && stageList(SALES_PIPELINE_STAGES, salesDeals, '#0C3A5E')}
+            {(analyticsTab === 'Overview' || analyticsTab === 'Lettings') && stageList(LETTINGS_PIPELINE_STAGES, lettingsDeals)}
+            {(analyticsTab === 'Overview' || analyticsTab === 'Sales') && stageList(SALES_PIPELINE_STAGES, salesDeals)}
           </div>
         </main>
       </div>
@@ -585,7 +579,7 @@ export const AgentSecondaryViews: React.FC<SecondaryViewProps> = ({
         }}
       />
 
-      <div className="max-w-[1000px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm space-y-3 text-sm">
           <div className="flex justify-between py-2 border-b border-slate-100">
             <span className="text-[#64748B]">Trading Name</span>

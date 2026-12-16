@@ -23,57 +23,59 @@ import {
 } from '../../services/agentPrototypeStore';
 import type { AgentNavScreen } from './AgentPortalLayout';
 
-const LETTINGS_STAGE_COLORS = ['#7DD3FC', '#0284C7', '#136C9E', '#1D4ED8', '#0F766E', '#15803D'];
-const SALES_STAGE_COLORS = ['#A5B4FC', '#6366F1', '#4338CA', '#1E3A8A', '#C2410C', '#127A56'];
-
-function stageInk(hex: string) {
-  const value = Number.parseInt(hex.slice(1), 16);
-  const red = (value >> 16) & 255;
-  const green = (value >> 8) & 255;
-  const blue = value & 255;
-  const lightness = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
-  if (lightness < 0.55) return hex;
-  const darker = [red, green, blue].map((channel) => Math.round(channel * 0.42).toString(16).padStart(2, '0')).join('');
-  return `#${darker}`;
-}
-
-function StageChips({
+function PipelineStream({
+  kicker,
+  title,
+  active,
+  value,
+  caption,
   stages,
-  colors,
   deals,
   emptyLabel,
 }: {
-  stages: { id: string; shortLabel: string }[];
-  colors: string[];
+  kicker: string;
+  title: string;
+  active: number;
+  value: number;
+  caption: string;
+  stages: { id: string; shortLabel: string; color: string }[];
   deals: { stage: string }[];
   emptyLabel: string;
 }) {
-  const active = stages
-    .map((stage, idx) => ({
+  const rows = stages
+    .map((stage) => ({
       stage,
-      color: colors[idx],
       count: deals.filter((deal) => deal.stage === stage.id).length,
     }))
-    .filter((item) => item.count > 0);
-
-  if (active.length === 0) {
-    return <span className="text-xs text-[#94A3B8]">{emptyLabel}</span>;
-  }
+    .filter((row) => row.count > 0);
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {active.map((item) => (
-        <div
-          key={item.stage.id}
-          className="min-w-[92px] flex-1 rounded-[14px] px-3 py-2.5"
-          style={{ backgroundColor: `color-mix(in srgb, ${item.color} 18%, white)` }}
-        >
-          <div className="font-archivo text-[22px] font-bold leading-none tracking-tight" style={{ color: stageInk(item.color) }}>
-            {item.count}
-          </div>
-          <div className="mt-1.5 font-archivo text-[12px] font-semibold text-[#1E293B] leading-tight">{item.stage.shortLabel}</div>
-        </div>
-      ))}
+    <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+      <div className="flex items-start justify-between gap-3">
+        <span className="font-archivo text-[11px] font-semibold uppercase tracking-[0.14em] text-[#64748B]">{kicker}</span>
+        <span className="font-archivo text-[11px] font-bold uppercase tracking-wide px-2 py-1 rounded-md bg-[#E8F3F8] text-[#136C9E]">
+          {String(active).padStart(2, '0')} active
+        </span>
+      </div>
+      <h3 className="font-archivo text-[22px] font-bold text-[#1E293B] tracking-tight mt-2 mb-0">{title}</h3>
+      <div className="mt-3 flex items-baseline gap-2">
+        <span className="font-archivo text-[22px] font-bold text-[#0F172A] leading-none">£{value.toLocaleString()}</span>
+        <span className="font-nunito-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">{caption}</span>
+      </div>
+      <div className="mt-5 rounded-xl border border-[#E2E8F0] bg-white divide-y divide-[#EEF2F6]">
+        {rows.length === 0 ? (
+          <p className="px-4 py-3 m-0 text-sm text-[#94A3B8]">{emptyLabel}</p>
+        ) : (
+          rows.map((row) => (
+            <div key={row.stage.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="font-archivo text-xs font-semibold uppercase tracking-[0.08em] text-[#475569]">{row.stage.shortLabel}</span>
+              <span className="font-archivo text-sm font-bold tabular-nums" style={{ color: row.stage.color }}>
+                {String(row.count).padStart(2, '0')}
+              </span>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }
@@ -422,7 +424,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                       cy="100"
                       r={r}
                       fill="none"
-                      stroke="#127A56"
+                      stroke="#006495"
                       strokeWidth="38"
                       strokeDasharray={`${saleLen} ${c}`}
                       strokeDashoffset={-(occLen + vacLen)}
@@ -453,7 +455,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                       cx={saleCap.cx}
                       cy={saleCap.cy}
                       r="19"
-                      fill="#127A56"
+                      fill="#006495"
                       onMouseEnter={() => setHoveredDonutSegment('sale')}
                     />
                   )}
@@ -486,7 +488,7 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
                 onMouseEnter={() => setHoveredDonutSegment('sale')}
                 onMouseLeave={() => setHoveredDonutSegment(null)}
               >
-                <span className="legend-box ll-legend-box" style={{ backgroundColor: '#127A56' }} />
+                <span className="legend-box ll-legend-box" style={{ backgroundColor: '#006495' }} />
                 <span>For Sale - {saleCount}</span>
               </div>
             </div>
@@ -495,82 +497,38 @@ export const AgentDashboardView: React.FC<AgentDashboardViewProps> = ({
       </section>
 
       {/* Dual-Track Lettings & Sales Pipeline Pulse */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h2 className="font-archivo text-base sm:text-lg font-bold text-[#1E293B]">
-                Lettings &amp; Sales Pipeline Pulse
-              </h2>
-              <InfoButton tipKey="lettings_pipeline_stages" />
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('pipeline')}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[#136C9E] text-[#136C9E] hover:bg-[#E8F3F8] font-archivo text-sm font-semibold inline-flex items-center justify-center gap-2 self-start sm:self-auto transition-colors"
-          >
-            Open Full Pipeline Board
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-
+      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 shadow-sm">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Lettings Track */}
+          <PipelineStream
+            kicker="Rental book"
+            title="Lettings"
+            active={lettingsDeals.length}
+            value={lettingsDeals.reduce((sum, deal) => sum + deal.expectedFee, 0)}
+            caption="avg fee / mo"
+            stages={LETTINGS_PIPELINE_STAGES}
+            deals={lettingsDeals}
+            emptyLabel="No active lettings"
+          />
+          <PipelineStream
+            kicker="Sales book"
+            title="Sales"
+            active={salesDeals.length}
+            value={expectedSalesCommission}
+            caption="expected commission"
+            stages={SALES_PIPELINE_STAGES}
+            deals={salesDeals}
+            emptyLabel="No active sales"
+          />
+        </div>
+        <div className="mt-2 flex items-center justify-center gap-1">
           <button
             type="button"
             onClick={() => onNavigate('pipeline')}
-            className="w-full text-left rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#136C9E] p-4 transition-colors"
+            className="min-h-[44px] px-4 font-archivo text-xs font-semibold uppercase tracking-[0.16em] text-[#136C9E] hover:text-[#0F567E]"
           >
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <span className="font-archivo text-sm font-bold text-[#136C9E]">
-                  Lettings Pipeline
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E8F3F8] text-[#136C9E]">
-                  {lettingsDeals.length} active
-                </span>
-              </div>
-              <span className="text-xs font-semibold text-[#64748B]">
-                £{lettingsDeals.reduce((s, d) => s + d.expectedFee, 0).toLocaleString()} / mo fee
-              </span>
-            </div>
-
-            <StageChips
-              stages={LETTINGS_PIPELINE_STAGES}
-              colors={LETTINGS_STAGE_COLORS}
-              deals={lettingsDeals}
-              emptyLabel="No active lettings deals"
-            />
+            Open full pipeline board
           </button>
-
-          {/* Sales Track */}
-          <button
-            type="button"
-            onClick={() => onNavigate('pipeline')}
-            className="w-full text-left rounded-xl bg-[#F4F7FB] border border-[#D6E2EE] hover:border-[#0C3A5E] p-4 transition-colors"
-          >
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <span className="font-archivo text-sm font-bold text-[#0C3A5E]">
-                  Sales Pipeline
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E6EEF5] text-[#0C3A5E]">
-                  {salesDeals.length} active
-                </span>
-              </div>
-              <span className="text-xs font-semibold text-[#64748B]">
-                £{expectedSalesCommission.toLocaleString()} expected commission
-              </span>
-            </div>
-
-            <StageChips
-              stages={SALES_PIPELINE_STAGES}
-              colors={SALES_STAGE_COLORS}
-              deals={salesDeals}
-              emptyLabel="No active sales deals"
-            />
-          </button>
+          <InfoButton tipKey="lettings_pipeline_stages" />
         </div>
       </section>
 

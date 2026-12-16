@@ -26,23 +26,30 @@ import { compareExpiryUtc } from '../landlord_agent/src/utils/complianceExpiry';
 export const AGENT_PROTOTYPE_STORAGE_KEY = 'proptii_agent_prototype_v1';
 const STORE_EVENT = 'proptii:agent-store-updated';
 
-export const LETTINGS_PIPELINE_STAGES: { id: LettingsPipelineStage; label: string; shortLabel: string; nextAction: string }[] = [
-  { id: 'listed', label: 'Listed & Marketing', shortLabel: 'Listed', nextAction: 'Book first viewing' },
-  { id: 'viewing_booked', label: 'Viewing Booked', shortLabel: 'Viewings', nextAction: 'Collect rental application' },
-  { id: 'application_received', label: 'Application & Offer', shortLabel: 'Applied', nextAction: 'Request 5-Part Passport' },
-  { id: 'passport_verification', label: '5-Part Passport Check', shortLabel: 'Passport', nextAction: 'Run Safety Gate & issue agreement' },
-  { id: 'agreement_safety_gate', label: 'Agreement & Safety Gate', shortLabel: 'Agreement', nextAction: 'Confirm move-in & deposit' },
-  { id: 'move_in_ready', label: 'Move-In Ready / Let', shortLabel: 'Let', nextAction: 'Active tenancy live' },
+export const LETTINGS_PIPELINE_STAGES: { id: LettingsPipelineStage; label: string; shortLabel: string; nextAction: string; color: string }[] = [
+  { id: 'listed', label: 'Listed & Marketing', shortLabel: 'Listed', nextAction: 'Book first viewing', color: '#2563EB' },
+  { id: 'viewing_booked', label: 'Viewing Booked', shortLabel: 'Viewings', nextAction: 'Collect rental application', color: '#EA580C' },
+  { id: 'application_received', label: 'Application & Offer', shortLabel: 'Applied', nextAction: 'Request 5-Part Passport', color: '#7C3AED' },
+  { id: 'passport_verification', label: '5-Part Passport Check', shortLabel: 'Passport', nextAction: 'Run Safety Gate & issue agreement', color: '#0891B2' },
+  { id: 'agreement_safety_gate', label: 'Agreement & Safety Gate', shortLabel: 'Agreement', nextAction: 'Confirm move-in & deposit', color: '#DC2626' },
+  { id: 'move_in_ready', label: 'Move-In Ready / Let', shortLabel: 'Let', nextAction: 'Active tenancy live', color: '#16A34A' },
 ];
 
-export const SALES_PIPELINE_STAGES: { id: SalesPipelineStage; label: string; shortLabel: string; nextAction: string }[] = [
-  { id: 'instruction_facts', label: 'Instruction & Key Facts', shortLabel: 'Instructed', nextAction: 'Publish & book viewings' },
-  { id: 'viewings_active', label: 'Viewings Active', shortLabel: 'Viewings', nextAction: 'Log buyer offer' },
-  { id: 'offer_logged', label: 'Offer Logged', shortLabel: 'Offer', nextAction: 'Verify Buyer ID & Funds' },
-  { id: 'buyer_id_funds', label: 'Buyer ID & Proof of Funds', shortLabel: 'ID & Funds', nextAction: 'Send offer to Seller' },
-  { id: 'seller_decision', label: 'Seller Decision', shortLabel: 'Seller Review', nextAction: 'Issue Sale Agreed Summary' },
-  { id: 'sale_agreed_lawyers', label: 'Sale Agreed & Lawyers', shortLabel: 'Sale Agreed', nextAction: 'With property lawyers' },
+export const SALES_PIPELINE_STAGES: { id: SalesPipelineStage; label: string; shortLabel: string; nextAction: string; color: string }[] = [
+  { id: 'instruction_facts', label: 'Instruction & Key Facts', shortLabel: 'Instructed', nextAction: 'Publish & book viewings', color: '#92400E' },
+  { id: 'viewings_active', label: 'Viewings Active', shortLabel: 'Viewings', nextAction: 'Log buyer offer', color: '#4F46E5' },
+  { id: 'offer_logged', label: 'Offer Logged', shortLabel: 'Offer', nextAction: 'Verify Buyer ID & Funds', color: '#4D7C0F' },
+  { id: 'buyer_id_funds', label: 'Buyer ID & Proof of Funds', shortLabel: 'ID & Funds', nextAction: 'Send offer to Seller', color: '#DB2777' },
+  { id: 'seller_decision', label: 'Seller Decision', shortLabel: 'Seller Review', nextAction: 'Issue Sale Agreed Summary', color: '#CA8A04' },
+  { id: 'sale_agreed_lawyers', label: 'Sale Agreed & Lawyers', shortLabel: 'Sale Agreed', nextAction: 'With property lawyers', color: '#6D28D9' },
 ];
+
+export function pipelineStageColor(label: string): string {
+  const stage = [...LETTINGS_PIPELINE_STAGES, ...SALES_PIPELINE_STAGES].find(
+    (item) => item.label === label || item.shortLabel === label,
+  );
+  return stage?.color || '#64748B';
+}
 
 function uid(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
