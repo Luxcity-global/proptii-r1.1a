@@ -27,6 +27,36 @@ service cloud.firestore {
         && emailIs(resource.data.property.agent.email);
     }
 
+    function isPublicProperty() {
+      return resource.data.listingVisibility == 'public'
+        && resource.data.status != 'draft'
+        && resource.data.status != 'private'
+        && resource.data.status != 'archived'
+        && resource.data.archived != true
+        && resource.data.isArchived != true;
+    }
+
+    function isPropertyManager() {
+      return resource.data.userId == request.auth.uid
+        || resource.data.landlordId == request.auth.uid
+        || resource.data.ownerId == request.auth.uid
+        || resource.data.agentId == request.auth.uid
+        || resource.data.agencyId == request.auth.uid
+        || resource.data.createdByAgentId == request.auth.uid
+        || emailIs(resource.data.ownerEmail)
+        || emailIs(resource.data.landlordEmail)
+        || emailIs(resource.data.agentEmail)
+        || emailIs(resource.data.createdByAgentEmail);
+    }
+
+    function isViewingAgent() {
+      return resource.data.agentId == request.auth.uid
+        || resource.data.agencyId == request.auth.uid
+        || resource.data.createdByAgentId == request.auth.uid
+        || emailIs(resource.data.agentEmail)
+        || emailIs(resource.data.createdByAgentEmail);
+    }
+
     function hasNoPrivilegedUserFields(keys) {
       return !keys.hasAny([
         'role', 'roles', 'primaryRole', 'admin', 'isAdmin', 'isStaff',
@@ -52,31 +82,34 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Properties collection
+    // Properties collection: public listings are readable; private/draft stock is owner/managing-agent/admin only
     match /properties/{propertyId} {
-      allow read: if true; // Public read access
+      allow read: if isPublicProperty() || (isAuthenticated() && (isPropertyManager() || isAdmin()));
       allow create: if isAuthenticated() && (request.auth.token.role == 'landlord' || request.auth.token.role == 'agent' || isAdmin());
-      allow update, delete: if isAuthenticated() && 
-        (resource.data.userId == request.auth.uid || resource.data.agentId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (isPropertyManager() || isAdmin());
     }
 
     // Viewing requests
     match /viewingRequests/{requestId} {
       allow read: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
-         resource.data.agentId == request.auth.uid ||
+         resource.data.landlordId == request.auth.uid ||
+         isViewingAgent() ||
          isAdmin());
       allow create: if isAuthenticated() &&
         (request.resource.data.userId == request.auth.uid ||
          request.resource.data.landlordId == request.auth.uid ||
          request.resource.data.agentId == request.auth.uid ||
+         request.resource.data.agencyId == request.auth.uid ||
+         request.resource.data.createdByAgentId == request.auth.uid ||
          isAdmin());
       allow update: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
-         resource.data.agentId == request.auth.uid ||
+         resource.data.landlordId == request.auth.uid ||
+         isViewingAgent() ||
          isAdmin());
       allow delete: if isAuthenticated() && 
-        (resource.data.agentId == request.auth.uid || isAdmin());
+        (isViewingAgent() || isAdmin());
     }
 
     // Search history
@@ -127,8 +160,7 @@ service cloud.firestore {
       allow read: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
          resource.data.landlordId == request.auth.uid || 
-         resource.data.agentId == request.auth.uid ||
-         emailIs(resource.data.agentEmail) ||
+         isViewingAgent() ||
          emailIs(resource.data.landlordEmail) ||
          emailIs(resource.data.tenantEmail) ||
          propertyAgentEmailMatches() ||
@@ -137,26 +169,27 @@ service cloud.firestore {
         (request.resource.data.userId == request.auth.uid || 
          request.resource.data.landlordId == request.auth.uid || 
          request.resource.data.agentId == request.auth.uid ||
+         request.resource.data.agencyId == request.auth.uid ||
+         request.resource.data.createdByAgentId == request.auth.uid ||
          emailIs(request.resource.data.agentEmail) ||
+         emailIs(request.resource.data.createdByAgentEmail) ||
          emailIs(request.resource.data.landlordEmail) ||
          isAdmin());
       allow update, delete: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
          resource.data.landlordId == request.auth.uid || 
-         resource.data.agentId == request.auth.uid ||
-         emailIs(resource.data.agentEmail) ||
+         isViewingAgent() ||
          emailIs(resource.data.landlordEmail) ||
          isAdmin());
     }
 
-    // Viewings saved by the API. Landlords can read a booking sent to their email.
+    // Viewings saved by the API. Landlords and managing agents can read bookings routed to them.
     match /viewings/{documentId} {
       allow read: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
          resource.data.tenantId == request.auth.uid || 
          resource.data.landlordId == request.auth.uid || 
-         resource.data.agentId == request.auth.uid ||
-         emailIs(resource.data.agentEmail) ||
+         isViewingAgent() ||
          emailIs(resource.data.landlordEmail) ||
          emailIs(resource.data.tenantEmail) ||
          propertyAgentEmailMatches() ||
@@ -206,23 +239,44 @@ service cloud.firestore {
       allow get: if isAuthenticated() && 
         (resource == null ||
          resource.data.userId == request.auth.uid || 
+         resource.data.agentId == request.auth.uid ||
+         resource.data.agencyId == request.auth.uid ||
+         resource.data.createdByAgentId == request.auth.uid ||
          emailIs(resource.data.tenantEmail) || 
          emailIs(resource.data.landlordEmail) ||
+         emailIs(resource.data.agentEmail) ||
+         emailIs(resource.data.createdByAgentEmail) ||
          isAdmin());
       allow list: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
+         resource.data.agentId == request.auth.uid ||
+         resource.data.agencyId == request.auth.uid ||
+         resource.data.createdByAgentId == request.auth.uid ||
          emailIs(resource.data.tenantEmail) || 
          emailIs(resource.data.landlordEmail) ||
+         emailIs(resource.data.agentEmail) ||
+         emailIs(resource.data.createdByAgentEmail) ||
          isAdmin());
       allow create: if isAuthenticated() && 
         (request.resource.data.userId == request.auth.uid || 
+         request.resource.data.agentId == request.auth.uid ||
+         request.resource.data.agencyId == request.auth.uid ||
+         request.resource.data.createdByAgentId == request.auth.uid ||
          emailIs(request.resource.data.landlordEmail) ||
          isAdmin());
       allow update, delete: if isAuthenticated() && 
         (resource.data.userId == request.auth.uid || 
+         resource.data.agentId == request.auth.uid ||
+         resource.data.agencyId == request.auth.uid ||
+         resource.data.createdByAgentId == request.auth.uid ||
          emailIs(resource.data.tenantEmail) || 
          emailIs(resource.data.landlordEmail) ||
          isAdmin());
+    }
+
+    // Agent landlord invitations are server-managed only (tokens are hashed via Admin SDK).
+    match /agent_landlord_invitations/{invitationId} {
+      allow read, write: if false;
     }
 
     // Market Insights collection

@@ -8,11 +8,11 @@ import {
 import * as admin from 'firebase-admin';
 import { serializeUserDates } from '../utils/firestore-date';
 import { sanitizeUserProfileUpdate } from '../dto/user-profile.dto';
-
-/** Auth-style uids are 20+ alphanumeric characters; agency stubs use landlord_<ts>_<rand>. */
-function looksLikeRealAccountId(id: string): boolean {
-  return /^[A-Za-z0-9]{20,}$/.test(String(id || ''));
-}
+import {
+  detachAgencyFromLandlordResources,
+  isManagedByAgent,
+  isRealAccountRecord,
+} from '../utils/agency-access';
 
 @Injectable()
 export class LandlordsService {
@@ -167,12 +167,7 @@ export class LandlordsService {
       const doc = await col.doc(id).get();
       if (!doc.exists) throw new NotFoundException('Landlord not found');
       const data = doc.data();
-      const isOwner =
-        !callerUid ||
-        id === callerUid ||
-        data?.agencyId === callerUid ||
-        data?.managedByAgentId === callerUid ||
-        data?.userId === callerUid;
+      const isOwner = !callerUid || isManagedByAgent(data, callerUid, id);
       if (!isOwner) {
         throw new ForbiddenException('Unauthorized to update this landlord');
       }
@@ -201,21 +196,15 @@ export class LandlordsService {
       const doc = await col.doc(id).get();
       if (!doc.exists) throw new NotFoundException('Landlord not found');
       const data: any = doc.data() || {};
-      const isOwner =
-        !callerUid ||
-        id === callerUid ||
-        data?.agencyId === callerUid ||
-        data?.managedByAgentId === callerUid ||
-        data?.userId === callerUid;
+      const isOwner = !callerUid || isManagedByAgent(data, callerUid, id);
       if (!isOwner) {
         throw new ForbiddenException('Unauthorized to delete this landlord');
       }
-      const backsRealAccount =
-        Boolean(data?.authUid) ||
-        data?.status === 'linked' ||
-        data?.status === 'claimed' ||
-        data?.role === 'agent' ||
-        looksLikeRealAccountId(id);
+      const isAgencyUnlink =
+        Boolean(callerUid) &&
+        callerUid !== id &&
+        (data?.agencyId === callerUid || data?.managedByAgentId === callerUid);
+      const backsRealAccount = isRealAccountRecord(id, data);
       if (backsRealAccount) {
         await col.doc(id).set(
           {
@@ -228,10 +217,20 @@ export class LandlordsService {
           },
           { merge: true },
         );
-        return { success: true, unlinked: true };
+        const detached = isAgencyUnlink && this.db
+          ? await detachAgencyFromLandlordResources(this.db, callerUid!, id, data?.email, {
+              authUid: data?.authUid,
+            })
+          : undefined;
+        return { success: true, unlinked: true, ...(detached ? { detached } : {}) };
       }
       await col.doc(id).delete();
-      return { success: true, unlinked: false };
+      const detached = isAgencyUnlink && this.db
+        ? await detachAgencyFromLandlordResources(this.db, callerUid!, id, data?.email, {
+            archiveUnclaimedStub: true,
+          })
+        : undefined;
+      return { success: true, unlinked: false, ...(detached ? { detached } : {}) };
     } catch (err: any) {
       if (err instanceof ForbiddenException || err instanceof NotFoundException) throw err;
       this.logger.warn(`deleteLandlord error: ${err?.message || err}`);

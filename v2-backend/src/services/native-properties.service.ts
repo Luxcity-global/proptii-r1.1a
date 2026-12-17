@@ -6,6 +6,7 @@ import { ReadyToPublishService } from './ready-to-publish.service';
 import { OwnershipClaimsService } from './ownership-claims.service';
 import { buildAddressMatchKey } from '../utils/address-match-key';
 import { isPubliclySearchable } from '../utils/listing-visibility';
+import { isPropertyOwnerOrAgent } from '../utils/agency-access';
 
 const NATIVE_SEARCH_STOP_WORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'in', 'at', 'on', 'near', 'around', 'by', 'to',
@@ -71,58 +72,11 @@ function filterSearchableDocs(docs: any[], query?: string): any[] {
 }
 
 function isPropertyAuthorized(existing: any, userId?: string, userEmail?: string): boolean {
-  if (!existing) return false;
-
-  const uid = (userId || '').trim();
-  const email = (userEmail || '').trim().toLowerCase();
-
-  // 1. Direct UID matching across UID-like fields
-  if (uid) {
-    if (existing.userId && String(existing.userId).trim() === uid) return true;
-    if (existing.landlordId && String(existing.landlordId).trim() === uid) return true;
-    if (existing.ownerId && String(existing.ownerId).trim() === uid) return true;
-    // Agent-managed listings — the agency keeps write access to the portfolio
-    if (existing.agentId && String(existing.agentId).trim() === uid) return true;
-    if (existing.agencyId && String(existing.agencyId).trim() === uid) return true;
-    if (existing.createdByAgentId && String(existing.createdByAgentId).trim() === uid) return true;
-  }
-
-  // 2. Direct Email matching across all potential email/user fields
-  if (email) {
-    const candidateEmails = [
-      existing.ownerEmail,
-      existing.landlordEmail,
-      existing.email,
-      existing.userEmail,
-      existing.userId,     // often saved as email
-      existing.landlordId, // often saved as email
-      existing.agentEmail,
-      existing.createdByAgentEmail, // agency-side creator of imported listings
-    ]
-      .filter(Boolean)
-      .map(e => String(e).trim().toLowerCase());
-
-    if (candidateEmails.includes(email)) return true;
-  }
-
-  // 3. Reverse UID match if UID passed is an email
-  if (uid && uid.includes('@')) {
-    const uidEmail = uid.toLowerCase();
-    const candidateEmails = [
-      existing.ownerEmail,
-      existing.landlordEmail,
-      existing.email,
-      existing.userEmail,
-      existing.userId,
-      existing.landlordId,
-    ]
-      .filter(Boolean)
-      .map(e => String(e).trim().toLowerCase());
-
-    if (candidateEmails.includes(uidEmail)) return true;
-  }
-
-  return false;
+  return isPropertyOwnerOrAgent(
+    existing,
+    { uid: userId, email: userEmail },
+    { allowUidAsEmail: true },
+  );
 }
 
 export function checkSpecificationAnomaly(bedrooms?: any, bathrooms?: any): string | null {

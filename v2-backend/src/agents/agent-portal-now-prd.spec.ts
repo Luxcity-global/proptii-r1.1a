@@ -594,5 +594,25 @@ describe('PRD Acceptance Judge — Estate Agent Portal NOW Implementation (Real 
     const survivorIds = survivors.data.landlords.map((u: any) => u.id);
     expect(survivorIds).toContain(OLIVER_LL.uid);
     expect(survivorIds).not.toContain(landlordId);
+
+    // Unlinking the active landlord detaches agency attribution from properties & viewings
+    // so the agent dashboard has no ghost rows, while the landlord keeps ownership.
+    const fullUnlink = await api(`/agents/landlords/${OLIVER_LL.uid}`, {
+      method: 'DELETE',
+      token: TOK_AGENT_1,
+    });
+    expect(fullUnlink.status).toBe(200);
+    expect(fullUnlink.data.unlinked).toBe(true);
+    expect(fullUnlink.data.detached).toMatchObject({ detachedProperties: 1, detachedViewings: 1 });
+
+    const summaryAfterUnlink = await api('/agents/dashboard-summary', { token: TOK_AGENT_1 });
+    expect(summaryAfterUnlink.status).toBe(200);
+    expect(summaryAfterUnlink.data.propertyCount).toBe(0);
+    expect(summaryAfterUnlink.data.clientCount).toBe(0);
+    expect(summaryAfterUnlink.data.upcomingViewingsCount).toBe(0);
+
+    const ownerStillOwnsProp = await api(`/native-properties?userId=${OLIVER_LL.uid}`, { token: TOK_OLIVER_LL });
+    expect(ownerStillOwnsProp.status).toBe(200);
+    expect(ownerStillOwnsProp.data.map((p: any) => p.id)).toContain(prop1Id);
   });
 });

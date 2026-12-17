@@ -10,6 +10,7 @@ import { CreatePropertyDto, UpdatePropertyDto } from '../dto/property.dto';
 import * as admin from 'firebase-admin';
 import { sanitizePropertyAmenities } from '../utils/property-amenities';
 import { mapWithConcurrency } from '../utils/http-client';
+import { isManagedByAgent, isPropertyOwnerOrAgent } from '../utils/agency-access';
 
 const PRIVATE_PROPERTY_FIELDS = [
   'ownerEmail',
@@ -27,29 +28,7 @@ const PRIVATE_PROPERTY_FIELDS = [
 ];
 
 function isPropertyOwner(property: any, user: any): boolean {
-  if (!property || !user) return false;
-  const uid = String(user.uid || user.id || '').trim();
-  const email = String(user.email || '').trim().toLowerCase();
-  if (
-    uid &&
-    (property.userId === uid ||
-      property.landlordId === uid ||
-      property.ownerId === uid ||
-      property.agentId === uid ||
-      property.agencyId === uid ||
-      property.createdByAgentId === uid)
-  ) {
-    return true;
-  }
-  if (!email) return false;
-  return [
-    property.ownerEmail,
-    property.landlordEmail,
-    property.email,
-    property.userEmail,
-    property.agentEmail,
-    property.createdByAgentEmail,
-  ].some((v) => typeof v === 'string' && v.trim().toLowerCase() === email);
+  return isPropertyOwnerOrAgent(property, user);
 }
 
 function isPublicListing(property: any): boolean {
@@ -210,6 +189,9 @@ export class NativePropertiesController {
         if (requestedEmail && (!callerEmail || requestedEmail !== callerEmail)) {
           throw new ForbiddenException('Cannot query another landlord portfolio');
         }
+        const effectiveEmail =
+          requestedEmail || (requestedUid === callerUid && callerEmail ? callerEmail : undefined);
+        return await this.propertiesService.findAllByUser(userId, effectiveEmail);
       }
       return await this.propertiesService.findAllByUser(userId, email);
     }
@@ -397,8 +379,7 @@ export class NativePropertiesController {
       const doc = await admin.firestore().collection('users').doc(landlordId).get();
       if (!doc.exists) return null;
       const data: any = doc.data() || {};
-      const managed = data.agencyId === agentUid || data.managedByAgentId === agentUid;
-      if (!managed) return null;
+      if (!isManagedByAgent(data, agentUid)) return null;
       return {
         email: String(data.email || '').toLowerCase().trim(),
         name: data.name || data.displayName || undefined,
@@ -419,15 +400,13 @@ export class NativePropertiesController {
       const agentUid = String(caller?.uid || '').trim();
       if (!agentUid) return false;
       const users = admin.firestore().collection('users');
-      const isManaged = (data: any) =>
-        data?.agencyId === agentUid || data?.managedByAgentId === agentUid;
       if (requestedUid) {
         const doc = await users.doc(requestedUid).get();
-        if (doc.exists && isManaged(doc.data())) return true;
+        if (doc.exists && isManagedByAgent(doc.data(), agentUid)) return true;
       }
       if (requestedEmail) {
         const snap = await users.where('email', '==', requestedEmail).limit(5).get();
-        if (snap.docs.some((d: any) => isManaged(d.data()))) return true;
+        if (snap.docs.some((d: any) => isManagedByAgent(d.data(), agentUid))) return true;
       }
       return false;
     } catch {

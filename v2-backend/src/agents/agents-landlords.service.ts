@@ -9,6 +9,11 @@ import {
 import * as admin from 'firebase-admin';
 import { serializeUserDates } from '../utils/firestore-date';
 import { sanitizeUserProfileUpdate } from '../dto/user-profile.dto';
+import {
+  detachAgencyFromLandlordResources,
+  isManagedByAgent,
+  isRealAccountRecord,
+} from '../utils/agency-access';
 import { AgentInvitationsService } from './agent-invitations.service';
 
 /** Import size caps for the agency-side bulk endpoints. */
@@ -58,11 +63,6 @@ function ownerFieldPatch(row: ImportLandlordRow): Record<string, any> {
   if (row.taxResidency) patch.taxResidency = row.taxResidency;
   if (row.serviceTier) patch.serviceTier = row.serviceTier;
   return patch;
-}
-
-/** Auth-style uids are 20+ alphanumeric characters; agency stubs use landlord_<ts>_<rand>. */
-function looksLikeRealAccountId(id: string): boolean {
-  return /^[A-Za-z0-9]{20,}$/.test(String(id || ''));
 }
 
 /**
@@ -142,11 +142,7 @@ export class AgentsLandlordsService {
     const doc = await col.doc(landlordRecordId).get();
     if (!doc.exists) throw new NotFoundException('Landlord record not found');
     const data: any = doc.data() || {};
-    const managed =
-      data.agencyId === agentUid ||
-      data.managedByAgentId === agentUid ||
-      landlordRecordId === agentUid;
-    if (!managed) {
+    if (!isManagedByAgent(data, agentUid, landlordRecordId)) {
       throw new ForbiddenException('This landlord is not managed by your agency');
     }
     return {
@@ -289,7 +285,7 @@ export class AgentsLandlordsService {
   async deleteManagedLandlord(
     agentUid: string,
     landlordRecordId: string,
-  ): Promise<{ success: boolean; id: string; unlinked: boolean }> {
+  ): Promise<{ success: boolean; id: string; unlinked: boolean; detached?: { detachedProperties: number; detachedViewings: number; detachedContracts: number } }> {
     const col = this.usersCol;
     if (!col) this.unavailable();
     const record = await this.getManagedLandlord(agentUid, landlordRecordId);
@@ -298,12 +294,7 @@ export class AgentsLandlordsService {
     if (landlordRecordId === agentUid) {
       throw new BadRequestException('Cannot delete your own agency account.');
     }
-    const backsRealAccount =
-      Boolean(data?.authUid) ||
-      data?.status === 'linked' ||
-      data?.status === 'claimed' ||
-      data?.role === 'agent' ||
-      looksLikeRealAccountId(landlordRecordId);
+    const backsRealAccount = isRealAccountRecord(landlordRecordId, data);
     try {
       if (backsRealAccount) {
         await col.doc(landlordRecordId).set(
@@ -317,10 +308,20 @@ export class AgentsLandlordsService {
           },
           { merge: true },
         );
-        return { success: true, id: landlordRecordId, unlinked: true };
+        const detached = this.db
+          ? await detachAgencyFromLandlordResources(this.db, agentUid, landlordRecordId, record.email, {
+              authUid: data?.authUid,
+            })
+          : undefined;
+        return { success: true, id: landlordRecordId, unlinked: true, ...(detached ? { detached } : {}) };
       }
       await col.doc(landlordRecordId).delete();
-      return { success: true, id: landlordRecordId, unlinked: false };
+      const detached = this.db
+        ? await detachAgencyFromLandlordResources(this.db, agentUid, landlordRecordId, record.email, {
+            archiveUnclaimedStub: true,
+          })
+        : undefined;
+      return { success: true, id: landlordRecordId, unlinked: false, ...(detached ? { detached } : {}) };
     } catch (err: any) {
       this.logger.warn(`deleteManagedLandlord error: ${err?.message || err}`);
       throw new ServiceUnavailableException('Failed to delete the managed landlord record');

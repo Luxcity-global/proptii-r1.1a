@@ -50,6 +50,16 @@ describe('Backend & Repository Security Invariants', () => {
     expect(rules).toMatch(/match \/users\/\{userId\}[\s\S]*allow delete: if isAdmin\(\);/);
   });
 
+  it('locks down Firestore properties reads and agent invitations for client SDK', () => {
+    const rules = readRepo('firestore.rules');
+    const propertiesBlock = rules.match(/match \/properties\/\{propertyId\}\s*\{[^}]*\}/);
+    expect(propertiesBlock).not.toBeNull();
+    expect(propertiesBlock![0]).not.toMatch(/allow read:\s*if\s*true;/);
+    expect(propertiesBlock![0]).toContain('isPublicProperty()');
+    expect(propertiesBlock![0]).toContain('isPropertyManager()');
+    expect(rules).toMatch(/match \/agent_landlord_invitations\/\{invitationId\}[\s\S]*allow read, write: if false;/);
+  });
+
   it('enforces security response headers on proptii-search Express app and Firebase Hosting', () => {
     const searchAppTs = readRepo('proptii-search/src/app.ts');
     expect(searchAppTs).toContain("app.disable('x-powered-by')");

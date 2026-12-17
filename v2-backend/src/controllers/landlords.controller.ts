@@ -1,7 +1,9 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { LandlordsService } from '../services/landlords.service';
 import { AgentsLandlordsService } from '../agents/agents-landlords.service';
+import { isManagedByAgent } from '../utils/agency-access';
 import { FirebaseAuthGuard } from '../guards/firebase-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorator';
@@ -34,6 +36,7 @@ export class LandlordsController {
 
   /** GET /api/landlords/check?email=... — check if email is a landlord/agent */
   @Get('landlords/check')
+  @Throttle({ short: { limit: 3, ttl: 1000 }, default: { limit: 15, ttl: 60000 } })
   @ApiOperation({ summary: 'Check if email belongs to a landlord or agent' })
   @ApiQuery({ name: 'email', description: 'Email address to verify' })
   @ApiResponse({ status: 200, description: 'Check result' })
@@ -123,12 +126,7 @@ export class LandlordsController {
       throw new NotFoundException('Landlord record not found');
     }
     if (callerId && !isAdmin && role === 'agent') {
-      const isManaged =
-        record.id === callerId ||
-        record.userId === callerId ||
-        record.agencyId === callerId ||
-        record.managedByAgentId === callerId;
-      if (!isManaged) {
+      if (!isManagedByAgent(record, callerId, record.id)) {
         throw new ForbiddenException('Access denied to landlord record');
       }
     }

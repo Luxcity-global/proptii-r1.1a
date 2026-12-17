@@ -2,9 +2,11 @@ import { Injectable, Logger, BadRequestException, ForbiddenException, NotFoundEx
 import * as admin from 'firebase-admin';
 import * as crypto from 'crypto';
 import { EmailService } from '../services/email.service';
+import { getRedisClient } from '../utils/redis-client';
 
 /** Per-agent invitation throttle (shared by single add, import and reissue endpoints). */
 const INVITE_LIMIT_PER_HOUR = 30;
+const INVITE_WINDOW_SECONDS = 60 * 60;
 const INVITATION_TTL_DAYS = 7;
 
 /**
@@ -35,9 +37,33 @@ export class AgentInvitationsService {
     return db ? db.collection('agent_landlord_invitations') : null;
   }
 
-  private assertInviteRateLimit(agentUid: string): void {
+  private async assertInviteRateLimit(agentUid: string): Promise<void> {
+    if (process.env.REDIS_URL) {
+      try {
+        const redis = getRedisClient();
+        if (redis && redis.status !== 'close') {
+          const key = `throttle:agent_invite:${agentUid}`;
+          const count = await redis.incr(key);
+          if (typeof count === 'number') {
+            if (count === 1) {
+              await redis.expire(key, INVITE_WINDOW_SECONDS);
+            }
+            if (count > INVITE_LIMIT_PER_HOUR) {
+              throw new BadRequestException(
+                `Invitation rate limit reached: maximum ${INVITE_LIMIT_PER_HOUR} invitations per hour.`,
+              );
+            }
+            return;
+          }
+        }
+      } catch (err: any) {
+        if (err instanceof BadRequestException) throw err;
+        this.logger.warn(`Redis invite rate-limit fallback to memory: ${err?.message || err}`);
+      }
+    }
+
     const now = Date.now();
-    const oneHour = 60 * 60 * 1000;
+    const oneHour = INVITE_WINDOW_SECONDS * 1000;
     const stamps = (this.inviteTimestamps.get(agentUid) || []).filter((ts) => now - ts < oneHour);
     if (stamps.length >= INVITE_LIMIT_PER_HOUR) {
       throw new BadRequestException(
@@ -57,7 +83,7 @@ export class AgentInvitationsService {
   ): Promise<string | undefined> {
     const col = this.invitationsCol;
     if (!col) throw new BadRequestException('Database service is unavailable');
-    this.assertInviteRateLimit(agentUid);
+    await this.assertInviteRateLimit(agentUid);
 
     const landlord = await this.readLandlordRecord(landlordRecordId);
     const recipientEmail = landlord.email || String(landlordEmail || '').toLowerCase().trim();

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AgentsPropertiesService } from './agents-properties.service';
 import { AgentInvitationsService } from './agent-invitations.service';
 import { AgentsLandlordsService } from './agents-landlords.service';
+import * as redisClient from '../utils/redis-client';
 import { BadRequestException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 
 const AGENT_USER = { uid: 'agent-99', email: 'agency@proptii.co', role: 'agent' };
@@ -113,6 +114,37 @@ describe('Section: AgentInvitationsService claim guards', () => {
     await expect(
       service.claimInvitation({ uid: 'll-1', role: 'landlord' }, ''),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('enforces invitation rate limit via Redis when REDIS_URL is configured and falls back in-memory otherwise', async () => {
+    const prevRedisUrl = process.env.REDIS_URL;
+    process.env.REDIS_URL = 'redis://localhost:6379';
+    const incr = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(31);
+    const expire = vi.fn().mockResolvedValue(1);
+    const redisSpy = vi.spyOn(redisClient, 'getRedisClient').mockReturnValue({
+      status: 'ready',
+      incr,
+      expire,
+    } as any);
+
+    try {
+      const service = new AgentInvitationsService(undefined as any);
+      await expect((service as any).assertInviteRateLimit('agent-redis-1')).resolves.toBeUndefined();
+      expect(incr).toHaveBeenCalledWith('throttle:agent_invite:agent-redis-1');
+      expect(expire).toHaveBeenCalledWith('throttle:agent_invite:agent-redis-1', 3600);
+
+      await expect((service as any).assertInviteRateLimit('agent-redis-1')).rejects.toThrow(BadRequestException);
+
+      delete process.env.REDIS_URL;
+      for (let i = 0; i < 30; i++) {
+        await (service as any).assertInviteRateLimit('agent-mem-1');
+      }
+      await expect((service as any).assertInviteRateLimit('agent-mem-1')).rejects.toThrow(BadRequestException);
+    } finally {
+      redisSpy.mockRestore();
+      if (prevRedisUrl === undefined) delete process.env.REDIS_URL;
+      else process.env.REDIS_URL = prevRedisUrl;
+    }
   });
 });
 
