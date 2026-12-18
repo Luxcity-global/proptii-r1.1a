@@ -1428,6 +1428,7 @@ const Viewings: React.FC = () => {
           setPrefilledPropertyData(null);
         }}
         onSubmitted={() => {
+          // Keep modal open for its success screen; clear prefill for next open.
           setBookAgainPrefill(null);
           setPrefilledPropertyData(null);
         }}

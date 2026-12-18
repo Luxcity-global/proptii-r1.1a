@@ -220,9 +220,51 @@ export function AddAgentClientModal({
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  /** Advance one wizard step; returns false when validation blocks. */
+  const continueStep = (): boolean => {
+    if (step === 0) {
+      if (roleType === 'tenant' && (!tenantName.trim() || !tenantEmail.trim())) {
+        setError('Please enter a name and email to continue.');
+        return false;
+      }
+      if (roleType === 'landlord' && (!ownerName.trim() || !ownerEmail.trim())) {
+        setError('Please enter a name and email to continue.');
+        return false;
+      }
+      if (roleType === 'buyer' && (!buyerName.trim() || !buyerEmail.trim())) {
+        setError('Please enter a name and email to continue.');
+        return false;
+      }
+    }
+    if (step === 1 && roleType === 'tenant' && !tenantPropertyId) {
+      setError('Select a rental home to continue.');
+      return false;
+    }
     setError(null);
+    setStep((n) => Math.min(2, n + 1));
+    return true;
+  };
+
+  /**
+   * Form submit must never create/update.
+   * Enter on mid-steps only advances. Persist is explicit via the primary button
+   * (avoids ghost-click when Continue is swapped for a type=submit control).
+   */
+  const onFormSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (view === 'form' && step < 2) {
+      continueStep();
+    }
+  };
+
+  const persistClient = async () => {
+    setError(null);
+
+    // Hard gate: wizard create/update only from the final step.
+    if (view === 'form' && step < 2) {
+      continueStep();
+      return;
+    }
 
     if (roleType === 'tenant') {
       onClose();
@@ -388,29 +430,6 @@ export function AddAgentClientModal({
       return;
     }
     onClose();
-  };
-
-  const continueStep = () => {
-    if (step === 0) {
-      if (roleType === 'tenant' && (!tenantName.trim() || !tenantEmail.trim())) {
-        setError('Please enter a name and email to continue.');
-        return;
-      }
-      if (roleType === 'landlord' && (!ownerName.trim() || !ownerEmail.trim())) {
-        setError('Please enter a name and email to continue.');
-        return;
-      }
-      if (roleType === 'buyer' && (!buyerName.trim() || !buyerEmail.trim())) {
-        setError('Please enter a name and email to continue.');
-        return;
-      }
-    }
-    if (step === 1 && roleType === 'tenant' && !tenantPropertyId) {
-      setError('Select a rental home to continue.');
-      return;
-    }
-    setError(null);
-    setStep((n) => Math.min(2, n + 1));
   };
 
   const bar = (label: string) => (
@@ -596,7 +615,11 @@ export function AddAgentClientModal({
                 : 'Add buyer',
           )}
           <main className="flex items-start justify-center px-4 pt-10 pb-16">
-            <form onSubmit={(e) => void handleSubmit(e)} className="flex items-start justify-center gap-9 w-full max-w-[1060px]">
+            <form
+              noValidate
+              onSubmit={onFormSubmit}
+              className="flex items-start justify-center gap-9 w-full max-w-[1060px]"
+            >
               {view === 'form' && (
                 <aside
                   className="hidden md:block w-[280px] shrink-0 sticky top-[88px] bg-white rounded-[28px] px-4 py-6"
@@ -1185,24 +1208,30 @@ export function AddAgentClientModal({
                   >
                     Back
                   </button>
-                  {view === 'form' && step < 2 ? (
-                    <button
-                      type="button"
-                      onClick={continueStep}
-                      className="flex-1 h-[50px] rounded-[14px] font-semibold text-white"
-                      style={{ background: '#136C9E', fontFamily: 'Archivo,sans-serif' }}
-                    >
-                      Continue
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="flex-1 h-[50px] rounded-[14px] font-semibold text-white disabled:opacity-60"
-                      style={{ background: '#DC5F12', fontFamily: 'Archivo,sans-serif' }}
-                    >
-                      {saving
-                        ? 'Saving…'
+                  {/*
+                    Always type="button". Swapping Continue → type=submit under the
+                    same click caused an immediate create/update (ghost activation).
+                  */}
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      if (view === 'form' && step < 2) {
+                        continueStep();
+                        return;
+                      }
+                      void persistClient();
+                    }}
+                    className="flex-1 h-[50px] rounded-[14px] font-semibold text-white disabled:opacity-60"
+                    style={{
+                      background: view === 'form' && step < 2 ? '#136C9E' : '#DC5F12',
+                      fontFamily: 'Archivo,sans-serif',
+                    }}
+                  >
+                    {saving
+                      ? 'Saving…'
+                      : view === 'form' && step < 2
+                        ? 'Continue'
                         : view === 'csv'
                           ? 'Import tenants'
                           : roleType === 'tenant'
@@ -1212,8 +1241,7 @@ export function AddAgentClientModal({
                                 ? 'Save changes'
                                 : 'Add owner'
                               : 'Register buyer'}
-                    </button>
-                  )}
+                  </button>
                 </div>
               </section>
             </form>

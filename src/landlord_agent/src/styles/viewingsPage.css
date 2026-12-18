@@ -899,10 +899,21 @@
 }
 
 .ll-vw-modal-note {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
   font-size: 13px;
   font-weight: 500;
   color: #64748b;
+  line-height: 1.45;
+}
+
+.ll-vw-modal-note svg {
+  display: block;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .ll-vw-modal-footer {
@@ -924,6 +935,11 @@
 .ll-vw-modal-primary,
 .ll-vw-modal-cta,
 .ll-vw-modal-danger {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 40px;
   padding: 0 16px;
   border-radius: 12px;
@@ -932,6 +948,14 @@
   font-weight: 700;
   cursor: pointer;
   border: 1px solid transparent;
+}
+
+.ll-vw-modal-secondary svg,
+.ll-vw-modal-primary svg,
+.ll-vw-modal-cta svg,
+.ll-vw-modal-danger svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .ll-vw-modal-secondary {
@@ -1595,8 +1619,10 @@
     height: 44px !important;
     font-size: 13px !important;
     display: inline-flex !important;
+    flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
+    gap: 8px !important;
     white-space: nowrap !important;
   }
 }

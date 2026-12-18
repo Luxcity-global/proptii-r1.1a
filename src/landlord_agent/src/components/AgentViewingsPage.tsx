@@ -872,8 +872,11 @@ export function AgentViewingsPage({
                     {reviewOccupied ? (
                       <>
                         <p className="ll-vw-modal-note">
-                          <AlertTriangle size={14} /> This home is lived in. Sending the notice asks
-                          the resident to confirm the time.
+                          <AlertTriangle size={14} aria-hidden />
+                          <span>
+                            This home is lived in. Sending the notice asks the resident to confirm
+                            the time.
+                          </span>
                         </p>
                         <label className="ll-vw-field">
                           <span>24-hour written notice</span>
@@ -887,8 +890,11 @@ export function AgentViewingsPage({
                       </>
                     ) : (
                       <p className="ll-vw-modal-note">
-                        <KeyRound size={14} /> This home is empty. Confirming moves the viewing to
-                        Upcoming and tells {reviewViewing.applicantName}.
+                        <KeyRound size={14} aria-hidden />
+                        <span>
+                          This home is empty. Confirming moves the viewing to Upcoming and tells{' '}
+                          {reviewViewing.applicantName}.
+                        </span>
                       </p>
                     )}
                   </div>
@@ -905,8 +911,8 @@ export function AgentViewingsPage({
                       className="ll-vw-modal-primary"
                       disabled={busyId === reviewViewing.id}
                     >
-                      {reviewOccupied ? <Send size={16} /> : <CheckCircle size={16} />}{' '}
-                      {reviewOccupied ? 'Send notice and approve' : 'Confirm viewing'}
+                      {reviewOccupied ? <Send size={16} aria-hidden /> : <CheckCircle size={16} aria-hidden />}
+                      <span>{reviewOccupied ? 'Send notice and approve' : 'Confirm viewing'}</span>
                     </button>
                   </div>
                 </form>

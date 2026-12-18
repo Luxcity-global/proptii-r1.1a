@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle, Eye, X } from 'lucide-react';
 import { viewingService, ViewingBooking } from '../../services/viewingService';
 import { viewingEmailService } from './services/viewingEmailService';
 import { generateAgentEmailTemplate, generateUserEmailTemplate } from './services/emailTemplates';
@@ -61,7 +61,12 @@ const RequestViewingModal: React.FC<RequestViewingModalProps> = ({
 }) => {
   const choices = useMemo(() => {
     const list = [...properties];
-    if (prefilledProperty?.street && !list.some((item) => item.id && item.id === prefilledProperty.id && item.street === prefilledProperty.street)) {
+    if (
+      prefilledProperty?.street &&
+      !list.some(
+        (item) => item.id && item.id === prefilledProperty.id && item.street === prefilledProperty.street,
+      )
+    ) {
       const already = list.some((item) => propertyLabel(item) === propertyLabel(prefilledProperty));
       if (!already) list.unshift(prefilledProperty);
     }
@@ -76,24 +81,46 @@ const RequestViewingModal: React.FC<RequestViewingModalProps> = ({
   const [manualStreet, setManualStreet] = useState('');
   const [manualAgentEmail, setManualAgentEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [requestSaved, setRequestSaved] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [emailWarning, setEmailWarning] = useState('');
   const [error, setError] = useState('');
+  const [successSummary, setSuccessSummary] = useState({ property: '', date: '', time: '' });
 
+  const wasOpenRef = useRef(false);
+  const submittedRef = useRef(false);
+  const choicesRef = useRef(choices);
+  const prefillRef = useRef(prefilledProperty);
+  choicesRef.current = choices;
+  prefillRef.current = prefilledProperty;
+
+  // Reset only when the modal opens — not when parent props refresh after save
+  // (that was wiping the success screen and leaving the form stuck open).
   useEffect(() => {
-    if (!open) return;
-    const initial = prefilledProperty?.street
-      ? choices.find((item) => propertyLabel(item) === propertyLabel(prefilledProperty)) || choices[0]
-      : choices[0];
-    setPropertyId(initial ? propertyKey(initial, choices.indexOf(initial)) : '');
-    setDate(new Date().toISOString().slice(0, 10));
-    setTime('14:00');
-    setPreference('In-Person Viewing');
-    setNotes('');
-    setManualStreet('');
-    setManualAgentEmail(prefilledProperty?.agent?.email || '');
-    setRequestSaved(false);
-    setError('');
-  }, [open, prefilledProperty, choices]);
+    if (open && !wasOpenRef.current) {
+      const list = choicesRef.current;
+      const prefill = prefillRef.current;
+      const initial = prefill?.street
+        ? list.find((item) => propertyLabel(item) === propertyLabel(prefill)) || list[0]
+        : list[0];
+      setPropertyId(initial ? propertyKey(initial, list.indexOf(initial)) : '');
+      setDate(new Date().toISOString().slice(0, 10));
+      setTime('14:00');
+      setPreference('In-Person Viewing');
+      setNotes('');
+      setManualStreet('');
+      setManualAgentEmail(prefill?.agent?.email || '');
+      setSubmitting(false);
+      setSuccess(false);
+      setEmailWarning('');
+      setError('');
+      setSuccessSummary({ property: '', date: '', time: '' });
+      submittedRef.current = false;
+    }
+    if (!open) {
+      submittedRef.current = false;
+    }
+    wasOpenRef.current = open;
+  }, [open]);
 
   if (!open) return null;
 
@@ -104,7 +131,45 @@ const RequestViewingModal: React.FC<RequestViewingModalProps> = ({
       ? { street: manualStreet.trim(), agent: { email: manualAgentEmail.trim() } }
       : undefined;
 
+  const finishSuccess = () => {
+    onSubmitted?.();
+    onClose();
+  };
+
+  const sendEmailsInBackground = (
+    property: ViewingBooking['property'],
+    viewingDetails: ViewingBooking['viewingDetails'],
+  ) => {
+    void (async () => {
+      try {
+        const mailUser = {
+          name: viewingDetails.userDetails.fullName,
+          email: viewingDetails.userDetails.email,
+          phoneNumber: viewingDetails.userDetails.phoneNumber,
+        };
+        const emailResult = await viewingEmailService.sendViewingEmails({
+          property,
+          viewing: viewingDetails,
+          user: mailUser,
+          agentHtml: generateAgentEmailTemplate({ property, viewing: viewingDetails, user: mailUser }),
+          userHtml: generateUserEmailTemplate({ property, viewing: viewingDetails, user: mailUser }),
+        });
+        if (!emailResult.agent) {
+          setEmailWarning(
+            'Your request was saved, but the email to the landlord/agent did not send. It will still appear on their viewings list.',
+          );
+        }
+      } catch {
+        setEmailWarning(
+          'Your request was saved, but notification emails could not be sent. The landlord/agent will still see it in their portal.',
+        );
+      }
+    })();
+  };
+
   const handleSubmit = async () => {
+    if (submitting || submittedRef.current || success) return;
+
     if (!propertyToSend?.street) {
       setError('Choose a property for this viewing.');
       return;
@@ -123,6 +188,7 @@ const RequestViewingModal: React.FC<RequestViewingModalProps> = ({
       setError('Add the landlord or agent email so they receive this request.');
       return;
     }
+
     const agent = {
       id: propertyToSend.agent?.id || '',
       name: propertyToSend.agent?.name || '',
@@ -151,153 +217,236 @@ const RequestViewingModal: React.FC<RequestViewingModalProps> = ({
 
     setSubmitting(true);
     setError('');
+    setEmailWarning('');
+
     try {
-      if (!requestSaved) {
-        const saved = await viewingService.saveViewingBooking(
-          userId,
-          property,
-          viewingDetails,
-          propertyToSend.id,
-          { agentId: agent.id || null, landlordId: agent.id || null },
-        );
-        if (!saved.success) throw new Error(saved.error || 'Could not send this viewing request.');
-        setRequestSaved(true);
+      const saved = await viewingService.saveViewingBooking(
+        userId,
+        property,
+        viewingDetails,
+        propertyToSend.id,
+        { agentId: agent.id || null, landlordId: agent.id || null },
+      );
+      if (!saved.success) {
+        throw new Error(saved.error || 'Could not send this viewing request.');
       }
 
-      const mailUser = {
-        name: viewingDetails.userDetails.fullName,
-        email: viewingDetails.userDetails.email,
-        phoneNumber: viewingDetails.userDetails.phoneNumber,
-      };
-      const emailResult = await viewingEmailService.sendViewingEmails({
-        property,
-        viewing: viewingDetails,
-        user: mailUser,
-        agentHtml: generateAgentEmailTemplate({ property, viewing: viewingDetails, user: mailUser }),
-        userHtml: generateUserEmailTemplate({ property, viewing: viewingDetails, user: mailUser }),
+      submittedRef.current = true;
+      setSuccessSummary({
+        property: propertyLabel(propertyToSend),
+        date,
+        time,
       });
-      if (!emailResult.agent) {
-        setError('The request was saved, but the email to the landlord did not send. It will still appear on their viewings list.');
-        return;
-      }
-      onSubmitted?.();
-      onClose();
+      // Show success immediately — do not wait on email, and do not let parent
+      // prop refreshes (realtime list updates) reset this screen.
+      setSuccess(true);
+      setSubmitting(false);
+      sendEmailsInBackground(property, viewingDetails);
     } catch (err) {
+      submittedRef.current = false;
       setError(err instanceof Error ? err.message : 'Could not send this viewing request.');
-    } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="tn-modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
+    <div
+      className="tn-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      onClick={success ? finishSuccess : onClose}
+    >
       <div className="tn-modal tn-modal-lg" onClick={(event) => event.stopPropagation()}>
-        <div className="tn-modal-head">
-          <span className="tn-modal-ico orange"><Eye size={16} /></span>
-          <div>
-            <h3>Request a Property Viewing</h3>
-            <p>Ask the agent for an in-person or virtual walkthrough</p>
-          </div>
-          <button type="button" className="tn-modal-x" onClick={onClose} aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
-        <div className="tn-modal-body">
-          <label className="tn-modal-label">
-            <span>Property</span>
-            {choices.length > 0 ? (
-              <select value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
-                {choices.map((property, index) => (
-                  <option key={propertyKey(property, index)} value={propertyKey(property, index)}>
-                    {propertyLabel(property)}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                value={manualStreet}
-                placeholder="Street and postcode"
-                onChange={(event) => setManualStreet(event.target.value)}
-              />
-            )}
-          </label>
-          {choices.length === 0 || !selected?.agent?.email ? (
-            <label className="tn-modal-label">
-              <span>Landlord or agent email</span>
-              <input
-                type="email"
-                value={manualAgentEmail}
-                placeholder="agent@agency.com"
-                onChange={(event) => setManualAgentEmail(event.target.value)}
-              />
-            </label>
-          ) : null}
-          <div className="tn-modal-grid2">
-            <label className="tn-modal-label">
-              <span>Preferred date</span>
-              <DateInput value={date} onChange={(event) => setDate(event.target.value)} />
-            </label>
-            <label className="tn-modal-label">
-              <span>Time slot</span>
-              <select value={time} onChange={(event) => setTime(event.target.value)}>
-                {TIME_SLOTS.map((slot) => (
-                  <option key={slot.value} value={slot.value}>{slot.label}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="tn-modal-label">
-            <span>Viewing type</span>
-            <div className="tn-modal-party">
-              <label className={preference === 'In-Person Viewing' ? 'is-on' : ''}>
-                <input
-                  type="radio"
-                  name="requestViewingType"
-                  checked={preference === 'In-Person Viewing'}
-                  onChange={() => setPreference('In-Person Viewing')}
-                />
-                In-person
-              </label>
-              <label className={preference === 'Virtual Viewing' ? 'is-on' : ''}>
-                <input
-                  type="radio"
-                  name="requestViewingType"
-                  checked={preference === 'Virtual Viewing'}
-                  onChange={() => setPreference('Virtual Viewing')}
-                />
-                Virtual tour
-              </label>
+        {success ? (
+          <>
+            <div className="tn-modal-head">
+              <span className="tn-modal-ico orange">
+                <CheckCircle size={16} />
+              </span>
+              <div>
+                <h3>Viewing request submitted</h3>
+                <p>The landlord or agent can now confirm your preferred slot</p>
+              </div>
+              <button type="button" className="tn-modal-x" onClick={finishSuccess} aria-label="Close">
+                <X size={16} />
+              </button>
             </div>
-          </div>
-          <div className="tn-modal-grid2">
-            <label className="tn-modal-label">
-              <span>Your name</span>
-              <input value={applicantName || ''} readOnly />
-            </label>
-            <label className="tn-modal-label">
-              <span>Your email</span>
-              <input value={applicantEmail || ''} readOnly />
-            </label>
-          </div>
-          <label className="tn-modal-label">
-            <span>Notes for the agent</span>
-            <textarea
-              rows={2}
-              placeholder="Anything the agent should know before the viewing"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </label>
-          {error ? <p className="tn-modal-errors">{error}</p> : null}
-        </div>
-        <div className="tn-modal-foot">
-          <button type="button" className="tn-modal-cancel" onClick={onClose} disabled={submitting}>
-            Cancel
-          </button>
-          <button type="button" className="tn-modal-primary" onClick={handleSubmit} disabled={submitting || !propertyToSend}>
-            {submitting ? 'Submitting…' : requestSaved ? 'Resend landlord email' : 'Submit Viewing Request'}
-          </button>
-        </div>
+            <div className="tn-modal-body" style={{ paddingTop: 28, paddingBottom: 12 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'flex-start',
+                  gap: 14,
+                }}
+              >
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 999,
+                    background: '#E8F3F8',
+                    color: '#136C9E',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <CheckCircle size={22} aria-hidden />
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <p style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700, color: '#1e293b' }}>
+                    Your viewing request has been scheduled
+                  </p>
+                  <p style={{ margin: 0, fontSize: 13.5, color: '#64748b', lineHeight: 1.5 }}>
+                    {successSummary.property || 'Your selected property'} · {successSummary.date} at{' '}
+                    {successSummary.time}. They will contact you to confirm.
+                  </p>
+                </div>
+              </div>
+              {emailWarning ? (
+                <p
+                  style={{
+                    marginTop: 16,
+                    textAlign: 'left',
+                    fontSize: 13,
+                    color: '#92400e',
+                    background: '#fffbeb',
+                    border: '1px solid #fde68a',
+                    borderRadius: 12,
+                    padding: '10px 12px',
+                  }}
+                >
+                  {emailWarning}
+                </p>
+              ) : null}
+            </div>
+            <div className="tn-modal-foot">
+              <button type="button" className="tn-modal-primary" onClick={finishSuccess} style={{ width: '100%' }}>
+                Done
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="tn-modal-head">
+              <span className="tn-modal-ico orange">
+                <Eye size={16} />
+              </span>
+              <div>
+                <h3>Request a Property Viewing</h3>
+                <p>Ask the agent for an in-person or virtual walkthrough</p>
+              </div>
+              <button type="button" className="tn-modal-x" onClick={onClose} aria-label="Close">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="tn-modal-body">
+              <label className="tn-modal-label">
+                <span>Property</span>
+                {choices.length > 0 ? (
+                  <select value={propertyId} onChange={(event) => setPropertyId(event.target.value)}>
+                    {choices.map((property, index) => (
+                      <option key={propertyKey(property, index)} value={propertyKey(property, index)}>
+                        {propertyLabel(property)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={manualStreet}
+                    placeholder="Street and postcode"
+                    onChange={(event) => setManualStreet(event.target.value)}
+                  />
+                )}
+              </label>
+              {choices.length === 0 || !selected?.agent?.email ? (
+                <label className="tn-modal-label">
+                  <span>Landlord or agent email</span>
+                  <input
+                    type="email"
+                    value={manualAgentEmail}
+                    placeholder="agent@agency.com"
+                    onChange={(event) => setManualAgentEmail(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              <div className="tn-modal-grid2">
+                <label className="tn-modal-label">
+                  <span>Preferred date</span>
+                  <DateInput value={date} onChange={(event) => setDate(event.target.value)} />
+                </label>
+                <label className="tn-modal-label">
+                  <span>Time slot</span>
+                  <select value={time} onChange={(event) => setTime(event.target.value)}>
+                    {TIME_SLOTS.map((slot) => (
+                      <option key={slot.value} value={slot.value}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="tn-modal-label">
+                <span>Viewing type</span>
+                <div className="tn-modal-party">
+                  <label className={preference === 'In-Person Viewing' ? 'is-on' : ''}>
+                    <input
+                      type="radio"
+                      name="requestViewingType"
+                      checked={preference === 'In-Person Viewing'}
+                      onChange={() => setPreference('In-Person Viewing')}
+                    />
+                    In-person
+                  </label>
+                  <label className={preference === 'Virtual Viewing' ? 'is-on' : ''}>
+                    <input
+                      type="radio"
+                      name="requestViewingType"
+                      checked={preference === 'Virtual Viewing'}
+                      onChange={() => setPreference('Virtual Viewing')}
+                    />
+                    Virtual tour
+                  </label>
+                </div>
+              </div>
+              <div className="tn-modal-grid2">
+                <label className="tn-modal-label">
+                  <span>Your name</span>
+                  <input value={applicantName || ''} readOnly />
+                </label>
+                <label className="tn-modal-label">
+                  <span>Your email</span>
+                  <input value={applicantEmail || ''} readOnly />
+                </label>
+              </div>
+              <label className="tn-modal-label">
+                <span>Notes for the agent</span>
+                <textarea
+                  rows={2}
+                  placeholder="Anything the agent should know before the viewing"
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+              </label>
+              {error ? <p className="tn-modal-errors">{error}</p> : null}
+            </div>
+            <div className="tn-modal-foot">
+              <button type="button" className="tn-modal-cancel" onClick={onClose} disabled={submitting}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="tn-modal-primary"
+                onClick={() => void handleSubmit()}
+                disabled={submitting || !propertyToSend}
+              >
+                {submitting ? 'Submitting…' : 'Submit Viewing Request'}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
