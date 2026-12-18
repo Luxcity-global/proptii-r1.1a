@@ -4,8 +4,8 @@
    ========================================================================== */
 
 :root {
-  --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Nunito Sans', sans-serif;
+  --font-heading: 'Archivo', sans-serif;
   --bg-app: #f4f6fb;
   --bg-sidebar: #ffffff;
   --bg-card: #ffffff;
@@ -629,7 +629,22 @@
   transform-origin: bottom;
   min-height: 8%;
   transition: background-color 0.2s ease, transform 0.2s ease;
+  animation: barGrowVertical 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* Stagger after .chart-baseline (nth-child 1) */
+.ll-revenue-chart > .ll-rev-bar-wrap:nth-child(2) .ll-rev-bar,
+.revenue-bar-chart > .rev-bar-wrap:nth-child(2) .rev-bar-col { animation-delay: 0.04s; }
+.ll-revenue-chart > .ll-rev-bar-wrap:nth-child(3) .ll-rev-bar,
+.revenue-bar-chart > .rev-bar-wrap:nth-child(3) .rev-bar-col { animation-delay: 0.10s; }
+.ll-revenue-chart > .ll-rev-bar-wrap:nth-child(4) .ll-rev-bar,
+.revenue-bar-chart > .rev-bar-wrap:nth-child(4) .rev-bar-col { animation-delay: 0.16s; }
+.ll-revenue-chart > .ll-rev-bar-wrap:nth-child(5) .ll-rev-bar,
+.revenue-bar-chart > .rev-bar-wrap:nth-child(5) .rev-bar-col { animation-delay: 0.22s; }
+.ll-revenue-chart > .ll-rev-bar-wrap:nth-child(6) .ll-rev-bar,
+.revenue-bar-chart > .rev-bar-wrap:nth-child(6) .rev-bar-col { animation-delay: 0.28s; }
+.ll-revenue-chart > .ll-rev-bar-wrap:nth-child(7) .ll-rev-bar,
+.revenue-bar-chart > .rev-bar-wrap:nth-child(7) .rev-bar-col { animation-delay: 0.34s; }
 
 .rev-bar-wrap:hover .rev-bar-col {
   background: #333973 !important;
@@ -639,6 +654,28 @@
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
+}
+
+/* Agent portal hover: split rent (#136C9E) / sales (#38BDF8) — matches live React */
+.ll-rev-bar-wrap:hover .ll-rev-bar {
+  background-color: transparent !important;
+}
+.ll-rev-bar .fee-seg-sales,
+.ll-rev-bar .fee-seg-rent {
+  display: none;
+  width: 100%;
+}
+.ll-rev-bar-wrap:hover .ll-rev-bar .fee-seg-sales,
+.ll-rev-bar-wrap:hover .ll-rev-bar .fee-seg-rent {
+  display: block;
+}
+.ll-rev-bar .fee-seg-sales { background-color: #38BDF8; }
+.ll-rev-bar .fee-seg-rent { background-color: #136C9E; }
+
+/* Static HTML dump uses Tailwind opacity classes; reveal on hover */
+.ll-rev-bar-wrap:hover > .pointer-events-none.absolute {
+  opacity: 1 !important;
+  transform: translate(-50%, 0) !important;
 }
 
 /* Card 3: Occupancy Rate Card */
@@ -737,11 +774,15 @@
   transform: translateX(-50%) translateY(0);
 }
 
+.donut-tooltip-badge.is-sale {
+  background: #006495;
+}
+
 .donut-green-arc {
   fill: none;
-  stroke: #165c40;
+  stroke: #084F38;
   stroke-width: 38;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   cursor: pointer;
   pointer-events: stroke;
   transition: stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
@@ -749,7 +790,7 @@
 
 .donut-green-arc:hover,
 .donut-green-arc.active-highlight {
-  stroke: #0e4830;
+  stroke: #053528;
   stroke-width: 42;
   filter: drop-shadow(0 4px 10px rgba(10, 50, 35, 0.5));
 }
@@ -758,7 +799,7 @@
   fill: none;
   stroke: #f2fbf7;
   stroke-width: 38;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   cursor: pointer;
   pointer-events: stroke;
   transition: stroke 0.2s ease, stroke-width 0.2s ease, filter 0.2s ease;
@@ -830,7 +871,7 @@
 
 .legend-box.occupied,
 .ll-legend-box.occupied {
-  background: #165c40;
+  background: #084F38;
 }
 
 .legend-box.vacant,
@@ -1871,7 +1912,7 @@
   transform: translateY(-1px);
 }
 
-/* H3 — first-time landlord onboarding empty state */
+/* H3 - first-time landlord onboarding empty state */
 .ll-onboarding-shell {
   display: flex;
   align-items: center;

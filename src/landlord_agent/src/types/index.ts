@@ -308,6 +308,8 @@ export type Screen =
   | 'invite-tenant'
   | 'select-existing-tenant'
   | 'add-landlord'
+  | 'edit-landlord'
+  | 'add-buyer'
   | 'landlord-details'
   | 'bulk-import-tenant'
   | 'bulk-import-property'

@@ -1170,68 +1170,45 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
     setIsProcessing(true);
     let emailedAddress = '';
     try {
-      if (isAgentPersona) {
-        const localBooking: ViewingBooking = {
-          id: `demo-viewing-req-${Date.now()}`,
-          userId: managerId || 'agent-demo',
-          propertyId: property.id,
-          agentId: managerId,
-          agentEmail: managerEmail || null,
-          property: propertyPayload,
-          viewingDetails,
-          status: 'confirmed',
-          notes: requestForm.notes || undefined,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          confirmedAt: new Date().toISOString(),
-        };
-        rememberApplicant(localBooking.id, viewingDetails.userDetails, managerEmail || userProfile?.email);
-        setBookings((prev) => [localBooking, ...prev]);
-        setStats((prev) => ({
-          ...prev,
-          upcoming: prev.upcoming + 1,
-          total: prev.total + 1,
-        }));
-      } else {
-        if (!managerId) {
-          throw new Error('Missing manager id');
-        }
-        const saveResult = await viewingService.saveViewingBooking(
-          managerId,
-          propertyPayload,
-          viewingDetails,
-          property.id,
-          { agentId: managerId, landlordId: null },
-        );
-        if (!saveResult.success || !saveResult.bookingId) {
-          throw new Error(saveResult.error || 'Failed to create viewing request');
-        }
-        await viewingService.updateViewingStatus(
-          saveResult.bookingId,
-          'confirmed',
-          requestForm.notes || undefined,
-          undefined,
-          { viewingDetails },
-        );
-        if (requestForm.tenantEmail) {
-          const applicantEmail = requestForm.tenantEmail.trim();
-          const when = `${requestForm.date} at ${requestForm.time}`;
-          const address = propertyStreet(property.address);
-          const safe = (value: string) => value
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-          let emailSent = false;
-          let emailErrorMsg = '';
-          try {
-            const emailResult = await emailService.sendEmail({
-              to: applicantEmail,
-              subject: `Your viewing is scheduled - ${address}`,
-              html: renderProptiiEmail({
-                title: 'Your viewing is scheduled',
-                buttonLabel: 'View My Viewings on Proptii',
-                buttonHref: `${(import.meta as any)?.env?.VITE_APP_URL || (typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://proptii.co')}/dashboard/viewings`,
-                bodyHtml: `
+      if (!managerId) {
+        throw new Error('Missing manager id');
+      }
+      const saveResult = await viewingService.saveViewingBooking(
+        managerId,
+        propertyPayload,
+        viewingDetails,
+        property.id,
+        { agentId: managerId, landlordId: null },
+      );
+      if (!saveResult.success || !saveResult.bookingId) {
+        throw new Error(saveResult.error || 'Failed to create viewing request');
+      }
+      await viewingService.updateViewingStatus(
+        saveResult.bookingId,
+        'confirmed',
+        requestForm.notes || undefined,
+        undefined,
+        { viewingDetails },
+      );
+      if (requestForm.tenantEmail) {
+        const applicantEmail = requestForm.tenantEmail.trim();
+        const when = `${requestForm.date} at ${requestForm.time}`;
+        const address = propertyStreet(property.address);
+        const safe = (value: string) => value
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        let emailSent = false;
+        let emailErrorMsg = '';
+        try {
+          const emailResult = await emailService.sendEmail({
+            to: applicantEmail,
+            subject: `Your viewing is scheduled - ${address}`,
+            html: renderProptiiEmail({
+              title: 'Your viewing is scheduled',
+              buttonLabel: 'View My Viewings on Proptii',
+              buttonHref: `${(import.meta as any)?.env?.VITE_APP_URL || (typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://proptii.co')}${typeof window !== 'undefined' && window.location.pathname.startsWith('/agent') ? '/agent/viewings' : '/landlord/viewings'}`,
+              bodyHtml: `
                   <p>Hi ${safe(requestForm.tenantName || 'there')},</p>
                   <p>${safe(managerName || 'Your landlord')} has scheduled a property viewing for you.</p>
                   <div class="details">
@@ -1241,36 +1218,35 @@ const ViewingsPage: React.FC<ViewingsPageProps> = ({
                   </div>
                   <p>Sign in to Proptii to see it under Viewings.</p>
                 `,
-              }),
-              formData: {
-                property: propertyPayload,
-                viewing: viewingDetails,
-                manager: { name: managerName, email: managerEmail },
-                user: { name: requestForm.tenantName, email: applicantEmail },
-              },
-              attachments: [],
-              emailType: 'viewing-user',
-            });
-            emailSent = emailResult.success;
-            if (emailSent) {
-              emailedAddress = applicantEmail;
-            } else if (emailResult.error) {
-              emailErrorMsg = emailResult.error;
-            }
-          } catch (emailError: any) {
-            console.error('Viewing email was not sent:', emailError);
-            emailErrorMsg = emailError?.message || String(emailError);
+            }),
+            formData: {
+              property: propertyPayload,
+              viewing: viewingDetails,
+              manager: { name: managerName, email: managerEmail },
+              user: { name: requestForm.tenantName, email: applicantEmail },
+            },
+            attachments: [],
+            emailType: 'viewing-user',
+          });
+          emailSent = emailResult.success;
+          if (emailSent) {
+            emailedAddress = applicantEmail;
+          } else if (emailResult.error) {
+            emailErrorMsg = emailResult.error;
           }
-          if (!emailSent) {
-            setFeedback({
-              type: 'error',
-              message: `Viewing scheduled, but the email to ${applicantEmail} did not send: ${emailErrorMsg || 'Unknown error'}`,
-            });
-            setIsRequestModalOpen(false);
-            setRequestForm(initialRequestForm);
-            switchTab('upcoming');
-            return;
-          }
+        } catch (emailError: any) {
+          console.error('Viewing email was not sent:', emailError);
+          emailErrorMsg = emailError?.message || String(emailError);
+        }
+        if (!emailSent) {
+          setFeedback({
+            type: 'error',
+            message: `Viewing scheduled, but the email to ${applicantEmail} did not send: ${emailErrorMsg || 'Unknown error'}`,
+          });
+          setIsRequestModalOpen(false);
+          setRequestForm(initialRequestForm);
+          switchTab('upcoming');
+          return;
         }
       }
 

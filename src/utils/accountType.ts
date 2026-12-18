@@ -60,13 +60,29 @@ export function persistAccountType(type: AccountType, email?: string | null): vo
  * Agents get their own `/agent` portal path; landlords keep `/landlord`.
  * Both are served by the shared landlord/agent portal build.
  */
-export function landlordDashboardPath(role?: StoredUserRole): string {
+export function landlordDashboardPath(role?: StoredUserRole | string | null): string {
   if (role === 'agent') return '/agent';
   return '/landlord';
 }
 
 /** Role-aware alias — preferred name for new call sites. */
 export const managerDashboardPath = landlordDashboardPath;
+
+/** Portal URL prefix used for in-app history writes (`/agent` vs `/landlord`). */
+export function portalBasePath(role?: StoredUserRole | string | null): string {
+  return landlordDashboardPath(role);
+}
+
+/** Build a portal subpath URL, e.g. portalPath('agent', '/viewings') → `/agent/viewings`. */
+export function portalPath(
+  role: StoredUserRole | string | null | undefined,
+  subPath: string = '',
+): string {
+  const base = portalBasePath(role);
+  if (!subPath || subPath === '/' || subPath === '/dashboard') return base;
+  const clean = subPath.startsWith('/') ? subPath : `/${subPath}`;
+  return `${base}${clean}`;
+}
 
 export const PENDING_POST_AUTH_KEY = 'proptii_pending_post_auth';
 

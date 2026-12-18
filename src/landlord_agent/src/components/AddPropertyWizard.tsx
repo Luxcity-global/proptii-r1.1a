@@ -50,8 +50,10 @@ import {
   Sparkles,
   Calendar,
   ChevronDown,
+  User,
   type LucideIcon,
 } from 'lucide-react';
+import { useLandlords } from '../hooks/useLandlords';
 import {
   formatMissingVerification,
   getPublishGateStatus,
@@ -153,6 +155,12 @@ export interface WizardPropertyData {
   description: string;
   additionalNotes: string;
   status?: 'vacant' | 'occupied' | 'under-renovation' | 'draft';
+  /** Agent portfolio: lettings vs sales track */
+  listingKind?: 'rent' | 'sale';
+  /** Agent portfolio: managed landlord/owner record id */
+  landlordId?: string;
+  /** Display name for the selected landlord/owner (denormalised) */
+  landlordName?: string;
 }
 
 interface AddPropertyWizardProps {
@@ -161,6 +169,8 @@ interface AddPropertyWizardProps {
   isPublishing?: boolean;
   isSavingForTenant?: boolean;
   isSavingDraft?: boolean;
+  /** When 'agent', Step 2 shows listing kind + landlord/owner assignment. */
+  userRole?: 'landlord' | 'agent';
   onPublish: (data: WizardPropertyData) => Promise<void>;
   onBulkImport?: () => void;
   onBack: () => void;
@@ -423,7 +433,10 @@ function blank(init?: Partial<WizardPropertyData>): WizardPropertyData {
     imageFiles: init?.imageFiles ?? [],
     description: init?.description ?? '',
     additionalNotes: init?.additionalNotes ?? '',
-    status: init?.status,
+    status: init?.status ?? 'vacant',
+    listingKind: init?.listingKind ?? 'rent',
+    landlordId: init?.landlordId ?? '',
+    landlordName: init?.landlordName ?? '',
   };
 }
 
@@ -528,7 +541,13 @@ export function AddPropertyWizard({
   initialData, isEditing = false, isPublishing = false,
   onPublish, onBulkImport, onBack, onAddTenant, isSavingForTenant = false,
   onSaveDraft, isSavingDraft = false, onVerifyAccount,
+  userRole = 'landlord',
 }: AddPropertyWizardProps) {
+  const isAgent = userRole === 'agent';
+  const { landlords: managedLandlords, isLoading: landlordsLoading } = useLandlords({
+    enabled: isAgent,
+    preferAgentApi: true,
+  });
   const [form, setForm] = useState<WizardPropertyData>(() => {
     if (initialData) return blank(initialData);
     if (!isEditing) {
@@ -834,9 +853,15 @@ export function AddPropertyWizard({
 
   function v2(): FieldErrors {
     const e: FieldErrors = {};
+    if (isAgent && !String(form.landlordId || '').trim()) {
+      e.landlordId = 'Select a landlord / owner for this property';
+    }
     if (!form.address.trim()) e.address = 'Property address is required';
     const rent = parseFloat(form.monthlyRent);
-    if (!form.monthlyRent || isNaN(rent) || rent <= 0) e.monthlyRent = 'Enter a valid monthly rent';
+    const priceLabel = form.listingKind === 'sale' ? 'guide price' : 'monthly rent';
+    if (!form.monthlyRent || isNaN(rent) || rent <= 0) {
+      e.monthlyRent = `Enter a valid ${priceLabel}`;
+    }
     if (form.description.trim().length < 10) {
       e.description = 'Property description must be at least 10 characters';
     }
@@ -846,7 +871,7 @@ export function AddPropertyWizard({
       resolveWizardTypeFromSubtype(resolvedSubtypeId).chipLabel,
     );
 
-    if (detailsForm === 'residential') {
+    if (detailsForm === 'residential' && form.listingKind !== 'sale') {
       if (!form.furnishing) e.furnishing = 'Choose a furnishing option';
 
       if (wizardKind === 'studio') {
@@ -1348,6 +1373,119 @@ export function AddPropertyWizard({
             {/* ── STEP 2: Details ─────────────────────────────────────────── */}
             {step === 2 && (
               <div className="space-y-5">
+                {isAgent && (
+                  <>
+                    <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748b] flex items-center gap-2.5 m-0">
+                      Listing
+                      <span className="flex-1 h-px bg-[#e3e8ef]" />
+                    </p>
+
+                    <div>
+                      <label className={LBL}>Listing type <span className="text-[#ef4444]">*</span></label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {([
+                          { id: 'rent' as const, label: 'To Rent' },
+                          { id: 'sale' as const, label: 'For Sale' },
+                        ]).map((opt) => {
+                          const on = (form.listingKind || 'rent') === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => sf('listingKind', opt.id)}
+                              className="min-h-[44px] rounded-xl border text-sm font-semibold"
+                              style={{
+                                fontFamily: 'Archivo,sans-serif',
+                                borderColor: on
+                                  ? opt.id === 'sale'
+                                    ? '#DC5F12'
+                                    : '#136C9E'
+                                  : '#d5dde7',
+                                background: on
+                                  ? opt.id === 'sale'
+                                    ? '#fff7ed'
+                                    : '#E8F3F8'
+                                  : '#fff',
+                                color: on
+                                  ? opt.id === 'sale'
+                                    ? '#DC5F12'
+                                    : '#136C9E'
+                                  : '#475569',
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <Fld label="Landlord / owner" required error={errors.landlordId} icon={User}>
+                      <select
+                        value={form.landlordId || ''}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          const match = managedLandlords.find((l) => l.id === id);
+                          setForm((prev) => ({
+                            ...prev,
+                            landlordId: id,
+                            landlordName: match?.name || '',
+                          }));
+                          if (errors.landlordId) {
+                            setErrors((prev) => ({ ...prev, landlordId: undefined }));
+                          }
+                        }}
+                        className={`${INP} pl-11 ${errors.landlordId ? INP_ERR : ''}`}
+                        disabled={landlordsLoading}
+                      >
+                        <option value="">
+                          {landlordsLoading ? 'Loading owners…' : 'Select landlord / owner'}
+                        </option>
+                        {managedLandlords.map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.name}
+                            {l.email ? ` (${l.email})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      {!landlordsLoading && managedLandlords.length === 0 ? (
+                        <p className="text-[12px] text-[#64748b] mt-1.5 m-0">
+                          No owners yet — add one from Clients, then return here.
+                        </p>
+                      ) : null}
+                    </Fld>
+
+                    <div>
+                      <label className={LBL}>Occupancy <span className="text-[#ef4444]">*</span></label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {([
+                          { id: 'vacant' as const, label: 'Empty' },
+                          { id: 'occupied' as const, label: 'Currently lived in' },
+                        ]).map((opt) => {
+                          const current = form.status === 'occupied' ? 'occupied' : 'vacant';
+                          const on = current === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => sf('status', opt.id)}
+                              className="min-h-[44px] rounded-xl border text-sm font-semibold"
+                              style={{
+                                fontFamily: 'Archivo,sans-serif',
+                                borderColor: on ? '#136C9E' : '#d5dde7',
+                                background: on ? '#E8F3F8' : '#fff',
+                                color: on ? '#136C9E' : '#475569',
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
                 <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748b] flex items-center gap-2.5 m-0">
                   The property
                   <span className="flex-1 h-px bg-[#e3e8ef]" />
@@ -1363,7 +1501,12 @@ export function AddPropertyWizard({
                 {detailsForm === 'residential' && wizardKind === 'room' ? (
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Fld label="Monthly rent for the room (£)" required error={errors.monthlyRent} icon={PoundSterling}>
+                      <Fld
+                        label={form.listingKind === 'sale' ? 'Guide price for the room (£)' : 'Monthly rent for the room (£)'}
+                        required
+                        error={errors.monthlyRent}
+                        icon={PoundSterling}
+                      >
                         <input type="number" min="1" value={form.monthlyRent}
                           onChange={(e) => sf('monthlyRent', e.target.value)}
                           placeholder="650"
@@ -1412,7 +1555,12 @@ export function AddPropertyWizard({
                     </Fld>
                   </>
                 ) : (
-                  <Fld label="Monthly Rent (£)" required error={errors.monthlyRent} icon={PoundSterling}>
+                  <Fld
+                    label={form.listingKind === 'sale' ? 'Guide price (£)' : 'Monthly Rent (£)'}
+                    required
+                    error={errors.monthlyRent}
+                    icon={PoundSterling}
+                  >
                     <input type="number" min="1" value={form.monthlyRent}
                       onChange={(e) => sf('monthlyRent', e.target.value)}
                       placeholder="1200"
@@ -1509,7 +1657,7 @@ export function AddPropertyWizard({
                   </>
                 )}
 
-                {detailsForm === 'residential' && (
+                {detailsForm === 'residential' && form.listingKind !== 'sale' && (
                   <>
                     <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[#64748b] flex items-center gap-2.5 pt-2 m-0">
                       Letting terms

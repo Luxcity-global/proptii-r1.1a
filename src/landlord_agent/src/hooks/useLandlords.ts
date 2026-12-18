@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { landlordService, type LandlordRecord } from '../services/landlordService';
-import { getAgentDummyLandlords, isAgentTestAccount } from '../data/agentTestPersona';
+import { agentPortalService } from '../services/agentPortalService';
 
 export interface Landlord {
   id: string;
@@ -17,6 +17,11 @@ export interface Landlord {
   joinDate: string;
   notes?: string;
   company?: string;
+  entityType?: string;
+  companyRegNumber?: string;
+  purpose?: string;
+  taxResidency?: string;
+  serviceTier?: string;
 }
 
 function toInitials(name: string, email: string): string {
@@ -53,12 +58,19 @@ function mapRecordToLandlord(record: LandlordRecord & Record<string, any>): Land
     joinDate,
     notes: record.notes || record.agencyNotes,
     company: record.company || record.companyName,
+    entityType: record.entityType || undefined,
+    companyRegNumber: record.companyRegNumber || undefined,
+    purpose: record.purpose || undefined,
+    taxResidency: record.taxResidency || undefined,
+    serviceTier: record.serviceTier || undefined,
   };
 }
 
-export function useLandlords() {
+export function useLandlords(options?: { enabled?: boolean; preferAgentApi?: boolean }) {
+  const enabled = options?.enabled !== false;
+  const preferAgentApi = options?.preferAgentApi === true;
   const [landlords, setLandlords] = useState<Landlord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const { isAuthenticated, user } = useAuth();
@@ -70,9 +82,8 @@ export function useLandlords() {
     let cancelled = false;
 
     const fetchLandlords = async () => {
-      const agentTest = isAgentTestAccount(user?.id, user?.email);
-      if (agentTest) {
-        setLandlords(getAgentDummyLandlords());
+      if (!enabled) {
+        setLandlords([]);
         setIsLoading(false);
         setError(null);
         return;
@@ -86,7 +97,17 @@ export function useLandlords() {
 
       try {
         setIsLoading(true);
-        const records = await landlordService.getLandlords();
+        // Agents: prefer dedicated /agents/landlords (README handoff); fallback to clients API.
+        let records: (LandlordRecord & Record<string, any>)[] = [];
+        if (preferAgentApi) {
+          try {
+            records = (await agentPortalService.listLandlords()) as any[];
+          } catch {
+            records = await landlordService.getLandlords();
+          }
+        } else {
+          records = await landlordService.getLandlords();
+        }
         if (!cancelled) {
           setLandlords(records.map(mapRecordToLandlord));
           setError(null);
@@ -105,7 +126,7 @@ export function useLandlords() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, user?.id, user?.email, refreshKey]);
+  }, [enabled, preferAgentApi, isAuthenticated, user?.id, user?.email, refreshKey]);
 
   return { landlords, isLoading, error, refresh };
 }

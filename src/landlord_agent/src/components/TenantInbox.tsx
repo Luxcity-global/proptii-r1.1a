@@ -97,7 +97,9 @@ export const TenantInbox: React.FC<TenantInboxProps> = ({
   }
   const handleBackToDashboard = () => {
     if (onBack) { onBack(); return; }
-    if (navigateFn) navigateFn('/landlord/dashboard');
+    const isAgentPath =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/agent');
+    if (navigateFn) navigateFn(isAgentPath ? '/agent/dashboard' : '/landlord/dashboard');
   };
 
   const [activeTab, setActiveTab] = useState<TabId>('inbox');

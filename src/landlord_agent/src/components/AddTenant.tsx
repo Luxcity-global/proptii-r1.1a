@@ -441,10 +441,9 @@ export function AddTenant({ properties, existingTenants, onSave, onBack, onBulkI
 
   const shellBack = () => {
     if (view==='mode' || view==='success') { onBack(); return; }
-    if (view==='step1') {
-      if (preselectedPropertyId) onBack();
-      else setView('mode');
-    }
+    // Step 1 back always exits to caller (Clients / property flow).
+    // Mode select is only via Change Mode — never an exit trap.
+    if (view==='step1') onBack();
     else if (view==='step2') setView('step1');
     else if (view==='step3') setView('step2');
     else if (view==='summary') setView('step3');

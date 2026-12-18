@@ -8,16 +8,28 @@ This file records what each consumed endpoint does. Existing screens keep their 
 
 ## Started in this change
 
-### Agent portal endpoints (backend complete; dashboard/onboarding FE wiring pending)
+### Agent portal endpoints (see also `v2-backend/src/agents/README.md` — ~15 routes)
+
+FE client: `src/landlord_agent/src/services/agentPortalService.ts`.
 
 | Method | Path | Caller | What it does |
 | --- | --- | --- | --- |
-| GET | `/api/agents/onboarding` | agent portal onboarding gate (pending FE wiring) | Server-persisted `onboardingCompleted` plus agency profile, so onboarding survives refreshes and second devices. |
-| PUT | `/api/agents/onboarding` | agent portal onboarding form (pending FE wiring) | Persists the agency profile and marks onboarding complete; alias of `PUT /api/user/company-profile`. |
-| GET | `/api/agents/dashboard-summary` | agent portal dashboard (pending FE wiring) | Live rent/sale property counts, rent book, client count, pending/upcoming viewings, alerts, safety attention, and contracts awaiting action. |
-| POST | `/api/clients/landlords` | `landlordService.createLandlord` (agent role) | Delegates to the agents service: links an existing account (rival agencies are refused) or creates an invited stub; unwraps the returned id. |
-| GET/PUT/DELETE | `/api/clients/landlords/{id}` | `landlordService` (agent role) | Agency-scoped client reads and updates; delete unlinks real accounts and removes only unclaimed stubs. |
-| GET | `/api/landlords/check` | `landlordUserService` | Returns the minimal `{ exists, id, role }` projection; the service synthesizes the role/id used for role-aware viewing notification emails. |
+| GET | `/api/agents/onboarding` | `agentPortalService.getOnboarding` | Server onboarding gate + agency profile. |
+| PUT | `/api/agents/onboarding` | `agentPortalService.saveOnboarding` | Persist agency onboarding / mark complete. |
+| GET | `/api/agents/dashboard-summary` | `agentPortalService.getDashboardSummary` | Live portfolio / client / viewing counts. |
+| GET | `/api/agents/landlords` | `agentPortalService.listLandlords` / `useLandlords({ preferAgentApi })` | Managed landlord directory. |
+| POST | `/api/agents/landlords` | `agentPortalService.addLandlord` | Link or invite a landlord client. |
+| PUT/DELETE | `/api/agents/landlords/{id}` | `agentPortalService.updateLandlord` / `deleteLandlord` | Update or unlink managed landlord. |
+| POST | `/api/agents/landlords/import` | `agentPortalService.importLandlords` | Bulk landlord import. |
+| POST | `/api/agents/landlords/{id}/invite` | `agentPortalService.inviteLandlord` | Issue/reissue invite token. |
+| GET | `/api/agents/properties` | `agentPortalService.listProperties` | Full managed portfolio. |
+| GET/POST | `/api/agents/landlords/{id}/properties` | `agentPortalService.listLandlordProperties` / `createLandlordProperty` | Per-landlord stock. |
+| POST | `/api/agents/landlords/{id}/properties/import` | `agentPortalService.importLandlordProperties` | Bulk property import. |
+| GET | `/api/agents/invitations/validate` | `agentPortalService.validateInvitation` | Public invite token check. |
+| POST | `/api/agents/invitations/claim` | `agentPortalService.claimInvitation` | Landlord claims invite. |
+| POST | `/api/clients/landlords` | `landlordService.createLandlord` (agent role) | Alias that delegates into agents service. |
+| GET/PUT/DELETE | `/api/clients/landlords/{id}` | `landlordService` (agent role) | Agency-scoped client CRUD alias. |
+| GET | `/api/landlords/check` | `landlordUserService` | Minimal `{ exists, id, role }` for role-aware links. |
 
 ### Property Insights fallback
 

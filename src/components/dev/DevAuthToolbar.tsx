@@ -109,7 +109,9 @@ const DevAuthToolbar: React.FC = () => {
                                         loginAsMockUser(id, role);
                                         setOpen(false);
                                         if (!isAppPath(location.pathname)) return;
-                                        if (role === 'landlord' || role === 'agent') {
+                                        if (role === 'agent') {
+                                            navigate('/agent');
+                                        } else if (role === 'landlord') {
                                             navigate('/landlord');
                                         } else {
                                             navigate('/dashboard');

@@ -39,13 +39,11 @@ function LandlordMessagingPoller() {
 import {
   AGENT_TEST_COMPANY,
   AGENT_TEST_COMPANY_PROFILE,
-  getAgentDummyProperties,
-  getAgentDummyTenants,
   isAgentTestAccount,
-  mergeAgentDemoProperties,
-  mergeById,
 } from './data/agentTestPersona';
-
+import { portalPath } from '../../utils/accountType';
+import { agentPortalService } from './services/agentPortalService';
+import { mapPropertyFromApi } from './services/propertyService';
 // Heavy page-level & onboarding components — lazy loaded to cut initial bundle
 const WelcomeScreen = lazy(() => import('./components/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })));
 const LandlordEmptyState = lazy(() => import('./components/LandlordEmptyState').then(m => ({ default: m.LandlordEmptyState })));
@@ -59,6 +57,34 @@ const AmenitiesSelection = lazy(() => import('./components/AmenitiesSelection').
 const ImagesAndNotesSelection = lazy(() => import('./components/ImagesAndNotesSelection').then(m => ({ default: m.ImagesAndNotesSelection })));
 const PhotoUpload = lazy(() => import('./components/PhotoUpload').then(m => ({ default: m.PhotoUpload })));
 const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const AgentDashboard = lazy(() => import('./components/AgentDashboard').then(m => ({ default: m.AgentDashboard })));
+const AgentPropertiesPage = lazy(() => import('./components/AgentPropertiesPage').then(m => ({ default: m.AgentPropertiesPage })));
+const AgentViewingsPage = lazy(() => import('./components/AgentViewingsPage').then(m => ({ default: m.AgentViewingsPage })));
+const AgentClientsPage = lazy(() => import('./components/AgentClientsPage').then(m => ({ default: m.AgentClientsPage })));
+const AgentPipelinePageShell = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentPipelinePageShell })),
+);
+const AgentOffersPageShell = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentOffersPageShell })),
+);
+const AgentReferencingPageShell = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentReferencingPageShell })),
+);
+const AgentAnalyticsPageShell = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentAnalyticsPageShell })),
+);
+const AgentFilesComingSoon = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentFilesComingSoon })),
+);
+const AgentContractsComingSoon = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentContractsComingSoon })),
+);
+const AgentMessagesComingSoon = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentMessagesComingSoon })),
+);
+const AgentSettingsComingSoon = lazy(() =>
+  import('./components/AgentComingSoonScreens').then(m => ({ default: m.AgentSettingsComingSoon })),
+);
 const PhotoManagement = lazy(() => import('./components/PhotoManagement').then(m => ({ default: m.PhotoManagement })));
 const OnboardingOptions = lazy(() => import('./components/OnboardingOptions').then(m => ({ default: m.OnboardingOptions })));
 const CompanyProfileSetup = lazy(() => import('./components/CompanyProfileSetup').then(m => ({ default: m.CompanyProfileSetup })));
@@ -77,6 +103,8 @@ const ClientsPage = lazy(() => import('./components/ClientsPage').then(m => ({ d
 const TenantDetails = lazy(() => import('./components/TenantDetails').then(m => ({ default: m.TenantDetails })));
 const LandlordDetails = lazy(() => import('./components/LandlordDetails').then(m => ({ default: m.LandlordDetails })));
 const AddLandlordWizard = lazy(() => import('./components/AddLandlordWizard').then(m => ({ default: m.AddLandlordWizard })));
+const AddOwnerPage = lazy(() => import('./components/AddOwnerPage').then(m => ({ default: m.AddOwnerPage })));
+const AddBuyerPage = lazy(() => import('./components/AddBuyerPage').then(m => ({ default: m.AddBuyerPage })));
 const BulkTenantImport = lazy(() => import('./components/BulkTenantImport').then(m => ({ default: m.BulkTenantImport })));
 const BulkPropertyImport = lazy(() => import('./components/BulkPropertyImport').then(m => ({ default: m.BulkPropertyImport })));
 const BulkAssignTable = lazy(() => import('./components/BulkAssignTable').then(m => ({ default: m.BulkAssignTable })));
@@ -98,7 +126,7 @@ const LazyFallback = () => (
 );
 
 export * from './types';
-import type { Tenant, Property, PropertyDocument, PropertyPhoto, PropertySetupData } from './types';
+import type { Tenant, Property, PropertyDocument, PropertyPhoto, PropertySetupData, UserProfile, UserRole } from './types';
 
 /** Extra catalogue fields copied from wizard → Property */
 function wizardExtrasOntoProperty(wizardData: WizardPropertyData): Record<string, unknown> {
@@ -140,6 +168,9 @@ function wizardExtrasOntoProperty(wizardData: WizardPropertyData): Record<string
     'depositAmount',
     'depositProtectionConfirmed',
     'depositProtectedBy',
+    'listingKind',
+    'landlordId',
+    'landlordName',
   ] as const;
 
   for (const key of passThrough) {
@@ -230,6 +261,9 @@ function wizardToInitialData(property: Property): Partial<WizardPropertyData> {
     landAccess: property.landAccess || '',
     landUtilities: property.landUtilities || '',
     boundaries: property.boundaries || '',
+    listingKind: ((property as any).listingKind === 'sale' ? 'sale' : 'rent') as WizardPropertyData['listingKind'],
+    landlordId: (property as any).landlordId || '',
+    landlordName: (property as any).landlordName || (property as any).ownerName || '',
   };
 }
 
@@ -243,13 +277,17 @@ const PATH_TO_NAV_SCREEN: Record<string, NavigationScreen> = {
   '/viewings': 'viewings',
   '/properties': 'properties',
   '/documents': 'documents',
+  '/files': 'documents',
   '/contracts': 'contracts',
   '/clients': 'clients',
   '/insights': 'insights',
+  '/analytics': 'insights',
   '/settings': 'settings',
   '/messages': 'messages',
   '/inbox': 'messages',
   '/referencing': 'referencing',
+  '/pipeline': 'pipeline',
+  '/offers': 'offers',
 };
 
 const SCREEN_TO_PATH: Record<NavigationScreen, string> = {
@@ -264,7 +302,18 @@ const SCREEN_TO_PATH: Record<NavigationScreen, string> = {
   settings: '/settings',
   messages: '/messages',
   referencing: '/referencing',
+  pipeline: '/pipeline',
+  offers: '/offers',
 };
+
+/** Agent HTML IA aliases; landlord keeps /documents and /insights. */
+function screenPathForRole(screen: NavigationScreen, role: UserRole): string {
+  if (role === 'agent') {
+    if (screen === 'documents') return '/files';
+    if (screen === 'insights') return '/analytics';
+  }
+  return SCREEN_TO_PATH[screen] || '/dashboard';
+}
 
 function screenFromPathname(pathname: string): NavigationScreen | null {
   if (!pathname || pathname === '/' || pathname === '/index.html') return null;
@@ -308,14 +357,26 @@ export function AppContent() {
     try {
       const params = new URLSearchParams(window.location.search);
       const qpStart = params.get('start');
+      // Explicit deep-link only — agents otherwise always open the dashboard.
       if (qpStart === 'property-setup-step1' || qpStart === 'company-profile-setup') {
         return qpStart as Screen;
       }
       if (qpStart === 'add-tenant') {
         return 'add-tenant';
       }
+      const onAgentPortal = window.location.pathname.startsWith('/agent');
       const savedScreen = sessionStorage.getItem('proptii_current_screen') as Screen | null;
-      if (savedScreen && savedScreen !== 'welcome') {
+      if (
+        savedScreen &&
+        savedScreen !== 'welcome' &&
+        !(
+          onAgentPortal &&
+          (savedScreen === 'company-profile-setup' ||
+            savedScreen === 'onboarding-options' ||
+            savedScreen === 'profile-setup' ||
+            savedScreen === 'role-selection')
+        )
+      ) {
         return savedScreen;
       }
     } catch {
@@ -369,12 +430,18 @@ export function AppContent() {
     }
   }, [location.pathname]);
 
-  // Sync address bar URL on mount or section switch if at root /landlord
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userRole, setUserRole] = useState<UserRole>('landlord');
+
+  // Sync address bar URL on mount or section switch if at portal root
   useEffect(() => {
     if (!isEmbeddedInParent() && currentScreen === 'main-app') {
       const currentPath = window.location.pathname;
-      const expectedPath = `/landlord${navigationScreen === 'dashboard' ? '' : `/${navigationScreen}`}`;
-      if (currentPath === '/landlord' && navigationScreen !== 'dashboard') {
+      const base = portalPath(userRole, '');
+      const sub = screenPathForRole(navigationScreen, userRole);
+      const expectedPath = portalPath(userRole, navigationScreen === 'dashboard' ? '' : sub);
+      if (currentPath === base && navigationScreen !== 'dashboard') {
         window.history.replaceState(
           { proptiiScreen: 'main-app', proptiiNavSection: navigationScreen },
           '',
@@ -382,7 +449,7 @@ export function AppContent() {
         );
       }
     }
-  }, [navigationScreen, currentScreen]);
+  }, [navigationScreen, currentScreen, userRole]);
 
   // Wrapper function to log navigation changes and update URL
   const handleNavigation = useCallback((screen: NavigationScreen) => {
@@ -395,7 +462,7 @@ export function AppContent() {
       sessionStorage.setItem('proptii_current_screen', 'main-app');
     } catch { /* ignore */ }
 
-    const path = SCREEN_TO_PATH[screen] || '/dashboard';
+    const path = screenPathForRole(screen, userRole);
 
     if (isEmbeddedInParent()) {
       try {
@@ -409,17 +476,14 @@ export function AppContent() {
       return;
     }
 
-    const targetUrl = `/landlord${path === '/' ? '' : path}`;
+    const targetUrl = portalPath(userRole, path);
     // Use pushState so sidebar tabs are reachable via browser Back
     window.history.pushState(
       { proptiiScreen: 'main-app', proptiiNavSection: screen },
       '',
       targetUrl
     );
-  }, []);
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userRole, setUserRole] = useState<UserRole>('landlord');
+  }, [userRole]);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [properties, setProperties] = useState<Property[]>([]);
   const [isPortfolioLoading, setIsPortfolioLoading] = useState(true);
@@ -684,6 +748,76 @@ export function AppContent() {
     }
   }, []);
 
+  // Agents land on the dashboard. Hydrate company profile from the server when present,
+  // but do not force Company Profile Setup — that stays available from Settings.
+  React.useEffect(() => {
+    if (!isAuthenticated || isAuthLoading || userRole !== 'agent' || !hostUser?.id) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('start')) return;
+
+        const state = await agentPortalService.getOnboarding();
+        if (cancelled) return;
+
+        if (state.companyName || state.companyProfile) {
+          setUserProfile((prev) => {
+            if (!prev) return prev;
+            const nextCompany =
+              state.companyName ||
+              (state.companyProfile as any)?.companyName ||
+              prev.companyName;
+            const nextProfile = {
+              ...(prev.companyProfile || {}),
+              ...(state.companyProfile || {}),
+              companyName: nextCompany,
+              operatingTrack: state.operatingTrack || (state.companyProfile as any)?.operatingTrack,
+            };
+            return {
+              ...prev,
+              companyName: nextCompany,
+              companyProfile: nextProfile as any,
+              logo: (state.companyProfile as any)?.logo || prev.logo,
+            };
+          });
+        }
+
+        setIsOnboarding(false);
+        setCurrentScreen((prev) => {
+          if (
+            prev === 'company-profile-setup' ||
+            prev === 'welcome' ||
+            prev === 'role-selection' ||
+            prev === 'profile-setup' ||
+            prev === 'onboarding-options'
+          ) {
+            return 'main-app';
+          }
+          return prev;
+        });
+        setNavigationScreen((prev) => prev || 'dashboard');
+      } catch (err) {
+        console.warn('[agent onboarding] could not load server onboarding state:', err);
+        setIsOnboarding(false);
+        setCurrentScreen((prev) =>
+          prev === 'company-profile-setup' ||
+          prev === 'welcome' ||
+          prev === 'role-selection' ||
+          prev === 'profile-setup' ||
+          prev === 'onboarding-options'
+            ? 'main-app'
+            : prev,
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isAuthLoading, userRole, hostUser?.id]);
+
   // Handle URL hash navigation (from iframe src hash on initial load)
   React.useEffect(() => {
     const handleHashNavigation = () => {
@@ -747,10 +881,22 @@ export function AppContent() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('start')) return; // Deep link takes priority
       if (params.get('tab') === 'signed') return; // Signed-contract email link
+      const onAgentPortal = window.location.pathname.startsWith('/agent');
       const savedScreen = sessionStorage.getItem('proptii_current_screen') as Screen | null;
       const savedNavScreen = sessionStorage.getItem('proptii_navigation_screen') as NavigationScreen | null;
       const savedPreviousScreen = sessionStorage.getItem('proptii_previous_screen') as Screen | null;
-      if (savedScreen && savedScreen !== 'main-app' && savedScreen !== 'welcome') {
+      const agentOnboardingScreens = new Set([
+        'company-profile-setup',
+        'onboarding-options',
+        'profile-setup',
+        'role-selection',
+      ]);
+      if (
+        savedScreen &&
+        savedScreen !== 'main-app' &&
+        savedScreen !== 'welcome' &&
+        !(onAgentPortal && agentOnboardingScreens.has(savedScreen))
+      ) {
         console.log('🔄 Restoring screen from sessionStorage:', savedScreen);
         setCurrentScreen(savedScreen);
         if (savedPreviousScreen) setPreviousScreen(savedPreviousScreen);
@@ -758,6 +904,13 @@ export function AppContent() {
         console.log('🔄 Restoring navigationScreen from sessionStorage:', savedNavScreen);
         setNavigationScreen(savedNavScreen);
         setCurrentScreen('main-app');
+      } else if (onAgentPortal && savedScreen && agentOnboardingScreens.has(savedScreen)) {
+        setCurrentScreen('main-app');
+        setNavigationScreen('dashboard');
+        try {
+          sessionStorage.setItem('proptii_current_screen', 'main-app');
+          sessionStorage.setItem('proptii_navigation_screen', 'dashboard');
+        } catch { /* ignore */ }
       }
     } catch (e) {
       console.warn('Failed to restore screen from sessionStorage:', e);
@@ -1176,8 +1329,8 @@ export function AppContent() {
     } catch { /* ignore */ }
 
     if (!isEmbeddedInParent()) {
-      const path = SCREEN_TO_PATH[section] || '/dashboard';
-      const targetUrl = `/landlord${path === '/' ? '' : path}`;
+      const path = screenPathForRole(section, userRole);
+      const targetUrl = portalPath(userRole, path);
       // replaceState — sidebar switches don't add to back stack
       window.history.replaceState(
         { proptiiScreen: 'main-app', proptiiNavSection: section },
@@ -1230,13 +1383,16 @@ export function AppContent() {
     setNavigationScreen('dashboard');
   };
 
-  // Load properties from Firebase when the signed-in identity is known.
+  // Load portfolio when the signed-in identity is known.
+  // Agents use GET /api/agents/properties (agency-stamped portfolio); landlords use native-properties.
   React.useEffect(() => {
     let cancelled = false;
 
     const loadProperties = async () => {
       const currentUserId = resolveManagerId();
       const userEmail = userProfile?.email;
+      const isAgent =
+        userRole === 'agent' || Boolean(hostUser?.roles?.includes('agent'));
 
       if (!currentUserId && !userEmail) {
         if (!hostIsAuthenticated && !hostIsLoading) {
@@ -1251,10 +1407,25 @@ export function AppContent() {
       }
 
       try {
-        const fetchedProperties = await propertyService.getProperties({
-          ...(currentUserId ? { userId: currentUserId } : {}),
-          ...(userEmail ? { email: userEmail } : {}),
-        });
+        let fetchedProperties;
+        if (isAgent) {
+          // Live agency portfolio only — never inject template/demo stock.
+          try {
+            const raw = await agentPortalService.listProperties();
+            fetchedProperties = raw.map(mapPropertyFromApi);
+          } catch (agentErr) {
+            console.warn('[agent] /agents/properties failed, falling back to native-properties:', agentErr);
+            fetchedProperties = await propertyService.getProperties({
+              ...(currentUserId ? { userId: currentUserId } : {}),
+              ...(userEmail ? { email: userEmail } : {}),
+            });
+          }
+        } else {
+          fetchedProperties = await propertyService.getProperties({
+            ...(currentUserId ? { userId: currentUserId } : {}),
+            ...(userEmail ? { email: userEmail } : {}),
+          });
+        }
         const activeFetched = fetchedProperties.filter(p => !isPropertyDeleted(p.id, p.address));
         if (!cancelled) {
           setProperties(activeFetched);
@@ -1277,7 +1448,9 @@ export function AppContent() {
     hostIsAuthenticated,
     hostIsLoading,
     hostUser?.id,
+    hostUser?.roles,
     userProfile?.email,
+    userRole,
     resolveManagerId,
     portfolioRefreshKey,
   ]);
@@ -2196,7 +2369,39 @@ export function AppContent() {
 
   const renderMainAppScreen = () => {
     switch (navigationScreen) {
+      case 'pipeline':
+        return <AgentPipelinePageShell onBack={() => handleNavigation('dashboard')} />;
+
+      case 'offers':
+        return <AgentOffersPageShell onBack={() => handleNavigation('dashboard')} />;
+
       case 'dashboard':
+        if (userRole === 'agent') {
+          return (
+            <AgentDashboard
+              userProfile={userProfile}
+              properties={properties}
+              isAuthenticated={isAuthenticated}
+              onAddProperty={() => {
+                trackEvent('landlord_add_property_clicked');
+                navigateToScreen('property-setup-step1');
+              }}
+              onViewProperties={() => handleNavigation('properties')}
+              onViewClients={() => handleNavigation('clients')}
+              onViewViewings={() => handleNavigation('viewings')}
+              onViewPipeline={() => handleNavigation('pipeline')}
+              onViewContracts={() => handleNavigation('contracts')}
+              onViewReferencing={() => handleNavigation('referencing')}
+              onViewDocuments={() => handleNavigation('documents')}
+              onViewAnalytics={() => handleNavigation('insights')}
+              onViewSettings={() => handleNavigation('settings')}
+              onSignIn={() => {
+                sessionStorage.setItem('redirectAfterLogin', portalPath('agent', ''));
+                window.location.href = `${portalPath('agent', '')}?signin=1`;
+              }}
+            />
+          );
+        }
         return (
           <Dashboard
             properties={properties}
@@ -2266,6 +2471,26 @@ export function AppContent() {
         );
 
       case 'properties':
+        if (userRole === 'agent') {
+          return (
+            <AgentPropertiesPage
+              properties={properties}
+              isPortfolioLoading={isPortfolioLoading}
+              onAddProperty={() => {
+                trackEvent('landlord_add_property_clicked');
+                navigateToScreen('property-setup-step1');
+              }}
+              onViewProperty={(property) => {
+                trackEvent('landlord_property_viewed', { property_address: property.address });
+                selectProperty(property);
+                navigateToScreen('property-details');
+              }}
+              onEditProperty={(property) => {
+                openEditPropertyWizard(property);
+              }}
+            />
+          );
+        }
         return (
           <PropertiesPage
             properties={properties}
@@ -2319,6 +2544,9 @@ export function AppContent() {
         );
 
       case 'documents':
+        if (userRole === 'agent') {
+          return <AgentFilesComingSoon onBack={() => handleNavigation('dashboard')} />;
+        }
         return (
           <DocumentsPage
             properties={properties}
@@ -2623,6 +2851,18 @@ export function AppContent() {
         );
 
       case 'viewings':
+        if (userRole === 'agent' && !openViewingsRequestOnMount) {
+          return (
+            <AgentViewingsPage
+              properties={properties}
+              managerId={userProfile ? resolveManagerId() : null}
+              managerEmail={userProfile?.email}
+              agencyName={userProfile?.companyName || userProfile?.name || 'Your agency'}
+              onSchedule={() => setOpenViewingsRequestOnMount(true)}
+              onOpenPipeline={() => handleNavigation('pipeline')}
+            />
+          );
+        }
         return (
           <ViewingsPage
             managerId={userProfile ? resolveManagerId() : null}
@@ -2644,6 +2884,9 @@ export function AppContent() {
         );
 
       case 'contracts':
+        if (userRole === 'agent') {
+          return <AgentContractsComingSoon onBack={() => handleNavigation('dashboard')} />;
+        }
         return (
           <ContractsPage
             tenants={tenants}
@@ -2657,13 +2900,61 @@ export function AppContent() {
               trackEvent('landlord_add_property_clicked');
               navigateToScreen('property-setup-step1');
             }}
-            onBack={() => setNavigationScreen('dashboard')}
+            onBack={() => {
+              setOpenSendContractOnStart(false);
+              setNavigationScreen('dashboard');
+            }}
             openSendOnMount={openSendContractOnStart}
             onSendOpenedOnMount={() => setOpenSendContractOnStart(false)}
           />
         );
 
       case 'clients':
+        if (userRole === 'agent') {
+          return (
+            <AgentClientsPage
+              tenants={tenants}
+              properties={properties}
+              openAddOnMount={openClientsAddOnMount}
+              onAddOpenedOnMount={() => setOpenClientsAddOnMount(false)}
+              onAddLandlord={() => {
+                setOpenClientsAddOnMount(false);
+                navigateToScreen('add-landlord');
+              }}
+              onAddBuyer={() => {
+                setOpenClientsAddOnMount(false);
+                navigateToScreen('add-buyer');
+              }}
+              onAddTenant={() => {
+                editingTenantRef.current = null;
+                setSelectedTenant(null);
+                setPreviousScreen(null);
+                prefillEmailRef.current = undefined;
+                // Agent Clients: go straight to Add Tenant page (skip email gate).
+                // Back/close returns to Clients via add-tenant onBack.
+                navigateToScreen('add-tenant');
+              }}
+              onSelectLandlord={(landlord) => {
+                selectLandlord(landlord);
+                navigateToScreen('landlord-details');
+              }}
+              onSelectTenant={(tenant) => {
+                selectTenant(tenant);
+                setClientDetailsTab('overview');
+                navigateToScreen('tenant-details');
+              }}
+              onEditLandlord={(landlord) => {
+                selectLandlord(landlord);
+                navigateToScreen('edit-landlord');
+              }}
+              onEditTenant={(tenant) => {
+                selectTenant(tenant);
+                editingTenantRef.current = tenant;
+                navigateToScreen('edit-tenant');
+              }}
+            />
+          );
+        }
         return (
           <ClientsPage
             userId={resolveManagerId()}
@@ -2768,7 +3059,11 @@ export function AppContent() {
             }}
             onDeleteLandlord={async (landlordId) => {
               try {
-                await landlordService.deleteLandlord(landlordId);
+                if (userRole === 'agent') {
+                  await agentPortalService.deleteLandlord(landlordId);
+                } else {
+                  await landlordService.deleteLandlord(landlordId);
+                }
                 toast.success('Landlord successfully deleted');
               } catch (err: any) {
                 console.error('Failed to delete landlord:', err);
@@ -2789,6 +3084,9 @@ export function AppContent() {
 
       case 'messages':
       case 'inbox':
+        if (userRole === 'agent') {
+          return <AgentMessagesComingSoon onBack={() => handleNavigation('dashboard')} />;
+        }
         return (
           <TenantInbox
             userProfile={userProfile}
@@ -2806,6 +3104,9 @@ export function AppContent() {
         );
 
       case 'insights':
+        if (userRole === 'agent') {
+          return <AgentAnalyticsPageShell onBack={() => handleNavigation('dashboard')} />;
+        }
         return (
           <PortfolioInsights
             properties={properties}
@@ -2833,6 +3134,9 @@ export function AppContent() {
         );
 
       case 'settings':
+        if (userRole === 'agent') {
+          return <AgentSettingsComingSoon onBack={() => handleNavigation('dashboard')} />;
+        }
         return (
           <LandlordAgentSettingsPage
             userProfile={userProfile}
@@ -2844,6 +3148,9 @@ export function AppContent() {
         );
 
       case 'referencing':
+        if (userRole === 'agent') {
+          return <AgentReferencingPageShell onBack={() => handleNavigation('dashboard')} />;
+        }
         return (
           <ReferencingPage
             tenants={tenants || []}
@@ -2976,6 +3283,7 @@ export function AppContent() {
       case 'company-profile-setup':
         return (
           <CompanyProfileSetup
+            userRole={userRole}
             onCompanyProfileComplete={(companyProfile) => {
               if (userProfile) {
                 setUserProfile({
@@ -2985,9 +3293,28 @@ export function AppContent() {
                   logo: companyProfile.logo
                 });
               }
+              if (userRole === 'agent') {
+                setIsOnboarding(false);
+                setCurrentScreen('main-app');
+                setNavigationScreen('dashboard');
+                if (!isEmbeddedInParent()) {
+                  window.history.replaceState(
+                    { proptiiScreen: 'main-app', proptiiNavSection: 'dashboard' },
+                    '',
+                    portalPath('agent', ''),
+                  );
+                }
+                return;
+              }
               navigateToScreen('onboarding-options');
             }}
-            onBack={() => navigateToScreen('onboarding-options')}
+            onBack={() => {
+              if (userRole === 'agent') {
+                navigateToScreen('onboarding-options');
+                return;
+              }
+              navigateToScreen('onboarding-options');
+            }}
             initialProfile={userProfile?.companyProfile}
           />
         );
@@ -3002,6 +3329,7 @@ export function AppContent() {
             isEditing={isEditing}
             isPublishing={isPublishing}
             isSavingForTenant={isSavingForTenant}
+            userRole={userRole}
             initialData={
               isEditing && selectedProperty
                 ? wizardToInitialData(selectedProperty)
@@ -3240,7 +3568,10 @@ export function AppContent() {
                       landAccess: (newProperty as any).landAccess,
                       landUtilities: (newProperty as any).landUtilities,
                       boundaries: (newProperty as any).boundaries,
-                      status: originalProperty?.status || preservedStatus,
+                      listingKind: (newProperty as any).listingKind,
+                      // UpdatePropertyDto allows landlordId; landlordName is display-only (not in DTO)
+                      landlordId: (newProperty as any).landlordId,
+                      status: preservedStatus || originalProperty?.status || 'vacant',
                       photos: newProperty.photos,
                       documents: newProperty.documents,
                     }).filter(([, v]) => v !== undefined)
@@ -3251,7 +3582,15 @@ export function AppContent() {
                   if (updated) {
                     const tenantForProperty = tenants.find(t => t.propertyId === editingPropertyId || t.id === updated.tenantId);
                     const finalStatus = tenantForProperty ? 'occupied' : (updated.status || preservedStatus);
-                    const enriched = { ...updated, status: finalStatus, tenant: tenantForProperty || updated.tenant, tenantId: tenantForProperty?.id || updated.tenantId };
+                    const enriched = {
+                      ...updated,
+                      status: finalStatus,
+                      tenant: tenantForProperty || updated.tenant,
+                      tenantId: tenantForProperty?.id || updated.tenantId,
+                      listingKind: (newProperty as any).listingKind || (updated as any).listingKind,
+                      landlordId: (newProperty as any).landlordId || (updated as any).landlordId,
+                      landlordName: (newProperty as any).landlordName || (updated as any).landlordName,
+                    };
                     setSelectedProperty(enriched);
                     setProperties(prev => prev.map(p => p.id === editingPropertyId ? enriched : p));
                     const currentUserId = getCurrentUserId();
@@ -3450,10 +3789,11 @@ export function AppContent() {
                 onBack={() => navigateToMainApp('clients')}
                 onEdit={(landlord) => {
                   setSelectedLandlord(landlord);
+                  navigateToScreen('edit-landlord');
                 }}
                 onDeleteLandlord={async (landlordId) => {
                   try {
-                    await landlordService.deleteLandlord(landlordId);
+                    await agentPortalService.deleteLandlord(landlordId);
                     toast.success('Landlord successfully deleted');
                     setSelectedLandlord(null);
                     navigateToMainApp('clients');
@@ -3896,6 +4236,7 @@ export function AppContent() {
                 setPreviousScreen(null);
                 navigateToScreen('property-details');
               } else {
+                // Always return to Clients list — never the email gate page.
                 navigateToMainApp('clients');
               }
             }}
@@ -3988,16 +4329,63 @@ export function AppContent() {
           navigateToMainApp('clients');
           return null;
         }
-        // Use the new wizard
+        // Agent Add Owner page (design parity) — POSTs /agents/landlords
         return (
-          <AddLandlordWizard
-            userProfile={userProfile}
+          <AddOwnerPage
+            properties={properties}
             onBack={() => navigateToMainApp('clients')}
-            onSaved={(_id) => {
-              // Navigate back to clients — ClientsPage's useLandlords hook will
-              // re-fetch when mounted, so no extra state management needed here.
-              navigateToMainApp('clients');
+            onSaved={() => navigateToMainApp('clients')}
+          />
+        );
+
+      case 'edit-landlord': {
+        if (userRole !== 'agent') {
+          navigateToMainApp('clients');
+          return null;
+        }
+        if (!selectedLandlord) {
+          navigateToMainApp('clients');
+          return null;
+        }
+        return (
+          <AddOwnerPage
+            properties={properties}
+            editingLandlord={selectedLandlord}
+            onBack={() => navigateToScreen('landlord-details')}
+            onSaved={(updated) => {
+              if (updated?.id) {
+                setSelectedLandlord((prev: any) =>
+                  prev
+                    ? {
+                        ...prev,
+                        ...updated,
+                        initials: prev.initials,
+                        propertyCount: prev.propertyCount,
+                        activeTenants: prev.activeTenants,
+                        totalValue: prev.totalValue,
+                        status: prev.status,
+                        lastActive: prev.lastActive,
+                        joinDate: prev.joinDate,
+                      }
+                    : prev,
+                );
+              }
+              navigateToScreen('landlord-details');
             }}
+          />
+        );
+      }
+
+      case 'add-buyer':
+        if (userRole !== 'agent') {
+          navigateToMainApp('clients');
+          return null;
+        }
+        return (
+          <AddBuyerPage
+            properties={properties}
+            onBack={() => navigateToMainApp('clients')}
+            onSaved={() => navigateToMainApp('clients')}
           />
         );
 

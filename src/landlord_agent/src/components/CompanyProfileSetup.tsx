@@ -18,6 +18,11 @@ import {
 } from 'lucide-react';
 import { uploadToFirebaseStorage } from '../../../services/storageService';
 import apiService from '../../../services/api';
+import {
+  agentPortalService,
+  type OperatingTrack,
+} from '../services/agentPortalService';
+import type { UserRole } from '../types';
 
 interface CompanyProfile {
   companyName: string;
@@ -30,19 +35,24 @@ interface CompanyProfile {
   brandColor?: string;
   vatNumber?: string;
   registrationNumber?: string;
+  operatingTrack?: OperatingTrack;
 }
 
 interface CompanyProfileSetupProps {
   onCompanyProfileComplete: (profile: CompanyProfile) => void;
   onBack: () => void;
   initialProfile?: Partial<CompanyProfile>;
+  /** When agent, persist via GET/PUT /api/agents/onboarding */
+  userRole?: UserRole;
 }
 
 export function CompanyProfileSetup({ 
   onCompanyProfileComplete, 
   onBack,
-  initialProfile
+  initialProfile,
+  userRole = 'landlord',
 }: CompanyProfileSetupProps) {
+  const isAgent = userRole === 'agent';
   const [profile, setProfile] = useState<CompanyProfile>({
     companyName: initialProfile?.companyName || '',
     companyDescription: initialProfile?.companyDescription || '',
@@ -53,7 +63,8 @@ export function CompanyProfileSetup({
     logo: initialProfile?.logo || '',
     brandColor: initialProfile?.brandColor || '#DC5F12',
     vatNumber: initialProfile?.vatNumber || '',
-    registrationNumber: initialProfile?.registrationNumber || ''
+    registrationNumber: initialProfile?.registrationNumber || '',
+    operatingTrack: initialProfile?.operatingTrack || 'rent',
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -101,8 +112,23 @@ export function CompanyProfileSetup({
 
     setIsSaving(true);
     try {
-      // Persist company profile to backend
-      await apiService.put('/user/company-profile', profile);
+      if (isAgent) {
+        await agentPortalService.saveOnboarding({
+          companyName: profile.companyName.trim(),
+          companyDescription: profile.companyDescription,
+          website: profile.website,
+          officeAddress: profile.officeAddress,
+          officePhone: profile.officePhone,
+          officeEmail: profile.officeEmail,
+          logo: profile.logo,
+          brandColor: profile.brandColor,
+          vatNumber: profile.vatNumber,
+          registrationNumber: profile.registrationNumber,
+          operatingTrack: profile.operatingTrack || 'rent',
+        });
+      } else {
+        await apiService.put('/user/company-profile', profile);
+      }
     } catch (err) {
       // Non-fatal: profile is still passed up to parent (stored in app state)
       console.warn('[CompanyProfileSetup] Could not persist to backend:', err);
@@ -189,6 +215,27 @@ export function CompanyProfileSetup({
                     <p className="text-sm text-destructive mt-1">{errors.companyName}</p>
                   )}
                 </div>
+
+                {isAgent && (
+                  <div>
+                    <Label htmlFor="operatingTrack">Operating track</Label>
+                    <select
+                      id="operatingTrack"
+                      value={profile.operatingTrack || 'rent'}
+                      onChange={(e) =>
+                        handleInputChange('operatingTrack', e.target.value as OperatingTrack)
+                      }
+                      className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="rent">Rentals / lettings</option>
+                      <option value="sale">Sales</option>
+                      <option value="both">Rentals and sales</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Choose rentals, sales, or both for your agency track.
+                    </p>
+                  </div>
+                )}
 
                 <div>
                   <Label htmlFor="companyDescription">Company Description</Label>

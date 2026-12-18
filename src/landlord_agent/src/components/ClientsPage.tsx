@@ -51,6 +51,7 @@ import { invitationService, PendingInvitation } from '../services/invitationServ
 import { contractService } from '../services/contractService';
 import { tenantService } from '../services/tenantService';
 import { useTenants } from '../hooks/useTenants';
+import { useLandlords } from '../hooks/useLandlords';
 import { clientListingKey, clientListings } from '../services/clientListings';
 import { isPropertyArchived } from '../utils/portfolioStats';
 import { LandlordPageEmptyShell } from './LandlordPageEmptyShell';
@@ -158,11 +159,14 @@ export function ClientsPage({
   propertyIds = [],
   properties = [],
   arrearsAlerts = [],
+  userRole = 'landlord',
   onViewTenant,
   onAddTenant,
   onBulkImportTenant,
   onDeleteTenant,
   onExportTenants,
+  onAddLandlord,
+  onViewLandlord,
   userProfile,
   onViewSettings,
   onViewNotifications,
@@ -170,6 +174,7 @@ export function ClientsPage({
   openAddOnMount = false,
   onAddOpenedOnMount,
 }: ClientsPageProps) {
+  const isAgent = userRole === 'agent';
   // Mobile Header & Sidebar handler
   const handleOpenSidebar = useCallback(() => {
     if (onOpenSidebar) {
@@ -207,13 +212,23 @@ export function ClientsPage({
 
   useEffect(() => {
     if (openAddOnMount) {
-      setIsChoiceModalOpen(true);
+      if (isAgent) {
+        onAddLandlord?.();
+      } else {
+        setIsChoiceModalOpen(true);
+      }
       onAddOpenedOnMount?.();
     }
-    const handleOpen = () => setIsChoiceModalOpen(true);
+    const handleOpen = () => {
+      if (isAgent) {
+        onAddLandlord?.();
+        return;
+      }
+      setIsChoiceModalOpen(true);
+    };
     window.addEventListener('open-add-tenant', handleOpen);
     return () => window.removeEventListener('open-add-tenant', handleOpen);
-  }, [openAddOnMount, onAddOpenedOnMount]);
+  }, [openAddOnMount, onAddOpenedOnMount, isAgent, onAddLandlord]);
 
   // Log Payment modal
   const [isLogPaymentModalOpen, setIsLogPaymentModalOpen] = useState(false);
@@ -237,15 +252,25 @@ export function ClientsPage({
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Live Tenants hook
+  // Live Tenants hook — agents and landlords both use real tenant lists
   const { tenants, isLoading: isTenantsLoading, invalidate: invalidateTenants } = useTenants({
     userId,
     propertyIds,
   });
 
+  // Live landlord/owner clients for agents via /agents/landlords
+  const {
+    landlords,
+    isLoading: isLandlordsLoading,
+    error: landlordsError,
+    refresh: refreshLandlords,
+  } = useLandlords({ enabled: isAgent, preferAgentApi: isAgent });
+
   // Live Invitations
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
-  const [activeMainTab, setActiveMainTab] = useState<'tenants' | 'invitations'>('tenants');
+  const [activeMainTab, setActiveMainTab] = useState<'landlords' | 'tenants' | 'invitations' | 'buyers'>(
+    isAgent ? 'landlords' : 'tenants',
+  );
 
   // Live Referencing statuses map
   const [referencingStatuses, setReferencingStatuses] = useState<Map<string, 'not-started' | 'in-progress' | 'complete'>>(new Map());
@@ -650,7 +675,9 @@ export function ClientsPage({
                   Clients
                 </h1>
                 <p className="text-slate-500 text-xs sm:text-sm mt-1 font-normal hidden sm:block">
-                  Manage your tenants, portfolio relationships, agreements, and real-time ledger records.
+                  {isAgent
+                    ? 'Manage landlord owners linked to your agency stock.'
+                    : 'Manage your tenants, portfolio relationships, agreements, and real-time ledger records.'}
                 </p>
               </div>
             </div>
@@ -659,7 +686,15 @@ export function ClientsPage({
               <button
                 id="btnRefresh"
                 type="button"
-                onClick={handleRefresh}
+                onClick={() => {
+                  if (isAgent) {
+                    setIsRefreshing(true);
+                    refreshLandlords();
+                    window.setTimeout(() => setIsRefreshing(false), 600);
+                    return;
+                  }
+                  handleRefresh();
+                }}
                 title="Refresh Client Records"
                 className="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 flex items-center justify-center transition-all shadow-subtle group hover:bg-slate-50 min-w-[40px] min-h-[40px] cursor-pointer"
               >
@@ -673,11 +708,26 @@ export function ClientsPage({
               <button
                 id="btnAddClientModal"
                 type="button"
-                onClick={() => setIsChoiceModalOpen(true)}
+                onClick={() => {
+                  if (isAgent && activeMainTab === 'landlords') {
+                    onAddLandlord?.();
+                    return;
+                  }
+                  if (isAgent && activeMainTab === 'buyers') {
+                    return;
+                  }
+                  setIsChoiceModalOpen(true);
+                }}
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#DC5F12] hover:bg-[#ba4e0b] text-white font-semibold text-xs sm:text-sm rounded-xl shadow-md hover:shadow-lg transition-all transform active:scale-95 min-h-[44px] cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span id="btnAddClientText">Add Tenant</span>
+                <span id="btnAddClientText">
+                  {isAgent && activeMainTab === 'landlords'
+                    ? 'Add Landlord'
+                    : isAgent && activeMainTab === 'buyers'
+                      ? 'Log Buyer'
+                      : 'Add Tenant'}
+                </span>
               </button>
             </div>
           </div>
@@ -688,9 +738,28 @@ export function ClientsPage({
       {/* MAIN CONTENT DASHBOARD BODY                                               */}
       {/* ========================================================================= */}
       <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-[1720px] mx-auto w-full pb-24 lg:pb-8">
-        {/* SEGMENTED SWITCHER: STRICTLY NO LANDLORD TAB AS REQUESTED */}
+        {/* SEGMENTED SWITCHER */}
         <div className="mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="inline-flex items-center p-1 bg-slate-100/90 rounded-2xl border border-slate-200/80 gap-1.5 shadow-subtle self-start">
+          <div className="inline-flex items-center p-1 bg-slate-100/90 rounded-2xl border border-slate-200/80 gap-1.5 shadow-subtle self-start flex-wrap">
+            {isAgent && (
+              <button
+                id="btnTabLandlords"
+                type="button"
+                onClick={() => setActiveMainTab('landlords')}
+                className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold font-heading transition-all ${
+                  activeMainTab === 'landlords'
+                    ? 'bg-white border border-[#DC5F12] text-[#DC5F12] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <Building2 className="w-4 h-4" />
+                <span>Landlords / Owners</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                  {isLandlordsLoading ? '…' : landlords.length}
+                </span>
+              </button>
+            )}
+
             {/* Tenants Tab Button */}
             <button
               id="btnTabTenants"
@@ -709,29 +778,158 @@ export function ClientsPage({
               </span>
             </button>
 
-            {/* Invitations Tab */}
-            <button
-              id="btnTabInvitations"
-              type="button"
-              onClick={() => setActiveMainTab('invitations')}
-              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold font-heading transition-all ${
-                activeMainTab === 'invitations'
-                  ? 'bg-white border border-[#DC5F12] text-[#DC5F12] shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
-            >
-              <Mail className="w-4 h-4" />
-              <span>Invitations</span>
-              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                {invitations.filter((i) => i.status === 'pending').length}
-              </span>
-            </button>
+            {isAgent && (
+              <button
+                id="btnTabBuyers"
+                type="button"
+                onClick={() => setActiveMainTab('buyers')}
+                className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold font-heading transition-all ${
+                  activeMainTab === 'buyers'
+                    ? 'bg-white border border-[#DC5F12] text-[#DC5F12] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Buyers</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                  0
+                </span>
+              </button>
+            )}
+
+            {/* Invitations Tab — landlords only */}
+            {!isAgent && (
+              <button
+                id="btnTabInvitations"
+                type="button"
+                onClick={() => setActiveMainTab('invitations')}
+                className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-xs font-bold font-heading transition-all ${
+                  activeMainTab === 'invitations'
+                    ? 'bg-white border border-[#DC5F12] text-[#DC5F12] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <Mail className="w-4 h-4" />
+                <span>Invitations</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                  {invitations.filter((i) => i.status === 'pending').length}
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
+        {isAgent && activeMainTab === 'buyers' && (
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center shadow-sm">
+            <Users className="w-10 h-10 text-[#136C9E] mx-auto mb-3" />
+            <h2 className="font-heading text-lg font-bold text-slate-900 m-0">No buyers yet</h2>
+            <p className="mt-2 text-sm text-slate-500 max-w-md mx-auto">
+              Buyer records will appear here once Offers &amp; Sales is live. There is nothing to show right now.
+            </p>
+          </section>
+        )}
+
+        {isAgent && activeMainTab === 'landlords' && (
+          <section className="space-y-4">
+            <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-card">
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Search className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search landlords by name, email, or company..."
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/90 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#136C9E]/20 focus:border-[#136C9E]"
+                />
+              </div>
+            </div>
+            {landlordsError && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                {landlordsError}
+              </div>
+            )}
+            {isLandlordsLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-28 rounded-2xl border border-slate-200 bg-white skeleton-box" />
+                ))}
+              </div>
+            ) : landlords.length === 0 ? (
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center shadow-sm">
+                <Building2 className="w-10 h-10 text-[#136C9E] mx-auto mb-3" />
+                <h2 className="font-heading text-lg font-bold text-slate-900 m-0">No landlord clients yet</h2>
+                <p className="mt-2 text-sm text-slate-500 max-w-md mx-auto">
+                  Add a landlord or owner so you can link properties to the right client.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onAddLandlord?.()}
+                  className="mt-5 inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#DC5F12] text-white text-sm font-semibold"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Landlord
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {landlords
+                  .filter((l) => {
+                    const q = debouncedSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      l.name.toLowerCase().includes(q) ||
+                      l.email.toLowerCase().includes(q) ||
+                      (l.company || '').toLowerCase().includes(q)
+                    );
+                  })
+                  .map((landlord) => (
+                    <button
+                      key={landlord.id}
+                      type="button"
+                      onClick={() => onViewLandlord?.(landlord)}
+                      className="text-left rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-[#136C9E] transition-colors"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-10 h-10 rounded-full bg-[#E8F3F8] text-[#136C9E] font-bold text-sm flex items-center justify-center shrink-0">
+                          {landlord.initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-heading font-bold text-slate-900 truncate">{landlord.name}</div>
+                          <div className="text-xs text-slate-500 truncate">{landlord.email}</div>
+                          {landlord.company && (
+                            <div className="text-xs text-slate-400 truncate mt-0.5">{landlord.company}</div>
+                          )}
+                          <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                              {landlord.propertyCount} properties
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full ${
+                                landlord.status === 'Active'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : landlord.status === 'Pending'
+                                    ? 'bg-amber-50 text-amber-700'
+                                    : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {landlord.status}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* ========================================================================= */}
-        {/* TOP 4 KPI CARDS (MATCHING AGENT CLIENTS.HTML ANATOMY & LIVE METRICS)       */}
+        {/* TOP 4 KPI CARDS — tenants tab (landlord + agent)                          */}
         {/* ========================================================================= */}
+        {activeMainTab === 'tenants' && (
         <section id="kpiCardsContainer" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
           {isTenantsLoading ? (
             Array(4)
@@ -841,9 +1039,10 @@ export function ClientsPage({
             </>
           )}
         </section>
+        )}
 
-        {/* INVITATIONS PANEL VIEW (IF ACTIVE) */}
-        {activeMainTab === 'invitations' && (
+        {/* INVITATIONS PANEL VIEW (IF ACTIVE) — landlords only */}
+        {!isAgent && activeMainTab === 'invitations' && (
           <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card mb-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -909,6 +1108,8 @@ export function ClientsPage({
         {/* ========================================================================= */}
         {/* FILTER & CONTROLS BAR (SEARCH + FILTER BUTTON + FILTER PILLS)             */}
         {/* ========================================================================= */}
+        {activeMainTab === 'tenants' && (
+        <>
         <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-card space-y-3.5 mb-6">
           {/* Top Row: Search Input + Filter Drawer Button (60/40 on mobile) */}
           <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 w-full">
@@ -1390,6 +1591,8 @@ export function ClientsPage({
             </div>
           </div>
         </div>
+        </>
+        )}
       </main>
 
       {/* ========================================================================= */}

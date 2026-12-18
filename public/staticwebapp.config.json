@@ -55,9 +55,10 @@
       "/chunks/*",
       "/entries/*",
       "/images/*",
+      "/agent-dashboard-html/*",
       "/landlord-app/assets/*",
       "/landlord-app/landlord-app/*",
-      "/*.{css,js,ico,png,jpg,jpeg,gif,svg,woff,woff2}",
+      "/*.{css,js,ico,png,jpg,jpeg,gif,svg,woff,woff2,html}",
       "/403.html",
       "/500.html",
       "/rate-limit-exceeded.html"

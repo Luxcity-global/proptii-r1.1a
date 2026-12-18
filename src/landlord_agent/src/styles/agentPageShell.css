@@ -1,0 +1,55 @@
+/* Agent pages that reuse landlord page CSS.
+   Match AgentPageHeader: full-bleed header, content inset 16 / 24 / 32px, width 1440.
+
+   NOTE: Do not rely on Tailwind arbitrary/responsive classes for the inset —
+   several of those utilities are missing from the checked-in index.css build.
+   Always use .agent-page-inset for horizontal + top spacing. */
+
+.ll-props.agent-page-shell,
+.ll-vw.agent-page-shell,
+.ll-ct.agent-page-shell {
+  padding: 0 !important;
+  background: transparent;
+  min-height: 0;
+}
+
+.ll-props.agent-page-shell .ll-props-body,
+.ll-vw.agent-page-shell .ll-vw-body,
+.ll-ct.agent-page-shell .ll-ct-body {
+  padding-top: 0;
+}
+
+/* Shared inset used by Properties / Viewings / Clients / header inners */
+.agent-page-inset {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 24px 16px !important;
+  box-sizing: border-box;
+}
+
+.agent-page-inset--header {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+@media (min-width: 640px) {
+  .agent-page-inset {
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .agent-page-inset {
+    padding-left: 32px !important;
+    padding-right: 32px !important;
+  }
+}
+
+/* space-y-5 is missing from the checked-in Tailwind build — provide it here. */
+:where(.space-y-5 > :not(:last-child)) {
+  margin-block-start: 0;
+  margin-block-end: 1.25rem;
+}

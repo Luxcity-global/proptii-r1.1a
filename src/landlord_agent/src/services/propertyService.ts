@@ -68,7 +68,13 @@ async function ensureOwnerRole(role: 'landlord' | 'agent', userId: string): Prom
     if (assigned.ok) return;
 
     const errText = await assigned.text().catch(() => '');
-    throw new Error(messageFromResponse(assigned.status, errText, 'Could not assign your account role'));
+    const parsed = messageFromResponse(assigned.status, errText, 'Could not assign your account role');
+    if (/mock authentication tokens are not allowed/i.test(`${errText} ${parsed}`)) {
+        throw new Error(
+            'Dev mock login is blocked by the API. Restart v2-backend with ALLOW_DEV_MOCK_AUTH=true in v2-backend/.env, or sign in with a real account.',
+        );
+    }
+    throw new Error(parsed);
 }
 
 // ---------------------------------------------------------------------------
@@ -150,7 +156,22 @@ function mapFromApi(data: any): Property {
         userId: data.userId,
         archived: Boolean(data.archived ?? (data.status === 'archived')),
         isArchived: Boolean(data.isArchived ?? data.archived ?? (data.status === 'archived')),
+        // Agent-managed portfolio fields (from /agents/properties + native stamps)
+        listingKind: data.listingKind,
+        landlordId: data.landlordId,
+        landlordName: data.landlordName,
+        landlordEmail: data.landlordEmail || data.ownerEmail,
+        agentId: data.agentId || data.agencyId || data.createdByAgentId,
+        postcode: data.postcode,
+        gasSafetyExpiry: data.gasSafetyExpiry,
+        electricalReportExpiry: data.electricalReportExpiry || data.eicrExpiry,
+        title: data.title,
     } as unknown as Property;
+}
+
+/** Public mapper for agent portfolio docs from `/api/agents/properties`. */
+export function mapPropertyFromApi(data: any): Property {
+    return mapFromApi(data);
 }
 
 function extractUkPostcode(address?: string): string {
@@ -230,6 +251,11 @@ function mapToApi(property: Omit<Property, 'id' | 'createdAt' | 'tenant'>): Reco
         ...(p.depositProtectedBy === 'landlord' || p.depositProtectedBy === 'agent'
           ? { depositProtectedBy: p.depositProtectedBy }
           : {}),
+        ...(p.listingKind === 'rent' || p.listingKind === 'sale'
+          ? { listingKind: p.listingKind }
+          : {}),
+        // landlordId stamped again below for agents; include for landlords too when set
+        ...(p.landlordId ? { landlordId: p.landlordId } : {}),
         archived: Boolean(p.archived ?? (property.status === 'archived')),
         isArchived: Boolean(p.isArchived ?? p.archived ?? (property.status === 'archived')),
     };
@@ -245,14 +271,29 @@ class PropertyService {
         propertyData: Omit<Property, 'id' | 'createdAt' | 'tenant'>,
         ownerUserId: string,
         ownerEmail?: string,
-        ownerRole: 'landlord' | 'agent' = 'landlord'
+        ownerRole: 'landlord' | 'agent' = 'landlord',
+        options?: { landlordId?: string },
     ): Promise<string> {
         await ensureOwnerRole(ownerRole, ownerUserId);
         const headers = await authHeaders();
+        const managedLandlordId =
+            options?.landlordId ||
+            (propertyData as any)?.landlordId ||
+            undefined;
+        const payload: Record<string, any> = {
+            ...mapToApi(propertyData),
+            userId: ownerUserId,
+            ownerEmail,
+        };
+        // Agents creating for a managed landlord: only send landlordId.
+        // agentId / agencyId / createdByAgent* are stamped server-side — DTO rejects them on the body.
+        if (ownerRole === 'agent' && managedLandlordId) {
+            payload.landlordId = managedLandlordId;
+        }
         const res = await fetch(`${apiRoot()}/api/native-properties`, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ ...mapToApi(propertyData), userId: ownerUserId, ownerEmail }),
+            body: JSON.stringify(payload),
             signal: AbortSignal.timeout(60000),
         });
         if (!res.ok) {

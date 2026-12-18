@@ -10,6 +10,7 @@ const defaultSignIn = () => {
   if (window.self !== window.top) {
     window.parent.postMessage({ type: 'REQUIRE_AUTH', payload: {} }, '*');
   } else {
+    // Used on landlord empty states; agent sign-in uses AgentDashboard (/agent).
     sessionStorage.setItem('redirectAfterLogin', '/landlord');
     window.location.href = '/landlord?signin=1';
   }

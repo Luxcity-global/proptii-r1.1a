@@ -100,7 +100,7 @@ export function TenantSelection({
       {/* ── Mode Selection Modal — exact .modal-overlay / .mode-option-card design ── */}
       {modalOpen && (
         <div
-          onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}
+          onClick={e => { if (e.target === e.currentTarget) onBack(); }}
           style={{
             position: 'fixed', inset: 0,
             background: 'rgba(15,23,42,0.5)',
@@ -121,11 +121,12 @@ export function TenantSelection({
             position: 'relative',
             fontFamily: FONT_BODY,
           }}>
-            {/* .modal-close-corner */}
+            {/* .modal-close-corner — exit add-tenant flow entirely (back to Clients) */}
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={onBack}
               style={{ position: 'absolute', top: 20, right: 20, width: 32, height: 32, borderRadius: '50%', border: '1px solid #e2e8f0', background: '#fff', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              aria-label="Close and return"
             >
               <X size={16} />
             </button>

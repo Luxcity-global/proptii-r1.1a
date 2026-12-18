@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   Sparkles,
   User,
+  Kanban,
+  Handshake,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -61,7 +63,9 @@ export type NavigationScreen =
   | 'contracts'
   | 'messages'
   | 'settings'
-  | 'referencing';
+  | 'referencing'
+  | 'pipeline'
+  | 'offers';
 
 interface MainLayoutProps {
   currentScreen: NavigationScreen;
@@ -94,6 +98,8 @@ const screenToPath: Record<NavigationScreen, string> = {
   messages: '/messages',
   settings: '/settings',
   referencing: '/referencing',
+  pipeline: '/pipeline',
+  offers: '/offers',
 };
 
 function goHomeOrSignIn(userProfile: UserProfile | null) {
@@ -104,7 +110,15 @@ function goHomeOrSignIn(userProfile: UserProfile | null) {
   }
 }
 
-function SidebarBrand({ userProfile, collapsed }: { userProfile: UserProfile | null; collapsed?: boolean }) {
+function SidebarBrand({
+  userProfile,
+  collapsed,
+  isAgent,
+}: {
+  userProfile: UserProfile | null;
+  collapsed?: boolean;
+  isAgent?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -113,7 +127,16 @@ function SidebarBrand({ userProfile, collapsed }: { userProfile: UserProfile | n
       title="Go to Tenant App"
     >
       <img src={proptiiLogoSmall} alt="Proptii" className="ll-sidebar-brand-icon" />
-      {!collapsed && <span className="ll-sidebar-brand-title">proptii</span>}
+      {!collapsed && (
+        <span className="flex flex-col items-start gap-1 min-w-0">
+          <span className="ll-sidebar-brand-title leading-none">proptii</span>
+          {isAgent && (
+            <span className="inline-flex items-center rounded-full bg-[#E8F3F8] px-2 py-0.5 font-archivo text-[10px] font-semibold uppercase tracking-wider text-[#136C9E]">
+              Estate Agent
+            </span>
+          )}
+        </span>
+      )}
     </button>
   );
 }
@@ -329,12 +352,14 @@ function CustomSidebar({
   onNavigate,
   userProfile,
   userCardProps,
+  isAgent,
 }: {
   navigationItems: NavItem[];
   currentScreen: NavigationScreen;
   onNavigate: (screen: NavigationScreen) => void;
   userProfile: UserProfile | null;
   userCardProps: SidebarUserCardSectionProps;
+  isAgent?: boolean;
 }) {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === 'collapsed';
@@ -350,7 +375,7 @@ function CustomSidebar({
         }}
       >
         <div className="ll-sidebar-inner">
-          <SidebarBrand userProfile={userProfile} collapsed={isCollapsed} />
+          <SidebarBrand userProfile={userProfile} collapsed={isCollapsed} isAgent={isAgent} />
 
           <SidebarNavList
             navigationItems={navigationItems}
@@ -394,6 +419,7 @@ function MobileSidebar({
   userCardProps,
   open,
   onOpenChange,
+  isAgent,
 }: {
   navigationItems: NavItem[];
   currentScreen: NavigationScreen;
@@ -402,6 +428,7 @@ function MobileSidebar({
   userCardProps: SidebarUserCardSectionProps;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isAgent?: boolean;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -413,7 +440,7 @@ function MobileSidebar({
         <div className="ll-sidebar-inner">
           <SheetHeader className="p-0 space-y-0 text-left">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
-            <SidebarBrand userProfile={userProfile} />
+            <SidebarBrand userProfile={userProfile} isAgent={isAgent} />
           </SheetHeader>
 
           <SidebarNavList
@@ -490,6 +517,8 @@ export function MainLayout({
     return () => window.removeEventListener('open-mobile-sidebar', handleOpenMobileSidebar);
   }, []);
 
+  const isAgent = userRole === 'agent';
+
   const screenTitleMap: Record<NavigationScreen, string> = {
     dashboard: 'Dashboard',
     properties: 'Properties',
@@ -502,9 +531,11 @@ export function MainLayout({
     inbox: 'Inbox',
     insights: 'Analytics',
     settings: 'Settings',
+    pipeline: 'Pipeline',
+    offers: 'Offers & Sales',
   };
 
-  const navigationItems: NavItem[] = [
+  const landlordNavigationItems: NavItem[] = [
     { id: 'dashboard', icon: LayoutGrid, label: 'Dashboard' },
     { id: 'properties', icon: Building2, label: 'Properties' },
     { id: 'documents', icon: FileText, label: 'Files' },
@@ -517,6 +548,24 @@ export function MainLayout({
     { id: 'settings', icon: Settings, label: 'Settings' },
   ];
 
+  /** Full agent IA matching agent-dashboard-html (12 screens). */
+  const agentNavigationItems: NavItem[] = [
+    { id: 'dashboard', icon: LayoutGrid, label: 'Dashboard' },
+    { id: 'pipeline', icon: Kanban, label: 'Pipeline' },
+    { id: 'properties', icon: Building2, label: 'Properties' },
+    { id: 'documents', icon: FileText, label: 'Files' },
+    { id: 'viewings', icon: CalendarDays, label: 'Viewings' },
+    { id: 'contracts', icon: FileSignature, label: 'Contracts', hasNotification: true },
+    { id: 'offers', icon: Handshake, label: 'Offers & Sales' },
+    { id: 'clients', icon: Users, label: 'Clients' },
+    { id: 'referencing', icon: ShieldCheck, label: 'Referencing' },
+    { id: 'messages', icon: MessageSquare, label: 'Messages', unreadBadge: unreadCount },
+    { id: 'insights', icon: BarChart3, label: 'Analytics' },
+    { id: 'settings', icon: Settings, label: 'Settings' },
+  ];
+
+  const navigationItems = isAgent ? agentNavigationItems : landlordNavigationItems;
+
   const handleMobileNavClick = (id: string) => {
     onNavigate(id as NavigationScreen);
   };
@@ -524,12 +573,12 @@ export function MainLayout({
   return (
     <SidebarProvider>
       <div
-        className={`flex min-h-screen w-full overflow-x-hidden${currentScreen === 'messages' || currentScreen === 'inbox' ? ' ll-viewport-height' : ''}`}
+        className={`flex min-h-screen w-full overflow-x-hidden${!isAgent && (currentScreen === 'messages' || currentScreen === 'inbox') ? ' ll-viewport-height' : ''}`}
         style={
           {
             '--sidebar-width': '250px',
             '--sidebar-width-collapsed': '80px',
-            ...(currentScreen === 'messages' || currentScreen === 'inbox'
+            ...(!isAgent && (currentScreen === 'messages' || currentScreen === 'inbox')
               ? { overflow: 'hidden' }
               : {}),
           } as React.CSSProperties
@@ -558,6 +607,7 @@ export function MainLayout({
           onNavigate={onNavigate}
           userProfile={userProfile}
           userCardProps={sidebarUserCardProps}
+          isAgent={isAgent}
         />
 
         <MobileSidebar
@@ -568,13 +618,15 @@ export function MainLayout({
           userCardProps={sidebarUserCardProps}
           open={mobileSidebarOpen}
           onOpenChange={setMobileSidebarOpen}
+          isAgent={isAgent}
         />
 
         <main
-          className={`flex-1 min-w-0 overflow-x-hidden${currentScreen === 'messages' || currentScreen === 'inbox' ? ' ll-viewport-height' : ''}`}
+          className={`flex-1 min-w-0 overflow-x-hidden${!isAgent && (currentScreen === 'messages' || currentScreen === 'inbox') ? ' ll-viewport-height' : ''}`}
           style={{
-            backgroundColor:
-              currentScreen === 'dashboard'
+            backgroundColor: isAgent
+              ? '#F4F6FB'
+              : currentScreen === 'dashboard'
                 ? '#f4f6fb'
                 : currentScreen === 'properties' ||
                     currentScreen === 'clients' ||
@@ -584,13 +636,15 @@ export function MainLayout({
                     currentScreen === 'inbox' ||
                     currentScreen === 'documents' ||
                     currentScreen === 'viewings' ||
+                    currentScreen === 'pipeline' ||
+                    currentScreen === 'offers' ||
                     currentScreen === 'settings'
                   ? '#f8fafc'
                   : currentScreen === 'contracts'
                     ? '#fbfbfe'
                     : '#F7F7F7',
             paddingBottom: isMobile ? 'calc(76px + env(safe-area-inset-bottom, 0px))' : undefined,
-            ...(currentScreen === 'messages' || currentScreen === 'inbox'
+            ...(!isAgent && (currentScreen === 'messages' || currentScreen === 'inbox')
               ? {
                   overflow: 'hidden',
                   display: 'flex',
@@ -602,7 +656,8 @@ export function MainLayout({
           {currentScreen !== 'clients' && (
             <div className={`lg:hidden h-[60px]${currentScreen === 'messages' || currentScreen === 'inbox' ? ' flex-shrink-0' : ''}`} />
           )}
-          {currentScreen !== 'dashboard' &&
+          {!isAgent &&
+            currentScreen !== 'dashboard' &&
             currentScreen !== 'properties' &&
             currentScreen !== 'contracts' &&
             currentScreen !== 'clients' &&
@@ -621,7 +676,7 @@ export function MainLayout({
               />
             </div>
           )}
-          {currentScreen === 'messages' || currentScreen === 'inbox' ? (
+          {!isAgent && (currentScreen === 'messages' || currentScreen === 'inbox') ? (
             <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col">
               {children}
             </div>

@@ -71,6 +71,7 @@ const defaultSignIn = () => {
   if (window.self !== window.top) {
     window.parent.postMessage({ type: "REQUIRE_AUTH", payload: {} }, "*");
   } else {
+    // Landlord dashboard only — agents use AgentDashboard with /agent redirects.
     sessionStorage.setItem("redirectAfterLogin", "/landlord");
     window.location.href = "/landlord?signin=1";
   }

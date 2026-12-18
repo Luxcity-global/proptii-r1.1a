@@ -28,12 +28,15 @@ import {
   Sparkles
 } from 'lucide-react';
 import { landlordService, type LandlordRecord } from '../services/landlordService';
+import { agentPortalService } from '../services/agentPortalService';
 import { UserProfile } from '../App';
 
 interface AddLandlordWizardProps {
   onBack: () => void;
   onSaved?: (id: string) => void;
   userProfile?: UserProfile | null;
+  /** When agent, persist via POST /api/agents/landlords (link or invite). */
+  userRole?: 'landlord' | 'agent';
 }
 
 // Define form steps for Typeform-style progression
@@ -222,7 +225,7 @@ function formReducer(state: FormState, action: FormAction): FormState {
   }
 }
 
-export function AddLandlordWizard({ onBack, onSaved, userProfile }: AddLandlordWizardProps) {
+export function AddLandlordWizard({ onBack, onSaved, userProfile, userRole = 'agent' }: AddLandlordWizardProps) {
   // Phase 4: Replace useState with useReducer for advanced state management
   const [state, dispatch] = useReducer(formReducer, initialFormState);
   const [isGuidelinesExpanded, setIsGuidelinesExpanded] = useState(false);
@@ -584,7 +587,20 @@ export function AddLandlordWizard({ onBack, onSaved, userProfile }: AddLandlordW
       
       while (attempts < maxAttempts) {
         try {
-          landlordId = await landlordService.createLandlord(landlordData);
+          if (userRole === 'agent') {
+            const created = await agentPortalService.addLandlord({
+              name: landlordData.name,
+              email: landlordData.email,
+              phone: landlordData.phone,
+              company: landlordData.company,
+              notes: landlordData.notes,
+              sendInvite: true,
+            });
+            landlordId = created?.id || created?.landlordRecordId || null;
+            if (!landlordId) throw new Error('Agent API did not return a landlord id');
+          } else {
+            landlordId = await landlordService.createLandlord(landlordData);
+          }
           break; // Success
         } catch (error) {
           attempts++;

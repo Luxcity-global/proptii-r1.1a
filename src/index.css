@@ -2,6 +2,7 @@
 @import 'swiper/css/navigation';
 @import 'swiper/css/pagination';
 @import './styles/mobileResponsive.css';
+@import './landlord_agent/src/styles/agentPageShell.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
