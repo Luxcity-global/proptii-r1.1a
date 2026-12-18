@@ -19,6 +19,7 @@ import {
   NotificationsActive as NotificationsActiveIcon
 } from '@mui/icons-material';
 import { useBookViewing } from '../context/BookViewingContext';
+import { DmyTextField } from '../../ui/DmyTextField';
 
 // Constants
 const BLUE_COLOR = '#136C9E';
@@ -248,8 +249,8 @@ const ViewingScheduler: React.FC = () => {
             </Typography>
 
             <Box sx={{ mb: 3 }}>
-              <StyledTextField
-                type="date"
+              <DmyTextField
+                Component={StyledTextField}
                 label="Select Date"
                 value={state.viewingDetails?.date || ''}
                 onChange={handleDateChange}
@@ -258,9 +259,7 @@ const ViewingScheduler: React.FC = () => {
                 InputLabelProps={{
                   shrink: true,
                 }}
-                inputProps={{
-                  min: new Date().toISOString().split('T')[0],
-                }}
+                min={new Date().toISOString().split('T')[0]}
               />
             </Box>
 

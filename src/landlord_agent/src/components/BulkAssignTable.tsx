@@ -20,6 +20,7 @@ import type { Tenant, Property } from '../App';
 import { tenantService } from '../services/tenantService';
 import { propertyService } from '../services/propertyService';
 import { isPropertyArchived } from '../utils/portfolioStats';
+import { DateInput } from '../../../components/ui/DateInput';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -364,11 +365,11 @@ export function BulkAssignTable({ tenants, properties, onBack, onComplete }: Bul
                           </div>
                           <div>
                             <label className="block text-[11px] font-semibold text-[#475569] mb-1.5" style={{ fontFamily: 'Archivo,sans-serif' }}>Lease Start *</label>
-                            <input type="date" value={a.leaseStart} onChange={e => updateRow(idx, 'leaseStart', e.target.value)} className={INP} />
+                            <DateInput value={a.leaseStart} onChange={e => updateRow(idx, 'leaseStart', e.target.value)} className={INP} />
                           </div>
                           <div>
                             <label className="block text-[11px] font-semibold text-[#475569] mb-1.5" style={{ fontFamily: 'Archivo,sans-serif' }}>Rent End *</label>
-                            <input type="date" value={a.leaseEnd} onChange={e => updateRow(idx, 'leaseEnd', e.target.value)} className={INP} />
+                            <DateInput value={a.leaseEnd} onChange={e => updateRow(idx, 'leaseEnd', e.target.value)} className={INP} />
                           </div>
                         </div>
                       </div>

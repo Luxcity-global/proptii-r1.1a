@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, X } from 'lucide-react';
 import type { ViewingBooking } from '../../../../services/viewingService';
+import { DateInput } from '../../../../components/ui/DateInput';
 
 export interface RescheduleFormState {
   date: string;
@@ -68,8 +69,7 @@ export const RescheduleModal: React.FC<RescheduleModalProps> = ({
           </div>
           <label className="ll-vw-field">
             <span>Proposed New Date</span>
-            <input
-              type="date"
+            <DateInput
               value={form.date}
               onChange={(e) => onFormChange((prev) => ({ ...prev, date: e.target.value }))}
             />

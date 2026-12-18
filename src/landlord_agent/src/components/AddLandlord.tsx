@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
+import { Input, inputClassName } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
@@ -30,6 +30,7 @@ import {
   Target
 } from 'lucide-react';
 import { uploadToFirebaseStorage } from '../../../services/storageService';
+import { DateInput } from '../../../components/ui/DateInput';
 
 interface LandlordFormData {
   // Personal Information
@@ -818,9 +819,9 @@ export function AddLandlord({ onSave, onBack }: { onSave: (landlord: any) => voi
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="joinDate">Join Date</Label>
-                    <Input
+                    <DateInput
                       id="joinDate"
-                      type="date"
+                      className={inputClassName()}
                       value={formData.joinDate}
                       onChange={(e) => handleInputChange('joinDate', e.target.value)}
                     />

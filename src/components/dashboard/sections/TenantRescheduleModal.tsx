@@ -5,6 +5,7 @@ import { viewingService, ViewingBooking } from '../../../services/viewingService
 import emailService from '../../../services/emailService';
 import { useIsMobile } from '../ui/use-mobile';
 import { showAlert } from 'utils/appDialog';
+import { DateInput } from '../../ui/DateInput';
 
 function landlordEmailOf(viewing: ViewingBooking): string {
   const extra = viewing as ViewingBooking & { agentEmail?: string; landlordEmail?: string };
@@ -149,8 +150,7 @@ const TenantRescheduleModal: React.FC<TenantRescheduleModalProps> = ({ viewing, 
               <label className={`block ${isMobile ? 'text-xs' : 'text-sm'} font-medium text-gray-700 mb-1`}>
                 New Date <span className="text-red-500">*</span>
               </label>
-              <input
-                type="date"
+              <DateInput
                 value={newDate}
                 min={new Date().toISOString().split('T')[0]}
                 onChange={(e) => setNewDate(e.target.value)}

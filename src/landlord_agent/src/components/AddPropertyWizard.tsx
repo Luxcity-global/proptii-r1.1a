@@ -91,6 +91,7 @@ import {
   lettingTermsToAmenityIds,
   resolveWizardTypeFromSubtype,
 } from './addProperty/flowConfig';
+import { DateInput } from '../../../components/ui/DateInput';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1733,7 +1734,7 @@ export function AddPropertyWizard({
                       </div>
                     </div>
                     <Fld label="Available from" icon={Calendar}>
-                      <input type="date" value={form.availableFrom ?? ''}
+                      <DateInput value={form.availableFrom ?? ''}
                         onChange={(e) => sf('availableFrom', e.target.value)}
                         className={`${INP} pl-11`} />
                     </Fld>

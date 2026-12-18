@@ -1,41 +1,62 @@
+import { maskEmails } from '../utils/redacting-logger';
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 
 /** Paths to skip logging (noisy keep-alive pings) */
 const SKIP_PATHS = new Set(['/health', '/ping', '/api/health', '/api/ping']);
 
-const SENSITIVE_KEY_PATTERN =
-  /^(password|passcode|token|idToken|accessToken|refreshToken|authorization|cookie|secret|email|phone|phoneNumber|dob|dateOfBirth|passport|nin|bankAccount|sortCode|iban|signatureData|dataUrl|base64Data)$/i;
+const SECRET_KEY = /token|ticket|password|secret|api[-_]?key|authorization/i;
+/** Path segments that are themselves secrets, e.g. /api/viewing-invites/<token>/respond */
+const SECRET_PATH = /(\/viewing-invites\/)[^/?#]+/gi;
 
-function redactObject(value: unknown, depth = 0): unknown {
-  if (depth > 3 || value === null || value === undefined) return value;
-  if (Array.isArray(value)) {
-    return value.slice(0, 10).map((item) => redactObject(item, depth + 1));
-  }
-  if (typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = SENSITIVE_KEY_PATTERN.test(k) ? '[REDACTED]' : redactObject(v, depth + 1);
-    }
-    return out;
-  }
-  return value;
+/**
+ * The URL with secrets masked: login tokens and tickets in the query string,
+ * and private-link tokens in the path. Anyone who can read the logs must not
+ * be able to act as a user or open a tenant's link.
+ */
+export function redactUrl(url: string): string {
+  const q = url.indexOf('?');
+  const pathPart = q === -1 ? url : url.slice(0, q);
+  const query = q === -1 ? '' : url.slice(q + 1);
+  const path = pathPart.replace(SECRET_PATH, '$1[redacted]');
+  if (!query) return path;
+  const masked = query
+    .split('&')
+    .map((pair) => {
+      const [key] = pair.split('=', 1);
+      return SECRET_KEY.test(decodeURIComponent(key || '')) ? `${key}=[redacted]` : pair;
+    })
+    .join('&');
+  return `${path}?${masked}`;
 }
 
-function redactUrl(url: string): string {
-  return url.replace(/([?&](?:token|code|secret|auth)=)[^&]+/gi, '$1[REDACTED]');
+/**
+ * Fields that hold personal data: names, contact details, date of birth,
+ * addresses, nationality and money. Logs must not carry them.
+ */
+const PERSONAL_KEY = /e-?mail|phone|mobile|name|birth|^dob$|address|postcode|nationality|income|salary|passport|licen[cs]e/i;
+
+function redactBody(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') return maskEmails(value);
+  if (value === null || typeof value !== 'object') return value;
+  if (depth > 5) return '[…]';
+  if (Array.isArray(value)) return value.map((v) => redactBody(v, depth + 1));
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([k, v]) =>
+      [k, SECRET_KEY.test(k) || PERSONAL_KEY.test(k) ? '[redacted]' : redactBody(v, depth + 1)]),
+  );
 }
 
-/** Truncate large bodies cleanly with sensitive/PII fields redacted */
-function summarise(body: unknown, maxLen = 300): string {
+/** Truncate large bodies so logs stay readable; secrets and personal data are masked first. */
+export function summarise(body: unknown, maxLen = 300): string {
   if (!body || (typeof body === 'object' && Object.keys(body as object).length === 0)) {
     return '(empty)';
   }
   try {
-    const raw = JSON.stringify(redactObject(body));
+    const raw = JSON.stringify(redactBody(body));
     return raw.length > maxLen ? raw.slice(0, maxLen) + '…' : raw;
   } catch {
-    return '[unserializable body]';
+    return String(body).slice(0, maxLen);
   }
 }
 
@@ -57,14 +78,14 @@ export class LoggingMiddleware implements NestMiddleware {
     res.setHeader('Surrogate-Control', 'no-store');
 
     const correlationId = (req as any).correlationId || (req.headers['x-correlation-id'] as string) || 'none';
-    const { method, originalUrl, ip } = req;
-    const safeUrl = redactUrl(originalUrl);
+    const { method, ip } = req;
+    const originalUrl = redactUrl(req.originalUrl);
     const userAgent = req.headers['user-agent'] ?? '—';
     const start = Date.now();
 
     // ── REQUEST ──────────────────────────────────────────────────────────────
     this.logger.log(
-      `[${correlationId}] → ${method} ${safeUrl} | ip=${ip} | ua=${userAgent.slice(0, 60)}` +
+      `[${correlationId}] → ${method} ${originalUrl} | ip=${ip} | ua=${userAgent.slice(0, 60)}` +
       (req.body && Object.keys(req.body).length
         ? ` | body=${summarise(req.body)}`
         : ''),
@@ -88,7 +109,7 @@ export class LoggingMiddleware implements NestMiddleware {
         this.logger.log.bind(this.logger);
 
       logFn(
-        `[${correlationId}] ← ${status} ${method} ${safeUrl} | ${ms}ms | uid=${userId}`,
+        `[${correlationId}] ← ${status} ${method} ${originalUrl} | ${ms}ms | uid=${userId}`,
       );
     });
 

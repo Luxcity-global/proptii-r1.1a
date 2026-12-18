@@ -51,6 +51,7 @@ import { documentService, LandlordDocument } from '../services/documentService';
 import { AccountVerificationPanel } from './AccountVerificationPanel';
 import { MobileAccordionCard } from '../../../components/common/MobileAccordionCard';
 import '../styles/documentsPage.css';
+import { DateInput } from '../../../components/ui/DateInput';
 
 interface DocumentsPageProps {
   properties: Property[];
@@ -2495,8 +2496,7 @@ export function DocumentsPage({
                 <div className="ll-docs-attach-grid">
                   <label className="ll-docs-field">
                     <span>Issue Date</span>
-                    <input
-                      type="date"
+                    <DateInput
                       value={attachForm.issueDate}
                       onChange={(e) =>
                         setAttachForm((prev) => ({ ...prev, issueDate: e.target.value }))
@@ -2505,8 +2505,7 @@ export function DocumentsPage({
                   </label>
                   <label className="ll-docs-field">
                     <span>Expiry Date (Optional)</span>
-                    <input
-                      type="date"
+                    <DateInput
                       value={attachForm.expiryDate}
                       onChange={(e) =>
                         setAttachForm((prev) => ({ ...prev, expiryDate: e.target.value }))

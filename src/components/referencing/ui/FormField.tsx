@@ -9,6 +9,7 @@ import {
   InputLabel,
   FormGroup
 } from '@mui/material';
+import { DmyTextField } from '../../ui/DmyTextField';
 
 interface Option {
   value: string;
@@ -87,7 +88,7 @@ const FormField: React.FC<FormFieldProps> = ({
   // Determine placeholder based on field type and focus state
   const getPlaceholder = () => {
     if (type === 'date' && isFocused) {
-      return 'dd/mm/yyyy';
+      return 'D/M/Y';
     }
     return placeholder;
   };
@@ -193,11 +194,12 @@ const FormField: React.FC<FormFieldProps> = ({
         );
         
       case 'date':
+        // Users type/see D/M/Y; `onChange` receives a synthetic event with an ISO
+        // (YYYY-MM-DD) `target.value` so validation/storage stay ISO.
         return (
-          <TextField
+          <DmyTextField
             id={id}
             name={id}
-            type={type}
             label={label}
             value={textValue}
             onChange={onChange}

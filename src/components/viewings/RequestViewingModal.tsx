@@ -3,6 +3,7 @@ import { Eye, X } from 'lucide-react';
 import { viewingService, ViewingBooking } from '../../services/viewingService';
 import { viewingEmailService } from './services/viewingEmailService';
 import { generateAgentEmailTemplate, generateUserEmailTemplate } from './services/emailTemplates';
+import { DateInput } from '../ui/DateInput';
 
 const TIME_SLOTS = [
   { value: '10:00', label: '10:00 AM – 10:45 AM' },
@@ -234,7 +235,7 @@ const RequestViewingModal: React.FC<RequestViewingModalProps> = ({
           <div className="tn-modal-grid2">
             <label className="tn-modal-label">
               <span>Preferred date</span>
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+              <DateInput value={date} onChange={(event) => setDate(event.target.value)} />
             </label>
             <label className="tn-modal-label">
               <span>Time slot</span>

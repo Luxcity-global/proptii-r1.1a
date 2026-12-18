@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Hammer, X } from 'lucide-react';
 import { HomeProject } from './Projects';
+import { DateInput } from '../ui/DateInput';
 
 interface ProjectFormModalProps {
   isOpen: boolean;
@@ -207,9 +208,8 @@ export function ProjectFormModal({
               <label htmlFor="targetDate" className="block text-sm font-medium text-gray-700 mb-1">
                 Target Date
               </label>
-              <input
+              <DateInput
                 id="targetDate"
-                type="date"
                 value={formData.targetDate}
                 onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#DC5F12] focus:border-transparent"
